@@ -22,9 +22,16 @@ try {
     window.setInterval = (f, ms, ...args) => (ms === 1000 / 128 ? 0 : timer(f, ms, ...args))
     HTMLCanvasElement.prototype.requestPointerLock = () => new Promise(() => {})
     window.shots = []
+    window.stoppedShots = []
+    const stop = AudioBufferSourceNode.prototype.stop
+    AudioBufferSourceNode.prototype.stop = function (...args) {
+      if (this.buffer?.sampleRate === 32000 && this.buffer.duration > 2)
+        stoppedShots.push(shots.indexOf(this))
+      return stop.apply(this, args)
+    }
     const start = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function (...args) {
-      if (this.buffer?.sampleRate === 32000 && this.buffer.duration > 2) shots.push(this.buffer.duration)
+      if (this.buffer?.sampleRate === 32000 && this.buffer.duration > 2) shots.push(this)
       return start.apply(this, args)
     }
   })
@@ -95,7 +102,7 @@ try {
     return {
       hp: g.rivals[0].hp,
       mag: g.ammo[3].mag,
-      shots,
+      shots: shots.map((s) => s.buffer.duration),
       bolt: g.models[3].bolt.position.z,
       feed: document.getElementById('feed').textContent,
     }
@@ -125,6 +132,79 @@ try {
   await image('reload')
   await run(() => still(265))
   assert.deepEqual(await run(() => g.ammo[3]), { mag: 5, reserve: 9 })
+  // Test the actual knife shortcut and quick-return paths before and during the bolt stroke.
+  for (const [ticks, back] of [
+    [8, '1'],
+    [96, 'v'],
+  ]) {
+    await page.evaluate((ticks) => {
+      g.start()
+      g.pitch = 0.55
+      g.syncCamera()
+      window.stepOP = (n) => {
+        for (let i = 0; i < n; i++) g.update(1 / 128)
+        g.render()
+      }
+      window.startCasings = g.effects.cas
+      window.firstShot = shots.length
+      g.shoot()
+      stepOP(ticks)
+    }, ticks)
+    if (ticks === 96) assert.ok(await run(() => g.models[3].bolt.rotation.z > 0.9))
+    await page.keyboard.press('3')
+    await run(() => stepOP(3))
+    await page.keyboard.press(back)
+    const result = await run(() => {
+      const original = g.grasp
+      let maxRack = 0,
+        maxBolt = 0
+      g.grasp = (...args) => {
+        maxRack = Math.max(maxRack, args[4])
+        original(...args)
+      }
+      g.zoom = true
+      for (let i = 0; i < 57; i++) {
+        g.update(1 / 128)
+        g.pose()
+        const bolt = g.models[3].bolt
+        maxBolt = Math.max(maxBolt, Math.abs(bolt.rotation.z), Math.abs(bolt.position.z))
+      }
+      g.grasp = original
+      g.render()
+      g.shoot()
+      return {
+        gun: g.gun,
+        scoped: g.aim > 0.82,
+        maxRack,
+        maxBolt,
+        casings: g.effects.cas - startCasings,
+        stopped: stoppedShots.includes(firstShot),
+        shots: shots.length - firstShot,
+        mag: g.ammo[3].mag,
+        cooldown: g.opDelay > 0,
+      }
+    })
+    console.log('Knife return', back, result)
+    assert.deepEqual(result, {
+      gun: 3,
+      scoped: true,
+      maxRack: 0,
+      maxBolt: 0,
+      casings: 0,
+      stopped: true,
+      shots: 1,
+      mag: 4,
+      cooldown: true,
+    })
+    assert.deepEqual(
+      await run(() => {
+        stepOP(200)
+        g.shoot()
+        return [shots.length - firstShot, g.ammo[3].mag, g.effects.cas - startCasings]
+      }),
+      [2, 3, 0],
+    )
+  }
   const gaia = await run(() => {
     g.selectPrimary(0)
     still(65)
@@ -132,6 +212,17 @@ try {
   })
   console.log('Viewmodel including hands', { hip, zoom, gaia })
   assert.ok(hip.triangles < 9000 && hip.triangles < gaia.triangles)
+  // One remote player drawing a knife must not cut another player's shot.
+  const isolated = await run(() => {
+    const [a, b] = g.rivals
+    const offset = shots.length
+    const shot = { op: 'shot', gun: 6, end: [0, 1, 10] }
+    g.dm.play(a, shot)
+    g.dm.play(b, shot)
+    g.dm.play(a, { op: 'equip', gun: 2 })
+    return [stoppedShots.includes(offset), stoppedShots.includes(offset + 1)]
+  })
+  assert.deepEqual(isolated, [true, false])
   assert.deepEqual(errors, [])
   console.log('PASS Operator')
 } finally {

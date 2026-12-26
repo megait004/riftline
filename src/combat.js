@@ -1,6 +1,6 @@
 import { keyLabel } from './keymap.js'
 import { Deathmatch } from './deathmatch.js'
-import { OP, OP_HIT, opStats, scopeStrength } from './operator.js'
+import { OP, OP_BOLT_END, OP_HIT, opStats, scopeStrength } from './operator.js'
 import { movePlayer } from './movement.js'
 import { gaitRate, gunMotion, inspectDuration, inspectGun, setViewFov, settleSway } from './viewmodel.js'
 import { Powers } from './powers.js'
@@ -141,6 +141,14 @@ export class Match {
     this.inspectGun = this.inspectKnife = 0
     fx.stopInspect()
   }
+  cancelOperatorCycle() {
+    // The shared recoil clock drives the bolt, hands and casing. The separate
+    // opDelay still governs the next shot, even if the gun is holstered.
+    this.recoilTime = 10
+    const { bolt } = this.models[OP]
+    bolt.position.z = bolt.rotation.z = 0
+    fx.stopOperator(this)
+  }
   clearControls() {
     this.cancelInspect()
     this.jumpBuffer = 0
@@ -180,6 +188,7 @@ export class Match {
     this.hud(0)
   }
   resetLife() {
+    this.cancelOperatorCycle()
     this.p.set(spawn[0], 1.63, spawn[1])
     this.clearControls()
     Object.assign(this, {
@@ -198,7 +207,6 @@ export class Match {
       crouch: 0,
       kick: 0,
       shove: 0,
-      recoilTime: 10,
       unseen: false,
       land: 0,
       lean: 0,
@@ -296,6 +304,7 @@ export class Match {
     ) {
       this.buffered = false
       this.cancelInspect()
+      if (this.gun === OP) this.cancelOperatorCycle()
       this.reload = g.reload
       fx.reload()
     }
@@ -319,6 +328,7 @@ export class Match {
       this.boost = 0
       this.power.cast = 0
       if (this.gun !== i) {
+        if (this.gun === OP) this.cancelOperatorCycle()
         this.drawKnife = i === 2 ? 1.16 : 0
         this.cancelInspect()
         this.shotDelay = i === OP ? this.opDelay : 0
@@ -334,6 +344,7 @@ export class Match {
         this.recoilTime = 10
         this.buffered = false
         if (i === 2) fx.slice(true)
+        else if (i === OP) fx.drawOperator()
         else fx.reload()
       }
     }
@@ -387,7 +398,7 @@ export class Match {
         !this.power.ult &&
         this.gun !== 2 &&
         this.zoom &&
-        (this.gun !== OP || this.opDelay < 0.2) &&
+        (this.gun !== OP || this.recoilTime >= OP_BOLT_END) &&
         !this.reload &&
         !this.swap &&
         !this.dash &&
@@ -583,7 +594,7 @@ export class Match {
     const sniper = this.gun === OP
     if (sniper) {
       this.opDelay = g.rate
-      fx.operator()
+      fx.operator(this)
     } else fx.trigger(this.gun === 1)
     const factor = (1 - 0.63 * this.aim) * (1 - this.crouch * 0.31)
     const moving = (this.speed * 0.0017 + this.jump * 0.042) * factor,

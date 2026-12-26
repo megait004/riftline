@@ -1,4 +1,4 @@
-import { OP, operator } from './operator.js'
+import { OP, OP_BOLT_END, operator } from './operator.js'
 import { gaia } from './imported.js'
 import * as T from 'three'
 import { group, mat, tube, box, tex, decal, mesh } from './mesh.js'
@@ -174,7 +174,7 @@ export function manipulate(game, m, t, gunKick, aspect) {
   m.bolt.position.z = back * (pistol ? 0.054 : 0.085) + gunKick * (pistol ? 0.04 : 0.055)
   if (sniper) {
     const elapsed = game.recoilTime
-    const lift = smooth(0.48, 0.69, elapsed) - smooth(1.14, 1.31, elapsed)
+    const lift = smooth(0.48, 0.69, elapsed) - smooth(1.14, OP_BOLT_END, elapsed)
     const stroke = smooth(0.68, 0.85, elapsed) - smooth(1.01, 1.17, elapsed)
     m.bolt.rotation.z = 0.96 * (lift + rack)
     m.bolt.position.z = 0.105 * (stroke + back)
@@ -189,7 +189,7 @@ export function manipulate(game, m, t, gunKick, aspect) {
     pistol,
     travel,
     gunKick,
-    Math.max(rack, Math.sin(draw * Math.PI)),
+    sniper ? rack : Math.max(rack, Math.sin(draw * Math.PI)),
     m.bolt.position.z,
     game.nade.motion / 0.34,
     charge,

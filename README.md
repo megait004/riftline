@@ -67,7 +67,9 @@ Trên màn hình cảm ứng, chạm **Vũ khí** cạnh nút menu để đổi 
 
 ## Operator
 
-Mở **B → Operator** để chọn làm súng chính, sau đó nhấn **1** để rút súng. Lựa chọn được lưu trên trình duyệt, kể cả sau khi hồi sinh. Băng có 5 viên và 10 viên dự trữ. Nhắm qua ống ngắm và dừng di chuyển để có độ chính xác cao nhất. Sát thương đầu, thân và chân lần lượt là 255, 150 và 120. Khóa nòng hoạt động trong 1,55 giây giữa hai phát. Giữ chuột phải để tự ngắm lại. Khi dùng **V** để chuyển qua súng lục, nhấn **V** lần nữa sẽ trở lại khẩu chính vừa dùng.
+Mở **B → Operator** để chọn làm súng chính, sau đó nhấn **1** để rút súng. Lựa chọn được lưu trên trình duyệt, kể cả sau khi hồi sinh. Băng có 5 viên và 10 viên dự trữ. Nhắm qua ống ngắm và dừng di chuyển để có độ chính xác cao nhất. Sát thương đầu, thân và chân lần lượt là 255, 150 và 120.
+
+Sau khi bắn, nhấn **3** để rút dao và ngắt động tác cùng tiếng kéo khóa nòng. Nhấn **1** hoặc **V** để trở lại OP. Giữ chuột phải để ngắm ngay khi rút súng xong. Khoảng chờ giữa hai phát vẫn là 1,55 giây.
 
 [Operator của TheWalkingMEss](https://sketchfab.com/3d-models/operator-c9c8dc47bb094d9fa5870c50f7e34358) theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Bản trong game dùng 1.633 tam giác, một ảnh WebP 768 × 512, băng đạn và khóa nòng tách rời. [Công cụ chuyển đổi](import-operator.mjs) nhận hai đường dẫn tới GLB và MP3. Nó trích phát súng đầu tiên cùng tiếng kéo khóa nòng từ bản thu được cung cấp. Chạy `bun run test:operator` để kiểm tra trong Chrome và qua kết nối WebRTC.
 

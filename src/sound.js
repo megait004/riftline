@@ -3,6 +3,18 @@ let ctx, master, buffer, report, op, gaia, killSounds, ringing
 const embeddedGaia = '__GAIA_CUES__'.split('|')
 let localGaia = {}
 let inspectClip, inspecting
+// The supplied file contains both the blast and the bolt stroke. Keep a
+// separate handle for each shooter so one swap cannot mute anyone else.
+const operatorShots = new WeakMap()
+function stopOperator(owner) {
+  const shot = operatorShots.get(owner)
+  if (!shot) return
+  operatorShots.delete(owner)
+  const { source, gain, start } = shot
+  const t = Math.max(start + 0.18, ctx.currentTime)
+  gain.gain.setTargetAtTime(0, t, 0.012)
+  source.stop(t + 0.07)
+}
 function stopInspect() {
   if (!inspecting) return
   const { source, gain } = inspecting
@@ -148,18 +160,28 @@ function sound(noise, freq, to, level, duration, delay = 0, pan = 0) {
 export const fx = {
   playInspect,
   stopInspect,
-  operator(enemy = false, pan = 0, distance = 0) {
+  stopOperator,
+  drawOperator() {
+    sound(true, 1250, 420, 0.16, 0.15)
+  },
+  operator(owner, enemy = false, pan = 0, distance = 0) {
     if (!ctx || !master.gain.value) return
     const source = ctx.createBufferSource()
+    const gain = ctx.createGain()
     source.buffer = op
+    source.connect(gain)
     if (enemy) {
-      const gain = ctx.createGain(),
-        stereo = ctx.createStereoPanner()
+      const stereo = ctx.createStereoPanner()
       gain.gain.value = 0.8 / (1 + distance / 28)
       stereo.pan.value = pan
-      source.connect(gain).connect(stereo).connect(master)
-    } else source.connect(master)
-    source.start()
+      gain.connect(stereo).connect(master)
+    } else gain.connect(master)
+    const start = ctx.currentTime
+    operatorShots.set(owner, { source, gain, start })
+    source.onended = () => {
+      if (operatorShots.get(owner)?.source === source) operatorShots.delete(owner)
+    }
+    source.start(start)
   },
   trigger(pistol = false, enemy = false, pan = 0, dist = 0) {
     if (!ctx || !master.gain.value) return

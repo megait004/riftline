@@ -117,6 +117,30 @@ try {
     assert.equal(r.links.filter((x) => x === 'connected').length, 2)
     assert.ok(r.metrics.positionsIn > 0 && r.metrics.positionsOut > 0)
   }
+  // Step off the spawn sightline so a kill doesn't refill the magazine.
+  await guest.keyboard.down('d')
+  await guest.waitForTimeout(520)
+  await guest.keyboard.up('d')
+  await guest.waitForTimeout(190)
+  // Hold ADS through OP -> knife -> OP. Re-enter scope before the next shot.
+  await guest.mouse.move(480, 270)
+  await guest.mouse.down({ button: 'right' })
+  await guest.waitForSelector('#scope:not([hidden])')
+  await guest.mouse.click(480, 270)
+  await guest.waitForFunction(() => document.getElementById('mag').textContent === '4')
+  const firedAt = await guest.evaluate(() => performance.now())
+  await guest.keyboard.press('3')
+  await guest.waitForFunction(() => document.getElementById('gun').textContent === 'PRIME')
+  await guest.keyboard.press('1')
+  await guest.waitForFunction(() => document.getElementById('scope').style.opacity === '1', null, {
+    timeout: 1200,
+  })
+  const elapsed = (await guest.evaluate(() => performance.now())) - firedAt
+  assert.equal(await guest.textContent('#mag'), '4')
+  assert.equal(await guest.textContent('#gun'), 'OPERATOR')
+  await guest.mouse.up({ button: 'right' })
+  console.log('PASS WebRTC Operator knife cancel, scope returned in', Math.round(elapsed), 'ms')
+  await guest.waitForTimeout(1650)
   if (local) {
     await third.waitForFunction(() => inspectMatch().game.rivals.some((other) => other.m.sniper.visible))
     for (const [i, p] of pages.entries())

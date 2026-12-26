@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import asset from '../assets/operator.json'
 
 export const OP = 3
+// Viewmodel timing, independent of the firing cooldown retained across swaps.
+export const OP_BOLT_END = 1.31
 // Hit ids 3–5 already describe the two ultimates and the heavy knife.
 export const OP_HIT = 6
 export const opStats = {

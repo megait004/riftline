@@ -109,6 +109,8 @@ export class Deathmatch {
     return p === this.me ? 'BẠN' : p.name
   }
   hide() {
+    fx.stopOperator(this.game)
+    for (const p of this.players) fx.stopOperator(p)
     $('dmBoard').hidden = $('dmLife').hidden = $('roundMsg').hidden = true
     for (const kit of this.kits) kit.visible = false
   }
@@ -288,6 +290,7 @@ export class Deathmatch {
     this.rank()
   }
   remove(p) {
+    fx.stopOperator(p)
     p.slot.busy = p.m.root.visible = false
     p.slot.nade?.reset()
     this.byId.delete(p.id)
@@ -442,6 +445,7 @@ export class Deathmatch {
   play(p, m) {
     const g = this.game
     if (m.op === 'equip') {
+      if (m.gun !== OP) fx.stopOperator(p)
       p.gun = m.gun
       p.m.equip(m.gun)
       p.swing = p.flash = 0
@@ -468,7 +472,7 @@ export class Deathmatch {
         dz = p.pos.z - g.p.z,
         dist = Math.hypot(dx, dz)
       const pan = clamp((Math.cos(g.yaw) * dx - Math.sin(g.yaw) * dz) / Math.max(1, dist), -1, 1)
-      if (m.gun === OP_HIT) fx.operator(true, pan, dist)
+      if (m.gun === OP_HIT) fx.operator(p, true, pan, dist)
       else if (m.gun >= 3) fx.pulse(m.gun === 4)
       else fx.trigger(!!m.gun, true, pan, dist)
       g.effects.trail(p.m.flare.getWorldPosition(V()), V(...m.end), m.gun === 4 ? 0x73f9ff : 0xffa853)
@@ -548,6 +552,8 @@ export class Deathmatch {
       fx.hurt()
     }
     if (m.hp) return
+    if (victim === this.me) g.cancelOperatorCycle()
+    else fx.stopOperator(victim)
     attacker.kills++
     victim.deaths++
     victim.wait = respawn
