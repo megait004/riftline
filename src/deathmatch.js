@@ -1,3 +1,4 @@
+import {jet,neon,stock,award,abilityDamage,signatureKills,ultCost} from './abilities.js'
 import { Mesh, RingGeometry } from 'three'
 import { V, group, box, mat, pack } from './mesh.js'
 import { elevation, visible, clamp } from './arena.js'
@@ -6,8 +7,9 @@ import { OP, OP_HIT, guns, shotSpec, interval, damageAt, drawTime } from './gun-
 
 const $ = (id) => document.getElementById(id)
 import { Flashbang } from './flash.js'
-import { HZ, encode, receive, remember, interpolate } from './replication.js'
+import { HZ, MOTION, PROTOCOL, STRIDE, encode, receive, remember, interpolate } from './replication.js'
 import { keyLabel } from './keymap.js'
+import { publish } from './api.js'
 const triple = (v, max = 27) =>
   Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && Math.abs(n) <= max)
 const weapons = [guns[0].name, guns[1].name, 'PRIME', 'PHI DAO', 'TIA ĐIỆN', 'PRIME', guns[OP].name]
@@ -18,10 +20,9 @@ const clean = (s) =>
         .trim()
         .slice(0, 16)
     : ''
-function damage(gun, part, meters, retained) {
+function damage(gun, part, meters, retained,burst) {
   if (gun === 5 || gun === 2) return gun === 5 ? 100 : 75
-  if (gun === 3) return part === 'head' ? 150 : 50
-  if (gun === 4) return part === 'head' ? 36 : 16
+  if (gun===3||gun===4)return abilityDamage(gun,part,meters,burst)
   return damageAt(shotSpec(gun), part, meters, retained)
 }
 
@@ -80,12 +81,12 @@ export class Deathmatch {
     this.byId = new Map()
     this.kits = game.kits ??= Array.from({ length: 12 }, () => makePickup(game.scene))
     this.kitIndex = 0
-    this.epoch = 0
+    this.epoch = PROTOCOL
     this.tick = 0
     this.hostTick = -1
     this.delay = 0
-    this.local = new Float32Array(9)
-    this.world = Array.from({ length: 9 }, (_, n) => new Float32Array(4 + n * 9))
+    this.local = new Float32Array(MOTION)
+    this.world = Array.from({ length: 9 }, (_, n) => new Float32Array(4 + n * STRIDE))
     this.wait = this.notice = 0
     this.finished = false
     this.running = false
@@ -176,6 +177,10 @@ export class Deathmatch {
       wait,
       yaw,
       point: p.pos.toArray(),
+      points:p.stock.points,
+      signature:p.stock.needed,
+      ultLeft:Math.max(0,p.ult-this.tick),
+      wielding:p.wielding,
     }
   }
   spawn(p, point, state) {
@@ -194,6 +199,9 @@ export class Deathmatch {
       crouch: 0,
       pitch: 0,
       pace: 0,
+      ads: false,
+      vx: 0,
+      vz: 0,
       yaw: Math.atan2(point.x, point.z),
       shown: 0,
       received: -1,
@@ -207,7 +215,10 @@ export class Deathmatch {
       ammo: guns.map((g) => ({ mag: g.size, reserve: g.stock })),
       lastGun: -1,
       charges: 2,
-      ready: { KeyC: 0, KeyQ: 0, KeyX: 0 },
+      stock:stock(p.agent,state?.points??p.stock?.points??(this.running?0:ultCost)),
+      primeAt:-Infinity,steerUntil:0,lastTurn:-Infinity,castEnd:0,
+      beamLeft:neon.beam.count,beamLast:-Infinity,
+      wielding:false,
       ult: 0,
       blades: 0,
       strafe: p.id % 2 ? 1 : -1,
@@ -216,9 +227,15 @@ export class Deathmatch {
       for (const prop of ['life', 'kills', 'deaths', 'gun', 'hp', 'shield', 'wait', 'yaw'])
         p[prop] = state[prop]
     }
+    if(state){
+      p.stock.needed=state.signature||0
+      p.ult=this.tick+(state.ultLeft||0)
+      p.wielding=!!state.wielding
+    }
     p.frames.length = 0
     if (p === this.me) {
-      g.resetLife()
+      g.resetLife(true)
+      g.power.stock={...p.stock}
       g.nade.reset()
       g.hp = Math.min(100, p.hp)
       g.armor = Math.max(0, p.hp - 100)
@@ -226,7 +243,7 @@ export class Deathmatch {
       this.wait = this.notice = 0
     } else {
       const m = p.m
-      m.equip(p.gun)
+      m.equip(p.wielding?-1:p.gun)
       m.root.visible = !!p.hp
       m.rig.rotation.set(0, 0, 0)
       m.rig.position.set(0, 0, 0)
@@ -240,6 +257,7 @@ export class Deathmatch {
     p.pos.set(point.x, state ? point.y : 1.63 + elevation(point.z), point.z)
     p.start = p.pos.clone()
     if (p === this.me) g.syncCamera()
+    publish('respawn', { id: p.id, tick: this.tick, pos: p.pos.toArray() })
   }
   reset() {
     this.epoch++
@@ -248,11 +266,13 @@ export class Deathmatch {
     this.delay = this.running ? 2.5 : 0
     this.kitIndex = 0
     this.hide()
+    this.game.power.reset()
     this.game.stats = { kills: 0, head: 0, shots: 0, hits: 0 }
     this.game.gaiaCount = this.game.gaiaTime = 0
     $('feed').replaceChildren()
     this.players.forEach((p, i) => {
       p.kills = p.deaths = 0
+      p.stock=null
       this.spawn(p, points[[0, 5, 1, 4, 2, 3, 6, 7][i]])
     })
     this.rank()
@@ -266,6 +286,7 @@ export class Deathmatch {
       time: this.game.time,
       delay: this.delay,
       players: this.players.map((p) => this.describe(p)),
+      zones:this.game.power.snapshot(),
       kits: this.kits.flatMap((k, i) => (k.visible ? [[i, k.position.x, k.position.z, k.life]] : [])),
     }
     if (to === undefined) this.room.send(data)
@@ -307,6 +328,7 @@ export class Deathmatch {
     const g = this.game
     for (const p of [...g.rivals]) this.remove(p)
     this.byId.clear()
+    g.power.reset()
     this.players = []
     this.hide()
     g.time = m.time
@@ -322,6 +344,7 @@ export class Deathmatch {
       if (p) this.spawn(p, V(...row.point), row)
     }
     for (const [i, x, z, life] of m.kits) this.drop(i, x, z, life)
+    if(m.zones?.length)g.power.restore(m.zones)
     this.room.synced()
     this.rank()
   }
@@ -359,13 +382,13 @@ export class Deathmatch {
     if (op === 'equip') {
       this.me.gun = m.gun
       this.me.primary = this.game.primary
-    } else if (op !== 'reload' && op !== 'cancelReload') this.me.shield = 0
+    } else if (op !== 'reload' && op !== 'cancelReload' && op!=='steer') this.me.shield = 0
     if (this.room.host) this.handle(this.me, m)
     else this.room.send(m)
   }
-  shot(dir, part, end, gun, ads = false) {
+  shot(dir, part, end, gun, ads = false,burst=false) {
     this.emit('shot', {
-      gun,
+      gun,burst,
       ads,
       dir: dir.toArray(),
       from: this.game.p.toArray(),
@@ -431,31 +454,19 @@ export class Deathmatch {
       p.reloadAt = 0
       p.gun = m.gun
       if (m.gun === 0 || m.gun === OP) p.primary = m.gun
-      p.ult = 0
+      p.wielding=false
       if (p !== this.me) this.play(p, m)
       this.room.send({ op: 'equip', epoch: this.epoch, id: p.id, life: p.life, gun: m.gun }, p.id)
       return
     }
     if (!p.hp || this.delay > 0) return
     if (m.op === 'shot') return this.resolve(p, m)
-    if (m.op === 'power' && ['KeyX', 'KeyQ', 'KeyC'].includes(m.key)) {
-      if (this.tick < p.ready[m.key]) return
-      if (m.key === 'KeyX') {
-        p.ready.KeyX = Infinity
-        p.ult = this.tick + (p.agent ? 13 : 76) * HZ
-        p.blades = 5
-      } else {
-        if (m.key === 'KeyQ' && !p.agent) return
-        if (
-          !triple(m.p) ||
-          !triple(m.dir, 1.01) ||
-          V(...m.p).distanceTo(p.pos) > 5.6 ||
-          Math.abs(V(...m.dir).length() - 1) > 0.01
-        )
-          return
-        p.ready[m.key] = this.tick + HZ * (m.key === 'KeyC' ? (p.agent ? 12 : 6) : 9)
-      }
-    } else if (
+    if(m.op==='steer'){
+      if(p.agent||m.tick>p.steerUntil||m.tick-p.lastTurn<4||!triple(m.dir,1.01)||Math.abs(V(...m.dir).length()-1)>.01)return
+      p.lastTurn=m.tick
+    }else if(m.op==='power'){
+      if(!this.acceptPower(p,m))return
+    }else if (
       m.op === 'flash' &&
       p.charges &&
       triple(m.pos) &&
@@ -468,16 +479,63 @@ export class Deathmatch {
     if (p !== this.me) this.play(p, m)
     this.room.send(m, p.id)
   }
+  acceptPower(p,m){
+    const key=m.key, a=p.stock
+    if(key==='KeyX'){
+      if(a.points<ultCost || p.ult>this.tick)return false
+      a.points=0
+      p.ult=p.agent?this.tick+HZ*neon.beam.duration:Number.MAX_SAFE_INTEGER
+      p.blades=p.agent?0:jet.knives.count
+      p.wielding=true
+      p.beamLast=-Infinity
+      p.beamLeft=neon.beam.count
+      p.castEnd=m.tick+Math.floor(HZ*(p.agent?neon.beam.windup:jet.knives.windup))
+    }else if(key==='resume'){
+      if(!p.ult||p.ult<=this.tick || p.wielding||(!p.agent&&!p.blades))return false
+      p.wielding=true
+      p.castEnd=m.tick+Math.floor(HZ*(p.agent?.333:.5))
+    }else if(key==='stow'){
+      p.wielding=false
+    }else if(key==='dash'){
+      const elapsed=(m.tick-p.primeAt)/HZ
+      if(p.agent||elapsed<jet.dash.prepare||elapsed>jet.dash.prepare+jet.dash.window)return false
+      p.primeAt=-Infinity
+    }else if(key==='slide'||key==='prime'){
+      if((key==='slide')!==!!p.agent||a.needed)return false
+      a.needed=signatureKills
+      if(!p.agent)p.primeAt=m.tick
+    }else if(key==='KeyC'||key==='KeyQ'){
+      const slot=key==='KeyC'?'c':'q'
+      if(!a[slot]||!triple(m.p)||!triple(m.dir,1.01)||V(...m.p).distanceTo(p.pos)>5.6||Math.abs(V(...m.dir).length()-1)>.01)return false
+      a[slot]--
+      if(key==='KeyC'&&!p.agent)p.steerUntil=m.tick+HZ*jet.smoke.flight
+    }else return false
+    return true
+  }
   play(p, m) {
     const g = this.game
     if (m.op === 'equip') {
       if (m.gun !== OP) fx.stopOperator(p)
       p.gun = m.gun
+      p.wielding=false
       p.m.equip(m.gun)
       p.swing = p.flash = 0
-    } else if (m.op === 'power') {
-      if (m.key === 'KeyX') fx.pulse(!!p.agent, true)
-      else g.power.project(m.key, p.agent, V(...m.p), V(...m.dir), true)
+    }else if(m.op==='steer'){
+      g.power.steer(p.id,V(...m.dir))
+    }else if (m.op === 'power') {
+      if(m.key==='KeyX'||m.key==='resume'){
+        p.wielding=true
+        p.m.equip(-1)
+        p.aura=p.agent?neon.beam.duration:Infinity
+        fx.pulse(!!p.agent,true)
+      }else if(m.key==='stow'){
+        p.wielding=false;p.m.equip(p.gun)
+      }else if(m.key==='prime')p.wind=jet.dash.prepare+jet.dash.window
+      else if(m.key==='slide'||m.key==='dash'||(m.key==='KeyQ'&&!p.agent)){
+        p.wind=0
+        p.rush=m.key==='slide'?neon.sprint.slide:m.key==='dash'?jet.dash.time:jet.lift.time
+        fx.dash()
+      }else if(m.key==='KeyC'||m.key==='KeyQ')g.power.project(m.key,p.agent,V(...m.p),V(...m.dir),true,p.id)
     } else if (m.op === 'flash') {
       const a = (p.slot.nade ??= new Flashbang(g))
       a.shell.position.fromArray(m.pos)
@@ -520,13 +578,14 @@ export class Deathmatch {
     if (Math.abs(dir.length() - 1) > 0.01 || origin.distanceTo(p.pos) > 5.6 || !visible(origin, p.pos)) return
     const ult = gun === 3 || gun === 4
     if (ult) {
-      if (gun !== 3 + p.agent || this.tick > p.ult || !p.ult || (gun === 3 && p.blades <= 0)) return
+      if (!p.wielding || m.tick<p.castEnd || gun!==3+p.agent || this.tick>p.ult+8||!p.ult || (gun===3&&p.blades<=0))return
     } else if ((gun === OP_HIT ? OP : gun === 5 ? 2 : gun) !== p.gun) return
     // Limit bursts by sender tick and host time. Five Jett knives can share a tick.
     const spec = shotSpec(gun)
-    const gap = spec ? Math.floor(HZ * interval(spec, m.ads === true)) : [0, 0, 60, 0, 6, 99][gun]
+    const burst=gun===3 && m.burst===true
+    const gap = spec ? Math.floor(HZ * interval(spec, m.ads === true)) : [0, 0, 60, Math.floor(HZ/jet.knives.rate), Math.floor(HZ/neon.beam.rate), 99][gun]
     if (
-      m.tick - p.lastShot < (p.lastGun === gun ? p.fireGap : 0) ||
+      (!(burst&&p.volleyTick===m.tick) && m.tick - p.lastShot < (p.lastGun === gun ? p.fireGap : 0)) ||
       (gun === OP_HIT && this.tick - p.lastOp < gap - 24)
     )
       return
@@ -536,7 +595,16 @@ export class Deathmatch {
     }
     p.fireGap = gap
     if (gun === OP_HIT) p.lastOp = this.tick
-    if (gun === 3) p.blades--
+    if(gun===3){
+      p.blades--
+      p.volleyTick=burst?m.tick:-1
+    }
+    if(gun===4){
+      const dt=(m.tick-p.beamLast)/HZ
+      const left=Math.min(neon.beam.count,p.beamLeft+Math.max(0,dt-neon.beam.regenDelay)*neon.beam.regen)
+      if(left<1||(dt>neon.beam.regenDelay && left<neon.beam.min))return
+      p.beamLeft=left-1;p.beamLast=m.tick
+    }
     p.lastShot = m.tick
     p.lastGun = gun
     p.shield = 0
@@ -548,34 +616,45 @@ export class Deathmatch {
         const pos = p !== this.me && h.tick === seen && h.life === other.life ? h : other
         targets.push({ player: other, hp: other.hp, pos: pos.pos, crouch: pos.crouch })
       }
-    const { part, end, closest, target, retained } = this.game.trace(origin, dir, targets, spec)
+    let { part, end, closest, target, retained } = this.game.trace(origin, dir, targets, spec)
     const event = { op: 'shot', epoch: this.epoch, id: p.id, life: p.life, gun, end: end.toArray() }
     if (p !== this.me) this.play(p, event)
     this.room.send(event, p.id)
     if (!target || !this.running || ((gun === 2 || gun === 5) && closest > 2.18)) return
-    const victim = target.player
-    const eventHit = {
-      op: 'hit',
-      epoch: this.epoch,
-      shooter: p.id,
-      target: victim.id,
-      gun,
-      part,
-      point: end.toArray(),
-      hp: Math.max(0, victim.hp - damage(gun, part, closest, retained)),
-      kit: this.kitIndex % this.kits.length,
-    }
-    if (!eventHit.hp) this.kitIndex++
-    this.room.send(eventHit)
-    this.applyHit(eventHit)
+    do {
+      const victim = target.player
+      const hp = Math.max(0, victim.hp - damage(gun, part, closest, retained, burst))
+      const hit = {
+        op: 'hit',
+        epoch: this.epoch,
+        attacker: p.id,
+        victim: victim.id,
+        part,
+        gun,
+        dmg: Math.max(0, victim.hp - hp),
+        hp,
+        pos: end.toArray(),
+        tick: this.tick,
+        kit: this.kitIndex % this.kits.length,
+        burst,
+      }
+      if (!hit.hp) this.kitIndex++
+      this.applyHit(hit)
+      if (gun !== 4 || this.finished) break
+      targets.splice(targets.indexOf(target), 1)
+      ;({ part, end, closest, target, retained } = this.game.trace(origin, dir, targets))
+    } while (target)
   }
   applyHit(m) {
     const g = this.game,
-      attacker = this.byId.get(m.shooter),
-      victim = this.byId.get(m.target)
+      attacker = this.byId.get(m.attacker),
+      victim = this.byId.get(m.victim)
     if (!attacker || !victim || !victim.hp) return
+    // Every client gets the same hit so killfeeds, health bars and API
+    // listeners agree instead of guessing from the shooter's report.
+    if (this.room.host) this.room.send(m)
     victim.hp = m.hp
-    if (attacker === this.me) g.confirmHit(victim, m.part === 'head', V(...m.point), m.gun)
+    if (attacker === this.me) g.confirmHit(victim, m.part === 'head', V(...m.pos), m.gun)
     if (victim === this.me) {
       g.hp = Math.min(100, m.hp)
       g.armor = Math.max(0, m.hp - 100)
@@ -583,6 +662,16 @@ export class Deathmatch {
       g.attackAngle = Math.atan2(attacker.pos.x - g.p.x, g.p.z - attacker.pos.z)
       fx.hurt()
     }
+    publish('hit', {
+      attacker: attacker.id,
+      victim: victim.id,
+      part: m.part,
+      gun: m.gun,
+      dmg: m.dmg || 0,
+      hp: m.hp,
+      pos: m.pos,
+      tick: m.tick,
+    })
     if (m.hp) return
     if (victim === this.me) g.cancelOperatorCycle()
     else fx.stopOperator(victim)
@@ -590,14 +679,30 @@ export class Deathmatch {
     victim.deaths++
     victim.wait = respawn
     victim.death = 0
-    if (m.gun === 3) attacker.blades = 5
+    award(attacker.stock, true)
+    award(victim.stock, false)
+    publish('kill', {
+      attacker: attacker.id,
+      victim: victim.id,
+      part: m.part,
+      gun: m.gun,
+      tick: m.tick,
+      kills: attacker.kills,
+      deaths: victim.deaths,
+    })
+    if(m.gun===3&&!m.burst)attacker.blades=jet.knives.count
+    if(attacker.agent&&attacker.ult>this.tick){
+      attacker.ult=this.tick+HZ*neon.beam.duration
+      attacker.aura=neon.beam.duration
+    }
     const ammo = attacker === this.me ? g.ammo : attacker.ammo
     if (m.gun === OP_HIT) ammo[OP].mag = Math.min(guns[OP].size, ammo[OP].mag + 2)
     if (m.gun === 0 || m.gun === 1) ammo[m.gun].mag = guns[m.gun].size
     if (attacker === this.me) {
-      if (m.gun === 3 && !g.agent && g.power.ult) g.power.ammo = 5
+      g.power.credit(true,m.gun,m.burst)
     }
     if (victim === this.me) {
+      g.power.credit(false)
       this.killer = this.name(attacker)
       this.notice = 0
       g.clearControls()
@@ -733,6 +838,7 @@ export class Deathmatch {
     this.me.yaw = g.yaw
     this.me.pitch = g.pitch
     this.me.crouch = g.crouch
+    this.me.ads = g.aim >= 0.82
     if (!this.delay) {
       if (g.speed > 0.05 || g.jump) this.me.shield = 0
       g.nade.step(dt)
@@ -761,6 +867,7 @@ export class Deathmatch {
     this.pickups(dt)
     if (this.running) this.room.snapshot(encode(this))
     if (this.tick % 32 === 0) this.metrics = this.room.metrics()
+    publish('tick', { tick: this.tick, time: g.time })
   }
   hud() {
     const g = this.game,

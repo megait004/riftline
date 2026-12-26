@@ -67,6 +67,19 @@ try {
       const output = []
       output.push([g.options.vmStyle, g.options.vmTempo])
       g.start()
+      const rows = () => [...document.querySelectorAll('#agentSkill .skill')]
+      const read = () =>
+        rows().map((r) => [
+          r.querySelector('img').src.slice(0, 15),
+          r.querySelector('span').textContent,
+          r.querySelector('b').textContent,
+          r.className,
+        ])
+      output.push(read())
+      g.power.stock.c = 0
+      g.hud(0)
+      output.push(read()[0])
+      g.power.stock.c = 2
       g.stride = 1
       const camera = g.camera.matrixWorld.clone()
       for (const [style, bob, aim] of [
@@ -93,8 +106,23 @@ try {
     })
     console.log('settings and vertical excursion at 720p', results)
     assert.deepEqual(results[0], [1, 105])
-    assert.ok(results[1] > 29 && results[1] < 40 && results[2] > 8 && results[2] < 14)
-    assert.deepEqual(results.slice(3), [0, 0, true])
+    assert.deepEqual(
+      results[1].map((r) => [r[0], r[1], r[3]]),
+      [
+        ['data:image/webp', 'Khói', 'skill'],
+        ['data:image/webp', 'Bật cao', 'skill'],
+        ['data:image/webp', 'Lướt', 'skill'],
+        ['data:image/webp', 'Phi dao', 'skill'],
+      ],
+    )
+    assert.deepEqual(
+      results[1].map((r) => r[2]).slice(0, 2),
+      ['2', '1'],
+    )
+    assert.match(results[1][3][2], /^\d+\/8$/)
+    assert.deepEqual(results[2], ['data:image/webp', 'Khói', '', 'skill spent'])
+    assert.ok(results[3] > 29 && results[3] < 40 && results[4] > 8 && results[4] < 14)
+    assert.deepEqual(results.slice(5), [0, 0, true])
   }
   assert.deepEqual(errors, [])
   console.log('PASS keyboard swap, cancel, persistence, HUD, primary, bob, ADS')

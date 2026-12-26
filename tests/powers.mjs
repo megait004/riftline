@@ -42,11 +42,11 @@ try {
       tick(t)
     }
     g.warm = 60
-    act('KeyC', 0.25)
+    act('KeyC', 1.05)
   })
   await image('lane')
   assert.deepEqual(await run(() => [g.agent, g.power.zones.length]), [1, 2])
-  await run(() => act('KeyE', 0.3))
+  await run(() => act('KeyE', 0.75))
   await image('sprint')
   assert.ok(
     await run(() => {
@@ -66,7 +66,7 @@ try {
   assert.ok(await run(() => g.power.zones.some((z) => z.kind === 'stun')))
   await run(() => {
     g.start()
-    act('KeyX', 0.4)
+    act('KeyX', 1.05)
     g.rivals[0].pos.set(0, 1.58, 12)
     g.shoot()
     tick(0.018)
@@ -76,8 +76,9 @@ try {
   await run(() => {
     g.options.agent = 0
     g.start()
+    g.pitch = -0.6
     g.rivals[0].pos.set(0, 1.63, -9)
-    act('KeyC', 0.72)
+    act('KeyC', 1.05)
   })
   await image('cloud')
   assert.ok(await run(() => g.power.blocks(g.p, g.rivals[0].pos)))
@@ -85,7 +86,7 @@ try {
   assert.ok(await run(() => g.jump > 1))
   await run(() => {
     g.start()
-    act('KeyX', 0.55)
+    act('KeyX', 1.06)
   })
   await image('knives')
   assert.ok(

@@ -1,3 +1,4 @@
+import { jet, neon, ultCost } from './abilities.js'
 import { keyLabel } from './keymap.js'
 import { Deathmatch } from './deathmatch.js'
 import { OP_BOLT_END, scopeStrength } from './operator.js'
@@ -29,6 +30,9 @@ import { weapon, manipulate } from './weapons.js'
 import { arms } from './arms.js'
 import { fx } from './sound.js'
 import { Flashbang } from './flash.js'
+import { regions, stance } from './hitboxes.js'
+import { skillBar } from './skill-bar.js'
+import { spray } from './spray.js'
 
 const $ = (id) => document.getElementById(id),
   lerp = T.MathUtils.lerp
@@ -108,7 +112,7 @@ export class Match {
   warmup() {
     if (this.ready) return
     if (!this.power.zones.length) {
-      for (const kind of ['wall', 'smoke', 'orb', 'stun']) this.power.zone(kind, V(), 1)
+      for (const kind of ['wall', 'smoke', 'orb', 'cloud','stun']) this.power.zone(kind, V(), 1)
       this.power.reset()
     }
     // Exercise the actual color / texture / instancing variants once. A small
@@ -189,11 +193,11 @@ export class Match {
     this.nade.reset()
     this.lastHud = {}
     this.syncCamera()
-    this.dm = room ? new Deathmatch(this, room) : null
     this.warmup()
+    this.dm = room ? new Deathmatch(this, room) : null
     this.hud(0)
   }
-  resetLife() {
+  resetLife(keepWorld=false) {
     this.cancelOperatorCycle()
     this.p.set(spawn[0], 1.63, spawn[1])
     this.clearControls()
@@ -212,6 +216,8 @@ export class Match {
       vy: 0,
       crouch: 0,
       kick: 0,
+      kickSide: 0,
+      shotCount: 0,
       shove: 0,
       unseen: false,
       land: 0,
@@ -221,7 +227,6 @@ export class Match {
       aim: 0,
       zoomLevel: 0,
       dash: 0,
-      ability: 0,
       boost: 0,
       heavy: false,
       heavyRequested: false,
@@ -247,7 +252,7 @@ export class Match {
       swayY: 0,
     })
     this.ammo = guns.map((g) => ({ mag: g.size, reserve: g.stock }))
-    this.power.reset()
+    this.power.reset(keepWorld)
   }
   look(dx, dy) {
     if (this.end) return
@@ -338,9 +343,8 @@ export class Match {
           : key === 'Digit1'
             ? this.primary
             : Number(key.slice(-1)) - 1
-      this.power.ult = 0
+      this.power.holster()
       this.boost = 0
-      this.power.cast = 0
       if (this.gun !== i) {
         if (this.gun === OP) this.cancelOperatorCycle()
         this.drawKnife = i === 2 ? 1.16 : 0
@@ -381,6 +385,8 @@ export class Match {
       fx.latch()
     if (this.inspectKnife > 2.36 && this.inspectKnife - dt <= 2.36) fx.slice(true)
     this.kick *= Math.exp(-dt * 10)
+    this.kickSide *= Math.exp(-dt * 10)
+    if (this.recoilTime > 0.32) this.shotCount = 0
     this.land *= Math.exp(-dt * 13)
     if (this.recoilTime > (this.gun === SHERIFF ? 0.26 : 0.13))
       this.spread = Math.max(0, this.spread - dt * 3.45)
@@ -394,7 +400,6 @@ export class Match {
       'inspectKnife',
       'inspectGun',
       'blind',
-      'ability',
       'damage',
       'swap',
       'hit',
@@ -421,18 +426,25 @@ export class Match {
         !this.reload &&
         !this.swap &&
         !this.dash &&
+        !this.power.sprinting &&
         !this.nade.motion
       ),
       1 - Math.exp(-dt * 21),
     )
     const dir = this.direction(),
       speed =
-        (this.agent && this.boost ? 8.75 : movementSpeed(guns[this.gun], this.aim)) *
+        (this.power.sprinting ? (this.jump||this.vy?guns[2].run:neon.sprint.speed) : movementSpeed(guns[this.gun], this.aim)) *
         (this.power.shock ? 0.44 : 1) *
         (quiet ? 0.54 : 1) *
         (1 - this.crouch * 0.51)
     movePlayer(this, dir, speed, dt)
-    if (this.jump > 0 || this.vy > 0) {
+    if(this.power.ascent>0){
+      const t=this.power.ascent/jet.lift.time
+      this.power.ascent=Math.max(0,this.power.ascent-dt)
+      const u=this.power.ascent/jet.lift.time
+      this.jump+=jet.lift.height*(t*t-u*u)
+      this.vy=0
+    }else if (this.jump > 0 || this.vy > 0) {
       this.vy -= 14.7 * dt
       if (!this.agent && k.has('Space') && this.vy < -2.25) this.vy = -2.25
       this.jump = Math.max(0, this.jump + this.vy * dt)
@@ -473,7 +485,7 @@ export class Match {
       !this.shotDelay &&
       !this.reload &&
       !this.swap &&
-      !this.dash &&
+      (!this.dash||this.power.canSlideFire) &&
       !this.nade.motion
     ) {
       this.buffered = false
@@ -485,11 +497,11 @@ export class Match {
   syncCamera() {
     const c = this.camera
     c.position.copy(this.p)
-    c.rotation.set(this.pitch + this.kick, this.yaw, 0, 'YXZ')
+    c.rotation.set(this.pitch + this.kick, this.yaw - this.kickSide, 0, 'YXZ')
     const fov =
       zoomFov(72, magnification(guns[this.gun], this.aim, this.zoomLevel)) +
       (this.dash && !this.options.reduced
-        ? Math.sin((Math.PI * this.dash) / (this.agent ? 0.37 : 0.165)) * 5
+        ? Math.sin((Math.PI * this.dash) / (this.agent ? neon.sprint.slide : jet.dash.time)) * 5
         : 0)
     if (c.fov !== fov) {
       c.fov = fov
@@ -508,15 +520,10 @@ export class Match {
     // Regions follow each player's stance. Walls and nearer players absorb the ray.
     for (let b of targets)
       if (b.hp > 0 && !b.shield) {
-        for (let [where, h, w, d] of [
-          ['head', 1.65, 0.169, 0.197],
-          ['body', 1.169, 0.309, 0.29],
-          ['leg', 0.435, 0.234, 0.44],
-        ]) {
-          const x = b.pos.x,
-            z = b.pos.z
-          const scale = 1 - 0.31 * (b.crouch || 0)
-          const base = b.crouch == null ? b.pos.y - 1.58 : b.pos.y - 1.63 + 0.51 * b.crouch
+        const x = b.pos.x,
+          z = b.pos.z,
+          [base, scale] = stance(b.pos.y, b.crouch)
+        for (let [where, h, w, d] of regions) {
           bb.min.set(x - w, base + scale * (h - d), z - w)
           bb.max.set(x + w, base + scale * (h + d), z + w)
           if (ray.intersectBox(bb, point)) {
@@ -576,11 +583,16 @@ export class Match {
     }
   }
   shoot() {
-    if (this.dm?.blocked || this.end || this.power.cast || this.hp <= 0) return
+    if (this.dm?.blocked || this.end || this.power.cast || this.hp <= 0 || (this.dash&&!this.power.canSlideFire)) return
     this.cancelInspect()
     if (this.power.ult) return this.power.fire()
     if (this.swap || this.reload || this.shotDelay > 0 || (this.gun === OP && this.opDelay > 0)) return
-    if (this.agent && this.boost) this.boost = 0
+    if(this.agent&&this.boost){
+      this.boost=0
+      this.swap=this.swapDuration=guns[this.gun].equip[2]
+      this.buffered=true
+      return
+    }
     const g = guns[this.gun],
       a = this.ammo[this.gun]
     if (!a.mag) {
@@ -654,9 +666,12 @@ export class Match {
       this.effects.spark(end, hard ? 0xffba44 : 0xb2a797, hard ? 10 : 6, normal)
       fx.glance(hard)
     }
-    this.kick += g.recoil * (1 - this.aim * 0.18) * (1 - this.crouch * 0.34) * (1 + this.spread)
+    const [side, up] = spray(this.gun, this.shotCount++)
+    const damp = (1 - this.aim * 0.18) * (1 - this.crouch * 0.34)
+    this.kick += g.recoil * up * damp * (1 + this.spread)
+    this.kickSide += g.recoil * side * damp * 2
     this.shove = 1
-    this.roll = random(-1, 1)
+    this.roll = Math.max(-1, Math.min(1, side * 1.6))
     this.spread = Math.min(1, this.spread + (this.gun === SHERIFF ? 0.5 : 0.25))
   }
   fall(b, dt) {
@@ -696,28 +711,17 @@ export class Match {
       low = this.hp < 35
     const prev = this.lastHud,
       p = this.power
-    const kit = this.agent
-      ? ['Tường điện', 'Cầu choáng', 'Tăng tốc', 'Tia điện']
-      : ['Khói', 'Bật cao', 'Lướt', 'Phi dao']
-    const status = [p.c, p.q, this.agent ? 0 : this.ability, 0]
-    const summary = [
-      this.agent ? 'NEON  ·  ' + Math.ceil(p.energy) + '%' : 'JETT',
-      ...kit.map(
-        (name, i) =>
-          '[' +
-          keyLabel('Key' + 'CQEX'[i]) +
-          '] ' +
-          name +
-          (status[i]
-            ? ' ' + Math.ceil(status[i]) + 's'
-            : i === 3 && p.used
-              ? p.ult
-                ? ' ×' + Math.floor(p.ammo)
-                : ' —'
-              : ''),
-      ),
-    ].join('\n')
-    if (prev.summary !== summary) $('agentSkill').textContent = prev.summary = summary
+    const stock = p.stock
+    const charges = (n) => [n ? String(n) : '', !n]
+    this.skills ??= skillBar($('agentSkill'))
+    this.skills(this.agent, [
+      charges(stock.c),
+      charges(stock.q),
+      this.agent
+        ? [Math.round(p.energy) + '%', p.energy < 10]
+        : [this.prime ? Math.ceil(this.prime) + 's' : this.window ? '✓' : '', !this.prime && !this.window && !!stock.needed],
+      p.ult ? [String(Math.floor(p.ammo)), false] : [stock.points + '/' + ultCost, stock.points < ultCost],
+    ])
     const shock = Math.min(1, p.shock)
     if (prev.shock !== shock) $('shock').style.opacity = prev.shock = shock
     const intensity = this.options.reduced

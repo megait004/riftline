@@ -24,7 +24,7 @@ try {
       g.render()
     }
     window.hit = (s, t, hp) =>
-      dm.applyHit({ shooter: s, target: t, hp, gun: 0, part: 'body', point: [0, 1, 14], kit: 1 })
+      dm.applyHit({ attacker: s, victim: t, hp, gun: 0, part: 'body', pos: [0, 1, 14], kit: 1 })
   })
   const life = await run(() => {
     g.selectPrimary(3)
@@ -47,7 +47,7 @@ try {
     const old = r.life
     hit(0, r.id, 0)
     tick(205)
-    dm.receive(r.id, new Float32Array([dm.epoch, 432, 0, 1.63, 16, 0, 0, 0, old]))
+    dm.receive(r.id, new Float32Array([dm.epoch, 432, 0, 1.63, 16, 0, 0, 0, old, 0]))
     const stale = r.received
     const prior = dm.players.length
     dm.depart(r.id)

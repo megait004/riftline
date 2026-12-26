@@ -77,7 +77,7 @@ try {
         for (let i = 0; i < 3; i++) hit(i)
         const streak = played.slice()
         const award = document.querySelector('#award').textContent
-        g.dm.applyHit({ shooter: 1, target: 0, hp: 0, gun: 0, part: 'body', point: [0, 1, 19], kit: 0 })
+        g.dm.applyHit({ attacker: 1, victim: 0, hp: 0, gun: 0, part: 'body', pos: [0, 1, 19], kit: 0 })
         const lost = g.gaiaCount
         g.resetLife()
         g.options.gaiaWindow = 5

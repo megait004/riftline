@@ -106,6 +106,28 @@ Vào **Cài đặt → Hiệu ứng** để giảm rung súng và chớp sáng. 
 
 Xem [phân tích SpikeAtlas, game feel và số đo trước/sau](GAME-FEEL.md).
 
+## Đấu trường luyện và độ tụ
+
+Bấm **ĐẤU TRƯỜNG LUYỆN** ở sảnh để vào sân riêng: bốn bia đứng ở các điểm spawn thật, hạ rồi hồi sau nửa giây, đạn không giới hạn, không đồng hồ, không cần phòng. Góc trên phải vẽ lại **độ tụ** của loạt vừa bắn (tự co giãn theo cụm đạn) kèm số bắn/trúng/đầu/chuỗi.
+
+Độ giật của súng là **bảng cố định theo từng viên** (`src/spray.js`), không còn ngẫu nhiên: GAIA dựng thẳng ba viên đầu rồi lắc phải – trái – phải – trái, Sheriff sáu viên. Hai loạt giống nhau cho cùng một dáng đạn nên kéo xuống bù giật là học được. Bảng này áp dụng cho cả deathmatch.
+
+## Ghi phiên và phân tích
+
+`window.riftline` (đặt trong `src/api.js`) mở trạng thái trận ra ngoài: `state()`, `players()`, `me()`, `camera()`, `hitboxes(id)`, `visible(id)`, `on('tick'|'hit'|'kill'|'respawn')` và `record()`.
+
+```js
+const session = window.riftline.record({ hz: 32 })   // bắt đầu ghi
+session.stop()                                        // → { session, actions, states, cameras, events }
+session.save('riftline-session.json')                 // tải về máy
+```
+
+Tên cột theo đúng bảng nhãn của CounterStrike-25K (delta góc + bitmask nút bấm, state 64 Hz, event có `hitgroup`, `dmg_health`, toạ độ người bắn/người trúng, ma trận camera) nên đọc được bằng cùng một bộ công cụ phân tích. In thống kê nhanh:
+
+```sh
+bun session-report.mjs riftline-session.json
+```
+
 ## Mã nguồn và kiểm thử
 
 Bản dựng có sẵn dữ liệu mô hình đã tối ưu trong `assets/models.json`. Khi thay bốn tệp GLB gốc, chạy `node models.mjs "đường dẫn thư mục GLB"` trước khi đóng gói. Xem tác giả mô hình trong mục Điều khiển.

@@ -42,6 +42,7 @@
 <input id="nickname" placeholder="Biệt danh của bạn" maxlength="16" autocomplete="off" spellcheck="false">
 <button class="cta" id="start"><svg viewBox="0 0 22 24" width="22" height="24"><path d="M1 0L21 12L1 24Z" fill="currentColor"/></svg><span id="playLabel">GHÉP NHANH</span><kbd><svg class="i"><use href="#return"/></svg></kbd></button>
 <button id="online"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6.5q7 3 14 0M5 17.5q7-3 14 0"/></svg>TẠO PHÒNG RIÊNG<span>MỜI BẠN ↗</span></button>
+<button id="practice"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.4"/><circle cx="12" cy="12" r=".7"/><path d="M12 1.4v3.4M12 19.2v3.4M1.4 12h3.4M19.2 12h3.4"/></svg>ĐẤU TRƯỜNG LUYỆN<span>BIA · ĐỘ TỤ</span></button>
 <div class="netNote">40 mạng · 9 phút · WebRTC trực tiếp<br>Người kết nối P2P có thể thấy IP của nhau.</div>
 </div>
 </main>
@@ -72,6 +73,7 @@
 <button class="dmOnly" id="dmScore" aria-label="Bảng xếp hạng"><b id="dmRank"></b> / <span id="dmSize">1</span> <i></i> 40 MẠNG <kbd data-keylabel="Tab">Tab</kbd></button>
 <div id="dmBoard" hidden><header>DEATHMATCH <span>40 MẠNG · CẢNG MÂY</span></header><div class="dmTable" id="dmTable"></div></div>
 <div id="dmLife" hidden></div>
+<div id="range" hidden><header>ĐẤU TRƯỜNG<small>VÔ HẠN ĐẠN</small></header><canvas id="rangePattern" width="180" height="180"></canvas><div class="rangeStats"><div><b id="rangeShots">0</b><span>BẮN</span></div><div><b id="rangeHits">0</b><span>TRÚNG</span></div><div><b id="rangeHead">0%</b><span>ĐẦU</span></div><div><b id="rangeBest">0</b><span>CHUỖI</span></div></div><p>Giữ cò để vẽ độ tụ · ESC thoát</p></div>
 <div id="feed"></div>
 <div id="aim"><i></i><i></i><i></i><i></i></div>
 <div id="hit"></div><div id="dot"></div>

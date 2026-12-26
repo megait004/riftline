@@ -3,6 +3,7 @@ import { V, group } from './mesh.js'
 import { clamp, elevation, obstacle, visible } from './arena.js'
 import { halo } from './impact.js'
 import { fx } from './sound.js'
+import {jet,neon,stock,award,signatureKills,ultCost} from './abilities.js'
 
 const tint = 0x73f9ff
 
@@ -78,111 +79,155 @@ export class Powers {
     this.spark.position.set(0.127, -0.046, -0.51)
     this.reset()
   }
-  reset() {
-    for (const z of this.zones) z.mesh.visible = false
-    this.pool.push(...this.zones)
-    this.zones.length = 0
-    this.knives.visible = this.spark.visible = false
-    for (const arc of this.arcs) arc.visible = false
-    Object.assign(this, {
-      c: 0,
-      q: 0,
-      energy: 100,
-      ult: 0,
-      used: false,
-      ammo: 0,
-      shock: 0,
-      cast: 0,
-      arc: 0,
-      volley: false,
-      clock: 0,
-      regen: 0,
+  reset(keepWorld=false) {
+    if(!keepWorld){
+      for(const z of this.zones)z.mesh.visible=false
+      this.pool.push(...this.zones)
+      this.zones.length=0
+    }
+    this.knives.visible=this.spark.visible=false
+    for(const arc of this.arcs)arc.visible=false
+    Object.assign(this,{
+     stock:stock(this.g.agent),energy:100,ult:0,ammo:0,shock:0,cast:0,castDuration:1,
+     arc:0,volley:false,clock:0,regen:0,prime:0,window:0,ascent:0,sprintDelay:0,
+     steering:null,beamActive:false,suspended:0,slideLock:0
     })
-    this.g.boost = 0
+    this.g.boost=0
+  }
+  windup(duration){
+    this.cast=this.castDuration=duration
+    this.g.buffered=false
+  }
+  get sprinting(){
+    return !!(this.g.agent&&(this.g.boost||this.ult))
+  }
+  get canSlideFire(){
+    return !!(this.g.agent&&this.g.dash&&!this.slideLock)
+  }
+  credit(kill,gun,burst){
+    award(this.stock,kill)
+    if(!kill)return
+    if(this.g.agent && (this.ult||this.suspended)){
+      this.energy=100
+      if(this.ult)this.ult=neon.beam.duration
+      else this.suspended=neon.beam.duration
+    }
+    if(!this.g.agent && gun===3&&!burst){
+      this.ammo=jet.knives.count
+      // A confirmation for the last blade can arrive after local exhaustion.
+      if(!this.suspended)this.ult=Infinity
+    }
+  }
+  holster(){
+    if(this.ult)this.suspended=this.ult
+    this.ult=0
+    this.beamActive=false
   }
   action(key) {
-    const g = this.g
-    if (g.end || g.dm?.blocked) return true
-    if (!['KeyC', 'KeyQ', 'KeyE', 'KeyX', 'AltFire'].includes(key)) return false
-    if (g.nade.motion) return true
-    const neon = g.agent
-    if (key === 'AltFire') {
-      if (neon && g.boost) {
-        if (!g.ability && !g.jump && g.direction().lengthSq() > 0.05) {
-          g.dash = 0.37
-          g.ability = 6
-          g.dir = g.direction().normalize()
-          g.boost = 0
+    const g=this.g
+    if(g.end||g.dm?.blocked)return true
+    if(!['KeyC','KeyQ','KeyE','KeyX','AltFire'].includes(key))return false
+    if(g.nade.motion)return true
+    const agent=g.agent
+    if(key==='AltFire'){
+      if(this.sprinting){
+        const dir=g.direction()
+        if(!this.stock.needed&&!this.sprintDelay&&!this.cast&&!g.dash&&!g.jump&&!g.vy&&
+          !(this.ult&&g.fire)&&dir.lengthSq()>.05&&dir.dot(V(-Math.sin(g.yaw),0,-Math.cos(g.yaw)))>=-.001){
+          this.stock.needed=signatureKills
+          g.dash=neon.sprint.slide
+          this.slideLock=this.ult?0:.2
+          g.dir=dir.normalize()
+          g.boost=0
+          g.dm?.emit('power',{key:'slide'})
           fx.dash()
         }
         return true
       }
-      if (this.ult) {
-        if (!neon && !g.shotDelay && !g.dash && !this.cast) {
-          this.volley = true
+      if(this.ult){
+        if(!agent&&!g.shotDelay&&!g.dash&&!this.cast){
+          this.volley=true
           g.syncCamera()
           this.fire()
         }
         return true
       }
-      if (g.gun !== 2) return false
-      if (!g.shotDelay && !g.swap && !g.dash) {
-        g.heavyRequested = true
+      if(g.gun!==2)return false
+      if(!g.shotDelay&&!g.swap&&!g.dash&&!this.cast){
+        g.heavyRequested=true
         g.syncCamera()
         g.shoot()
       }
       return true
     }
-    if (key === 'KeyX') {
-      if (this.used || g.dash) return true
-      this.used = true
-      this.ult = neon ? 12 : 75
-      this.ammo = neon ? 40 : 5
-      this.cast = 0.32
-      g.zoom = false
-      g.shotDelay = 0
-      g.reload = g.swap = 0
-      fx.pulse(neon, true)
-      g.dm?.emit('power', { key })
-    } else if (key === 'KeyE') {
-      if (neon) {
-        if (!g.boost && this.energy >= 12) {
-          g.boost = 1
-          if (g.reload) g.dm?.emit('cancelReload')
-          g.reload = 0
-          g.zoom = false
-          fx.pulse(true, true)
-        } else g.boost = 0
-      } else if (!g.ability) {
-        g.dir = g.direction()
-        if (g.dir.lengthSq() < 0.05) g.dir = g.camera.getWorldDirection(V()).setY(0)
-        g.dir.normalize()
-        g.dash = 0.165
-        g.buffered = false
-        g.ability = 8
-        fx.dash()
+    if(this.cast||g.dash)return true
+    if(key==='KeyX'){
+      if(this.ult)return true
+      if(this.suspended){
+        this.ult=this.suspended
+        this.suspended=0
+        this.windup(agent?.333:.5)
+      } else {
+        if(this.stock.points<ultCost)return true
+        this.stock.points=0
+        this.ult=agent?neon.beam.duration:Infinity
+        this.ammo=agent?neon.beam.count:jet.knives.count
+        if(agent)this.energy=100
+        this.windup(agent?neon.beam.windup:jet.knives.windup)
+        g.dm?.emit('power',{key})
       }
-    } else if (key === 'KeyQ' && !neon) {
-      if (!this.q) {
-        this.q = 9
-        g.vy = 8.2
-        g.boost = 0.68
-        this.cast = 0.265
+      g.zoom=false
+      g.boost=g.shotDelay=g.reload=g.swap=0
+      fx.pulse(agent,true)
+    } else if(key==='KeyE'){
+      if(agent){
+        if(this.ult)return true
+        if(g.boost)g.boost=0
+        else if(this.energy>=10 && !this.suspended){
+          g.boost=1
+          this.sprintDelay=neon.sprint.windup
+          if(g.reload)g.dm?.emit('cancelReload')
+          g.reload=0
+          g.zoom=false
+          fx.pulse(true,true)
+        }
+      }else if(this.window){
+        this.window=0
+        g.dir=g.direction()
+        if(g.dir.lengthSq()<.05)g.dir.set(-Math.sin(g.yaw),0,-Math.cos(g.yaw))
+        g.dir.normalize()
+        g.dash=jet.dash.time
+        g.buffered=false
+        g.dm?.emit('power',{key:'dash'})
         fx.dash()
+      }else{
+        if(this.prime||this.stock.needed)return true
+        this.stock.needed=signatureKills
+        this.prime=jet.dash.prepare
+        g.dm?.emit('power',{key:'prime'})
+        fx.pulse(false)
       }
     } else {
-      const field = key === 'KeyC' ? 'c' : 'q'
-      if (this[field] || g.dash) return true
-      this[field] = key === 'KeyC' ? (neon ? 13 : 7) : 10
+      const field=key==='KeyC'?'c':'q'
+      if(!this.stock[field])return true
+      this.stock[field]--
       g.syncCamera()
-      const dir = g.camera.getWorldDirection(V())
-      this.project(key, neon, g.p, dir, false)
-      g.dm?.emit('power', { key, p: g.p.toArray(), dir: dir.toArray() })
-      this.cast = 0.36
-      g.reload = 0
+      const dir=g.camera.getWorldDirection(V())
+      if(!agent&&key==='KeyQ'){
+        this.ascent=jet.lift.time
+        g.vy=0
+        g.boost=jet.lift.time
+        this.windup(jet.lift.time)
+        fx.dash()
+      }else{
+        this.project(key,agent,g.p,dir,false,g.dm?.me?.id)
+        this.windup(!agent?jet.smoke.cast:key==='KeyC'?neon.wall.cast:neon.stun.cast)
+      }
+      g.dm?.emit('power',{key,p:g.p.toArray(),dir:dir.toArray()})
+      g.reload=0
     }
     g.cancelInspect()
-    g.drawKnife = 0
+    g.drawKnife=0
     return true
   }
   zone(kind, p, life, delay = 0) {
@@ -210,48 +255,111 @@ export class Powers {
       this.g.scene.add(mesh)
       z = { mesh, kind }
     }
+    z.nextTurn=0
     z.mesh.position.copy(p)
     z.mesh.visible = false
     Object.assign(z, { age: -delay, life, activated: false })
     this.zones.push(z)
     return z
   }
-  project(key, neon, p, dir, remote) {
-    fx.pulse(neon, true)
-    if (key === 'KeyC' && neon) {
-      const forward = dir.clone().setY(0).normalize()
-      const right = V(-forward.z, 0, forward.x)
-      for (const sign of [-1, 1]) {
-        const start = p.clone().addScaledVector(right, sign * 1.96)
-        start.y = elevation(start.z) + 1
-        const length = obstacle(start, forward, 21)
-        const z = this.zone('wall', start, 5.5)
-        z.start = start
-        z.dir = forward
-        z.len = length
-        z.side = right
-        z.mesh.rotation.y = Math.atan2(-forward.z, forward.x)
+  project(key,agent,p,dir,remote,owner){
+    fx.pulse(agent,true)
+    if(!agent){
+      const cloud=this.zone('cloud',p,jet.smoke.flight)
+      cloud.owner=owner
+      cloud.dir=dir.clone()
+      if(!remote)this.steering=cloud
+      return
+    }
+    if(key==='KeyC'){
+      const forward=dir.clone().setY(0).normalize()
+      const right=V(-forward.z,0,forward.x)
+      const wall=neon.wall
+      for(const sign of [-1,1]){
+        const start=p.clone().addScaledVector(right,sign*wall.width/2)
+        start.y=elevation(start.z)+1
+        const behind=obstacle(start,forward.clone().negate(),wall.behind)
+        const length=obstacle(start,forward,wall.length)+behind
+        start.addScaledVector(forward,-behind)
+        const z=this.zone('wall',start,wall.duration+wall.dissolve/2)
+        z.start=start; z.dir=forward; z.len=length; z.side=right
+        z.mesh.rotation.y=Math.atan2(-forward.z,forward.x)
       }
       return
     }
-    const surface = { normal: V(0, 1, 0) }
-    const d = obstacle(p, dir, neon ? 23 : 15, surface)
-    const point = p.clone().addScaledVector(dir, Math.max(0, d - 0.12))
-    const travel = d / 36
-    const orb = this.zone('orb', p, travel + 0.001)
-    orb.from = p.clone()
-    orb.to = point
-    if (!neon) {
-      this.zone('smoke', point, 4.2, travel)
-    } else {
-      this.zone('stun', point, 0.98, travel).remote = remote
-      const reflect = dir.clone().reflect(surface.normal).normalize()
-      const distance = obstacle(point, reflect, 5.6)
-      const next = point.clone().addScaledVector(reflect, Math.max(0, distance - 0.1))
-      const bounce = this.zone('orb', point, 0.23, travel)
-      bounce.from = point
-      bounce.to = next
-      this.zone('stun', next, 0.98, travel + 0.23).remote = remote
+    // One reflection. Emit a warning at each actual impact, never at a
+    // fabricated point in midair if the projectile runs out of flight time.
+    let elapsed=0, origin=p.clone(), heading=dir.clone()
+    for(let i=0;i<2;i++){
+      const surface={normal:V(0,1,0)}
+      const max=(neon.stun.flight-elapsed)*neon.stun.speed
+      const distance=obstacle(origin,heading,max,surface)
+      const point=origin.clone().addScaledVector(heading,Math.max(0,distance-.04))
+      const travel=distance/neon.stun.speed
+      const orb=this.zone('orb',origin,travel+.001,elapsed)
+      orb.from=origin;orb.to=point
+      if(distance>=max)break
+      elapsed+=travel
+      const ground=point.clone()
+      ground.y-=obstacle(point,V(0,-1,0),point.y)
+      ground.y+=.055
+      this.zone('stun',ground,neon.stun.windup+.35,elapsed)
+      origin=point
+      heading.reflect(surface.normal)
+    }
+  }
+  steer(owner,dir){
+    for(let i=this.zones.length-1;i>=0;i--){
+      const z=this.zones[i]
+      if(z.kind==='cloud'&&z.owner===owner){z.dir.copy(dir);return}
+    }
+  }
+  advanceCloud(z,dt){
+    const g=this.g
+    if(this.steering===z){
+      if(!g.keys.has('KeyC')||!g.hp)this.steering=null
+      else if(z.age>=z.nextTurn){
+        z.nextTurn=z.age+.05
+        const direction=g.camera.getWorldDirection(V())
+        if(direction.dot(z.dir)<.99999){
+          z.dir.copy(direction)
+          g.dm?.emit('steer',{dir:z.dir.toArray()})
+        }
+      }
+    }
+    const pos=z.mesh.position,travel=jet.smoke.speed*dt
+    const distance=obstacle(pos,z.dir,travel+.05)
+    pos.addScaledVector(z.dir,Math.min(travel,Math.max(0,distance-.05)))
+    if(distance<travel+.05||z.age>=z.life){
+      if(this.steering===z)this.steering=null
+      this.zone('smoke',pos,jet.smoke.duration)
+      z.age=z.life
+    }
+  }
+  // Late joins receive only active world effects. Damage and charges remain
+  // under the match host's control.
+  snapshot(){
+    return this.zones.map(z=>({
+      kind:z.kind,point:z.mesh.position.toArray(),age:z.age,life:z.life,
+      ...(z.kind==='wall'?{dir:z.dir.toArray(),start:z.start.toArray(),len:z.len}:{}),
+      ...(z.kind==='cloud'?{owner:z.owner,dir:z.dir.toArray()}:{}),
+      ...(z.kind==='orb'?{from:z.from.toArray(),to:z.to.toArray()}:{}),
+    }))
+  }
+  restore(rows){
+    for(const row of rows){
+      const z=this.zone(row.kind,V(...row.point),row.life)
+      z.age=row.age
+      z.activated=z.age>=neon.stun.windup
+      if(row.kind==='wall'){
+        z.start=V(...row.start);z.dir=V(...row.dir);z.len=row.len
+        z.side=V(-z.dir.z,0,z.dir.x)
+        z.mesh.rotation.y=Math.atan2(-z.dir.z,z.dir.x)
+      }else if(row.kind==='cloud'){
+        z.dir=V(...row.dir);z.owner=row.owner
+      }else if(row.kind==='orb'){
+        z.from=V(...row.from);z.to=V(...row.to)
+      }
     }
   }
   blocks(a, b) {
@@ -263,8 +371,8 @@ export class Powers {
         const t = clamp(v.dot(d) / (d.lengthSq() || 1), 0, 1)
         if (v.addScaledVector(d, -t).length() < z.mesh.scale.x) return true
       } else if (z.kind === 'wall') {
-        const u = a.clone().sub(z.start),
-          v = b.clone().sub(z.start)
+        const u = a.clone().sub(z.edge),
+          v = b.clone().sub(z.edge)
         const p = u.dot(z.side),
           q = v.dot(z.side)
         if (p * q > 0 || p === q) continue
@@ -276,71 +384,96 @@ export class Powers {
   }
   update(dt) {
     const g = this.g
-    this.clock += dt
-    for (const k of ['cast', 'shock', 'arc', 'q', 'c', 'ult', 'regen']) this[k] = Math.max(0, this[k] - dt)
-    if (g.agent) {
-      if (g.boost) {
-        this.energy = Math.max(0, this.energy - dt * 13)
-        if (!this.energy) g.boost = 0
-      } else this.energy = Math.min(100, this.energy + dt * 8)
-      if (this.ult && !this.regen) this.ammo = Math.min(40, this.ammo + dt * 27)
+    this.clock+=dt
+    for(const k of ['cast','shock','arc','regen','sprintDelay','slideLock','window'])this[k]=Math.max(0,this[k]-dt)
+    if(this.prime>0){
+      this.prime=Math.max(0,this.prime-dt)
+      if(!this.prime)this.window=jet.dash.window
+    }
+    if(g.agent){
+      if(this.ult||this.suspended){
+        const k=this.ult?'ult':'suspended'
+        this[k]=Math.max(0,this[k]-dt)
+        this.energy=100*this[k]/neon.beam.duration
+        if(!this.regen)this.ammo=Math.min(neon.beam.count,this.ammo+dt*neon.beam.regen)
+      }else if(g.boost){
+        this.energy=Math.max(0,this.energy-dt*neon.sprint.drain)
+        if(!this.energy)g.boost=0
+      }else this.energy=Math.min(100,this.energy+dt*neon.sprint.regen)
+      if(!g.fire)this.beamActive=false
     }
     for (let i = this.zones.length - 1; i >= 0; i--) {
       const z = this.zones[i],
         m = z.mesh
       const t = (z.age += dt)
       if (t < 0) continue
-      if (t >= z.life) {
+      if(z.kind==='cloud')this.advanceCloud(z,dt)
+      if (z.age >= z.life) {
         m.visible = false
         this.pool.push(z)
         this.zones.splice(i, 1)
         continue
       }
       m.visible = true
+      if(z.kind==='cloud')continue
       if (z.kind === 'orb') {
         m.position.lerpVectors(z.from, z.to, t / z.life)
         continue
       }
       if (z.kind === 'stun') {
-        m.position.y = elevation(m.position.z) + 0.065
-        m.scale.setScalar(3.8 * Math.min(1, 0.14 + t * 2.5))
-        m.material.opacity = t < 0.4 ? 0.63 : 1 - (t - 0.4) / 0.58
-        if (!z.activated && t >= 0.4) {
-          z.activated = true
+        m.scale.setScalar(neon.stun.radius*Math.min(1,.3+t*4))
+        m.material.opacity=t<neon.stun.windup?.55+.4*Math.sin(t*11)**2:Math.max(0,(z.life-t)/.35)
+        if(!z.activated&&t>=neon.stun.windup){
+          z.activated=true
           fx.pop()
-          g.effects.spark(m.position, tint, 18)
-          const inRange = (p) => p.distanceTo(m.position) < 4.25 && visible(m.position, p)
-          if ((!g.dm || z.remote) && inRange(g.p)) this.shock = 1.55
+          g.effects.spark(m.position,tint,18)
+          if(g.hp && Math.hypot(g.p.x-m.position.x,g.p.z-m.position.z)<=neon.stun.radius &&
+             Math.abs(g.p.y-m.position.y)<5) this.shock=neon.stun.duration
         }
         continue
       }
       m.material.uniforms.time.value = t
-      m.material.uniforms.opacity.value = Math.min(1, (z.life - t) * 4)
-      const growth = Math.min(1, t * 4.2)
-      if (z.kind === 'smoke') m.scale.setScalar(2.55 * growth)
-      else {
-        m.position.copy(z.start).addScaledVector(z.dir, 0.5 * z.len * growth)
-        m.position.y = 1.94
-        m.scale.set(z.len * growth, 4.1, 1)
+      if(z.kind==='smoke'){
+        const progress=Math.min(1,t/jet.smoke.deploy)
+        m.scale.setScalar(jet.smoke.radius*(1-(1-progress)**3))
+        m.material.uniforms.opacity.value=Math.min(1,t*14,(z.life-t)*12)
+      }else{
+        const tail=Math.max(0,(t-neon.wall.duration)/(neon.wall.dissolve/2))
+        const growth=Math.min(1,t/neon.wall.deploy)
+        m.material.uniforms.opacity.value=1-.22*Math.max(0,t-(neon.wall.duration-neon.wall.dissolve/2))
+        z.edge??=V()
+        z.edge.copy(z.start).addScaledVector(z.dir,tail*z.len)
+        m.position.copy(z.edge).addScaledVector(z.dir,.5*z.len*(growth-tail))
+        m.position.y=2
+        m.scale.set(z.len*(growth-tail),4.1,1)
       }
     }
     for (const line of this.arcs) line.visible = this.arc > 0
   }
   fire() {
     const g = this.g,
-      neon = !!g.agent
-    if (this.cast || !this.ult || this.ammo < 1) return
+      electric = !!g.agent
+    if (this.cast || !this.ult || this.ammo < 1 || g.shotDelay>0 || g.dm?.blocked) return
+    if(electric){
+      if(!this.beamActive && this.ammo<neon.beam.min)return
+      this.beamActive=true
+    }
     const burst = this.volley
     const n = burst ? this.ammo : 1
     this.volley = false
     this.ammo -= n
-    this.regen = 0.36
-    g.shotDelay = neon ? 0.053 : burst ? 0.56 : 0.205
+    this.regen = neon.beam.regenDelay
+    if(this.ammo<1)this.beamActive=false
+    g.shotDelay=electric?1/neon.beam.rate:burst?jet.knives.volley:1/jet.knives.rate
 
     const dir = g.camera.getWorldDirection(V())
-    fx.pulse(neon)
+    fx.pulse(electric)
     for (let i = 0; i < n; i++) {
       let ray = dir
+      if(electric && (g.vy||g.jump)){
+        const r=Math.sqrt(Math.random())*Math.tan(neon.beam.airSpread*Math.PI/180),a=Math.random()*Math.PI*2
+        ray=V(r*Math.cos(a),r*Math.sin(a),-1).normalize().applyQuaternion(g.camera.quaternion)
+      }
       if (i) {
         const a = i * 2.4
         ray = V(0.043 * Math.cos(a), 0.043 * Math.sin(a), -1)
@@ -348,11 +481,11 @@ export class Powers {
           .applyQuaternion(g.camera.quaternion)
       }
       const { part, target, end } = g.trace(g.p, ray, g.rivals)
-      const origin = V(neon ? 0.16 : this.ammo % 2 ? 0.27 : -0.27, -0.1, -0.55)
+      const origin = V(electric ? 0.16 : this.ammo % 2 ? 0.27 : -0.27, -0.1, -0.55)
         .applyQuaternion(g.camera.quaternion)
         .add(g.p)
       g.effects.trail(origin, end, tint)
-      if (neon) {
+      if (electric) {
         this.arc = 0.066
         for (const line of this.arcs) {
           const pos = line.geometry.attributes.position
@@ -366,11 +499,11 @@ export class Powers {
         }
       }
       g.stats.shots++
-      g.dm?.shot(ray, part, end, neon ? 4 : 3)
+      g.dm?.shot(ray, part, end, electric ? 4 : 3,false,burst)
       if (!target) g.effects.spark(end, tint, 3)
       if (g.end) break
     }
-    if (!neon && !this.ammo) this.ult = 0
+    if (!electric && !this.ammo) this.ult = 0
   }
   pose() {
     const g = this.g
@@ -389,7 +522,7 @@ export class Powers {
         b.position.x = (i - 2) * 0.153 + (i === 2 ? 0.105 : 0)
         b.rotation.z = this.clock * 1.3 + i
       }
-    g.grasp.cast(neon, !!sprint, this.cast, this.clock, g.shotDelay, !!this.ult)
+    g.grasp.cast(neon, !!sprint, this.cast/this.castDuration, this.clock, g.shotDelay, !!this.ult)
     return true
   }
 }

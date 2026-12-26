@@ -1,6 +1,11 @@
 import { clamp } from './arena.js'
 export const HZ = 128,
   STEP = 1 / HZ
+// Wire layout. Bump PROTOCOL with any stride or field change so mismatched
+// builds drop each other's packets instead of reading garbage.
+export const PROTOCOL = 2,
+  STRIDE = 15,
+  MOTION = 10
 const angular = (a, b, f) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * f
 
 // Ring history is indexed by the host's fixed ticks. Never rewind into a previous life.
@@ -15,7 +20,18 @@ export function encode(dm) {
   const { room, me, tick, epoch, game, players } = dm
   if (!room.host) {
     // Direct peer motion. Epoch and spawn counters reject delayed packets.
-    dm.local.set([epoch, tick, me.pos.x, me.pos.y, me.pos.z, game.yaw, game.pitch, game.crouch, me.life])
+    dm.local.set([
+      epoch,
+      tick,
+      me.pos.x,
+      me.pos.y,
+      me.pos.z,
+      game.yaw,
+      game.pitch,
+      game.crouch,
+      me.life,
+      game.aim,
+    ])
     return dm.local
   }
   const a = dm.world[players.length]
@@ -25,6 +41,8 @@ export function encode(dm) {
   a[3] = dm.delay
   let i = 4
   for (const p of players) {
+    const h = p.history[(tick - 1) % 48],
+      moving = h.tick === tick - 1 && h.life === p.life
     a[i++] = p.id
     a[i++] = p.life
     a[i++] = p.pos.x
@@ -34,6 +52,12 @@ export function encode(dm) {
     a[i++] = p.pitch
     a[i++] = p.crouch
     a[i++] = p.shield
+    a[i++] = p.hp
+    a[i++] = p.gun
+    a[i++] = p.agent
+    a[i++] = p.ads ? 1 : 0
+    a[i++] = moving ? (p.pos.x - h.pos.x) * HZ : 0
+    a[i++] = moving ? (p.pos.z - h.pos.z) * HZ : 0
   }
   return a
 }
@@ -44,7 +68,7 @@ function queue(b, t, x, y, z, yaw, pitch, crouch) {
     Math.abs(x) > 21.1 ||
     Math.abs(z) > 23.1 ||
     y < 0.95 ||
-    y > 6.5 ||
+    y > 9 ||
     Math.abs(pitch) > 1.9 ||
     Math.abs(yaw) > 1e5 ||
     crouch < 0 ||
@@ -76,7 +100,7 @@ export function receive(dm, id, a) {
   const t = a[1]
   if (dm.room.host || id !== 0) {
     const p = dm.byId.get(id)
-    if (!p || p === dm.me || a.length !== 9 || a[8] !== p.life) return
+    if (!p || p === dm.me || a.length !== MOTION || a[8] !== p.life) return
     // Each browser has its own tick counter. Reset the interpolation timeline
     // when switching between a direct stream and the host's fallback.
     if (p.relayed) {
@@ -87,17 +111,25 @@ export function receive(dm, id, a) {
     }
     if (t <= p.received) return
     queue(p, t, a[2], a[3], a[4], a[5], a[6], a[7])
-    if (p.received === t) p.directAt = dm.tick
+    if (p.received !== t) return
+    p.ads = a[9] >= 0.82
+    p.directAt = dm.tick
   } else {
-    if (id !== 0 || a.length < 13 || (a.length - 4) % 9 || t <= dm.hostTick) return
+    if (id !== 0 || a.length < 4 + STRIDE || (a.length - 4) % STRIDE || t <= dm.hostTick) return
     dm.hostTick = t
     dm.game.time = clamp(a[2], 0, 540)
     dm.delay = clamp(a[3], 0, 3)
-    for (let i = 4; i < a.length; i += 9) {
+    for (let i = 4; i < a.length; i += STRIDE) {
       const p = dm.byId.get(a[i])
       if (!p || p.life !== a[i + 1]) continue
       if (p !== dm.me) {
         p.shield = a[i + 8]
+        p.hp = a[i + 9]
+        p.gun = a[i + 10]
+        p.agent = a[i + 11]
+        p.ads = a[i + 12] === 1
+        p.vx = a[i + 13]
+        p.vz = a[i + 14]
         if (p.id !== 0) {
           if (dm.tick - p.directAt < 12) continue
           if (!p.relayed) {

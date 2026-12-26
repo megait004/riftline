@@ -10,9 +10,11 @@ import { mouseInput, frameMeter } from './mouse.js'
 import { Room, invitation } from './lobby.js'
 import { STEP, HZ } from './replication.js'
 import { Match } from './combat.js'
+import { Range } from './range.js'
 import { points } from './deathmatch.js'
 import { drawMap, spawn, clamp } from './arena.js'
 import { fx, volume, fadeGaia } from './sound.js'
+import { install } from './api.js'
 
 const $ = (id) => document.getElementById(id)
 const coarse = matchMedia('(pointer:coarse)').matches
@@ -383,6 +385,13 @@ function start(mode = invitation() ? 'join' : 'quick') {
     room?.close()
     $('copyInvite').disabled = true
     $('invite').value = ''
+    if (mode === 'practice') {
+      room = null
+      game.start()
+      game.dm = new Range(game)
+      resume(startedAt)
+      return
+    }
     room = new Room(mode, toast, (message) => {
       if (game?.dm?.finished) return
       home()
@@ -413,6 +422,7 @@ function pause() {
 }
 $('start').onclick = () => start()
 $('online').onclick = () => start('create')
+$('practice').onclick = () => start('practice')
 $('copyInvite').onclick = () => room?.copy()
 $('invite').onclick = () => $('invite').select()
 $('replay').onclick = () => start('quick')
@@ -465,11 +475,11 @@ window.addEventListener('keydown', (e) => {
 })
 function triggerKey(key) {
   if (!key) return
-  if (key === 'Tab' && game.dm) {
+  if (key === 'Tab' && game.dm?.standings) {
     $('dmBoard').hidden = false
     return
   }
-  if (key === 'KeyI') return room?.copy()
+  if (key === 'KeyI' && room) return room.copy()
   if (key === 'KeyB') return openArsenal()
   if (key === 'F3') return meter.toggle()
   if (key === 'KeyP') return pause()
@@ -488,7 +498,7 @@ gl.addEventListener('contextmenu', (e) => e.preventDefault())
 function startFiring() {
   if (game.dm?.blocked || !game.hp) return
   game.fire = true
-  if (game.end || game.reload || game.swap || game.dash || game.nade.motion) return
+  if (game.end || game.reload || game.swap || (game.dash&&!game.power.canSlideFire) || game.nade.motion) return
   if (game.shotDelay > 0 && game.shotDelay <= 0.041) game.buffered = true
   if (!game.shotDelay) {
     game.syncCamera()
@@ -551,7 +561,7 @@ document.addEventListener('pointerdown', (e) => {
   else if (action === 'ads') {
     if (!game.power.action('AltFire') && game.gun !== SHERIFF) game.zoom = !game.zoom
   } else {
-    if (action === 'Space') game.keys.add(action)
+    if (action === 'Space'||action==='KeyC') game.keys.add(action)
     game.action(action)
   }
 })
@@ -579,7 +589,7 @@ function touchEnd(e) {
     $('stick').firstElementChild.style.transform = ''
   }
   if (p.action === 'shoot') game.fire = false
-  if (p.action === 'Space') game.keys.delete('Space')
+  if (p.action === 'Space'||p.action==='KeyC') game.keys.delete(p.action)
   pointers.delete(e.pointerId)
 }
 document.addEventListener('pointerup', touchEnd)
@@ -630,6 +640,7 @@ function frame() {
   meter.frame()
 }
 apply()
+install(() => game)
 requestAnimationFrame(frame)
 // The user's first live turn shouldn't pay for the map, models and first-use shaders.
 if (location.protocol !== 'file:' && 'requestIdleCallback' in window) {

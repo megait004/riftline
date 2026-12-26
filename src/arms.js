@@ -303,8 +303,8 @@ export function arms(view) {
     ]) {
       const reach = neon && ult && s === 1
       const phase = sprint ? Math.sin(time * 16) * s : 0
-      const wave = cast ? Math.sin((Math.PI * cast) / 0.36) : 0
-      const throwKnife = !neon && fire > 0 && s === 1 ? Math.sin((Math.PI * fire) / 0.205) : 0
+      const wave = cast ? Math.sin(Math.PI * cast) : 0
+      const throwKnife = !neon && fire > 0 && s === 1 ? Math.sin(Math.PI*Math.min(1,fire*6)) : 0
       hand.skin.emissive.setRGB(0.003, neon ? 0.026 : 0.015, neon ? 0.072 : 0.024)
       for (let i = 0; i < 4; i++) {
         hand.opened[i].visible = !reach || i < 2

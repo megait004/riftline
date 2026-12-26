@@ -44,7 +44,7 @@ export class Peer {
       if (
         e.data instanceof ArrayBuffer &&
         e.data.byteLength >= 36 &&
-        e.data.byteLength <= 304 &&
+        e.data.byteLength <= 512 &&
         e.data.byteLength % 4 === 0
       ) {
         this.received++
