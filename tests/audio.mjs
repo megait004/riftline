@@ -71,7 +71,7 @@ try {
     await page.keyboard.press('r')
     await page.waitForTimeout(2000)
     await page.keyboard.press('2')
-    await page.waitForTimeout(420)
+    await page.waitForTimeout(1120)
     await page.mouse.click(940, 462)
     await page.keyboard.press('3')
     await page.waitForTimeout(450)

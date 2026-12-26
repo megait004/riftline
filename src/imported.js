@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { outlineGeometry } from './outline.js'
+import { sheriffCredit } from './sheriff.js'
 import { opCredit } from './operator.js'
 import assets from '../assets/models.json'
 const decode = (s, Type) => new Type(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer)
@@ -162,4 +163,4 @@ export function agent(rig, body, legs, border) {
   }
   return { select, outline }
 }
-export const modelCredits = [...assets.credits, opCredit]
+export const modelCredits = [...assets.credits, opCredit, sheriffCredit]

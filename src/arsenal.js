@@ -1,8 +1,10 @@
+import { gunSheet } from './gun-sheet.js'
 import { keyAction } from './keymap.js'
 const panel = document.getElementById('arsenal')
 const cards = [...panel.querySelectorAll('[data-slot]')]
 const counts = cards.map((card) => card.querySelector('.weaponAmmo'))
 export function weaponPicker(restoreMouse, pause, savePrimary) {
+  const resetSheet = gunSheet(panel)
   let game
   function update() {
     if (!panel.open) return
@@ -71,7 +73,7 @@ export function weaponPicker(restoreMouse, pause, savePrimary) {
       return close()
     }
     const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 }[e.code]
-    if (delta) {
+    if (delta && panel.querySelector('#gunDetails').hidden) {
       const active = cards.indexOf(document.activeElement)
       cards[(Math.max(0, active) + delta + 4) % 4].focus()
     }
@@ -82,6 +84,7 @@ export function weaponPicker(restoreMouse, pause, savePrimary) {
     },
     open(match) {
       game = match
+      resetSheet(game)
       panel.showModal()
       update()
       cards.find((card) => Number(card.dataset.slot) === match.primary).focus({ preventScroll: true })

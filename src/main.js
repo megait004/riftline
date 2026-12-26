@@ -1,3 +1,4 @@
+import { SHERIFF } from './gun-stats.js'
 import { initKeys, keyAction, cancelBinding } from './keymap.js'
 import { weaponPicker } from './arsenal.js'
 import { gaiaFiles } from './gaia-files.js'
@@ -501,7 +502,14 @@ gl.addEventListener('mousedown', (e) => {
     e.preventDefault()
     return triggerKey(keyAction('Mouse' + e.button))
   }
-  if (e.button === 2 && !game.end && !game.dm?.blocked && !game.power.action('AltFire')) game.zoom = true
+  if (
+    e.button === 2 &&
+    !game.end &&
+    !game.dm?.blocked &&
+    !game.power.action('AltFire') &&
+    game.gun !== SHERIFF
+  )
+    game.zoom = true
   if (e.button === 0) {
     mouse.retry()
     perf.fire(e.timeStamp)
@@ -541,7 +549,7 @@ document.addEventListener('pointerdown', (e) => {
   pointers.set(e.pointerId, { action, x: e.clientX, y: e.clientY })
   if (action === 'shoot') startFiring()
   else if (action === 'ads') {
-    if (!game.power.action('AltFire')) game.zoom = !game.zoom
+    if (!game.power.action('AltFire') && game.gun !== SHERIFF) game.zoom = !game.zoom
   } else {
     if (action === 'Space') game.keys.add(action)
     game.action(action)

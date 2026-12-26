@@ -50,8 +50,8 @@ try {
       } else {
         const { root, flash, clip } = weapon(scene, id)
         flash.removeFromParent()
-        clip.rotation.x = [0.128, -0.245, 0, 0][id]
-        clip.position.set(0, [-0.151, -0.106, 0, -0.121][id], [-0.084, 0.036, 0, -0.115][id])
+        if (id !== 1) clip.rotation.x = [0.128, 0, 0, 0][id]
+        if (id !== 1) clip.position.set(0, [-0.151, 0, 0, -0.121][id], [-0.084, 0, 0, -0.115][id])
         model = root
         model.rotation.set(0.17, id === 1 ? 1.25 : 1.41, id === 1 ? -0.24 : -0.135, 'ZXY')
       }

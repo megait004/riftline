@@ -61,7 +61,7 @@ try {
   for (const gun of [0, 1]) {
     await page.evaluate((gun) => {
       g.action(gun ? 'Digit2' : 'Digit1')
-      advanceN(95)
+      advanceN(130)
       g.action('KeyY')
       advanceN(gun ? 94 : 121)
       g.render()
@@ -113,7 +113,7 @@ try {
     return { first, cruise, stop, counter, peak, settled: g.swayX }
   })
   console.log(physics)
-  assert.ok(physics.first > 0 && physics.first < physics.cruise && Math.abs(physics.cruise - 5.65) < 0.001)
+  assert.ok(physics.first > 0 && physics.first < physics.cruise && Math.abs(physics.cruise - 5.4) < 0.001)
   assert.ok(physics.stop > 2 && physics.stop < 26 && physics.counter < physics.stop)
   assert.ok(physics.peak > 0.009 && physics.settled < 0.0001)
   const blind = await run(() => {

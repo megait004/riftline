@@ -45,7 +45,7 @@ try {
   await press('g')
   await p.click('[data-slot="3"]')
   await press('2')
-  await p.waitForFunction(() => document.getElementById('gun').textContent === 'LYNX-12')
+  await p.waitForFunction(() => document.getElementById('gun').textContent === 'SHERIFF')
   await press('q')
   await p.waitForFunction(() => document.getElementById('gun').textContent === 'OPERATOR')
   await press('Tab')

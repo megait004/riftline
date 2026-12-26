@@ -1,3 +1,5 @@
+import { guns, VANDAL } from './gun-stats.js'
+const runSpeed = guns[VANDAL].run
 import { walk, clamp } from './arena.js'
 
 // Fixed-step ground friction and acceleration. Reverse input actively brakes;
@@ -24,7 +26,7 @@ export function movePlayer(g, wish, limit, dt) {
     if (target > 0) {
       wish.normalize()
       const remaining = target - v.dot(wish)
-      const accel = air ? 7 : 84 * Math.max(1, limit / 5.65)
+      const accel = air ? 7 : 84 * Math.max(1, limit / runSpeed)
       if (remaining > 0) v.addScaledVector(wish, Math.min(remaining, accel * dt))
       v.clampLength(0, cap)
     }
@@ -33,8 +35,8 @@ export function movePlayer(g, wish, limit, dt) {
     v.set((g.p.x - x) / dt, 0, (g.p.z - z) / dt)
   }
   g.speed = v.length()
-  const strafe = (v.x * Math.cos(g.yaw) - v.z * Math.sin(g.yaw)) / 5.65
+  const strafe = (v.x * Math.cos(g.yaw) - v.z * Math.sin(g.yaw)) / runSpeed
   g.lean += (clamp(strafe, -1, 1) - g.lean) * (1 - Math.exp(-15 * dt))
-  const stride = g.jump || g.vy > 0 ? 0 : Math.min(1.35, g.speed / 5.65)
+  const stride = g.jump || g.vy > 0 ? 0 : Math.min(1.35, g.speed / runSpeed)
   g.stride += (stride - g.stride) * (1 - Math.exp(-18 * dt))
 }

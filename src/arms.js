@@ -252,7 +252,7 @@ export function arms(view) {
     }
     grip.position.copy(
       pistol
-        ? world(0.002, -0.099, 0.037)
+        ? world(0.002, -0.109, 0.05)
         : m.sniper
           ? world(0.005, -0.174, 0.084)
           : world(0.005, -0.116, 0.071),
@@ -266,16 +266,18 @@ export function arms(view) {
     }
     rightHand.fingers[0].rotation.y = -0.29 * kick
     const rest = pistol
-      ? world(-0.016, -0.12, 0.029)
+      ? world(-0.016, -0.129, 0.042)
       : m.sniper
         ? world(-0.01, -0.084, -0.38)
         : world(-0.01, -0.017, -0.302)
-    const mag = m.clip.localToWorld(V(-0.018, pistol ? -0.047 : -0.045, 0))
+    const mag = pistol
+      ? m.clip.getWorldPosition(V()).add(V(-0.06, -0.048, 0.038))
+      : m.clip.localToWorld(V(-0.018, -0.045, 0))
     const handle = pistol ? world(-0.02, 0.018, 0.04 + slide) : world(-0.036, 0.028, -0.125 + slide)
     hand.position.copy(rest).lerp(mag, travel).lerp(handle, rack)
     hand.position.addScaledVector(V(-0.062, -0.067, 0.024), Math.sin(travel * Math.PI) * (1 - rack))
     const tilt = new T.Quaternion().setFromAxisAngle(right, pistol ? -0.3 : -1.33)
-    tilt.slerp(m.clip.quaternion, travel)
+    tilt.slerp(pistol ? m.barrel.quaternion : m.clip.quaternion, travel)
     tilt.slerp(new T.Quaternion().setFromAxisAngle(right, -1.6), rack)
     hand.quaternion.copy(m.root.quaternion).multiply(tilt)
     // Open the supporting hand on release, then bring it back around the handguard.

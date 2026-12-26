@@ -148,6 +148,7 @@ export class Powers {
       if (neon) {
         if (!g.boost && this.energy >= 12) {
           g.boost = 1
+          if (g.reload) g.dm?.emit('cancelReload')
           g.reload = 0
           g.zoom = false
           fx.pulse(true, true)

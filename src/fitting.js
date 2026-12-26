@@ -1,3 +1,4 @@
+import { guns } from './gun-stats.js'
 import { gaitRate, viewPresets, setViewFov } from './viewmodel.js'
 const $ = (id) => document.getElementById(id)
 const sliders = [
@@ -100,7 +101,7 @@ export function fitting(prefs, save, close) {
       if (!sample || !(force || moving || changed || now < loadingUntil)) return
       changed = false
       const t = now / 1000
-      sample.walkTime = t * gaitRate(5.65, prefs)
+      sample.walkTime = t * gaitRate(guns[sample.gun].run, prefs)
       sample.stride = moving ? 1 : 0
       sample.swayX = moving ? Math.sin(t * 3.2) * 0.018 : 0
       sample.swayY = moving ? Math.cos(t * 2.4) * 0.009 : 0

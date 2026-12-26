@@ -55,7 +55,7 @@
 </nav>
 <section id="hud" hidden>
 <output id="perf" hidden></output>
-<div id="scope" hidden aria-hidden="true">
+<div id="scope" hidden aria-hidden="true"><span id="zoomLabel"></span>
 <svg viewBox="-400 -400 800 800" fill="none" stroke="#091119">
 <circle r="392" stroke-width="8"/><circle r="382" opacity=".6"/>
 <g stroke-width="1.6"><path d="M-398 0H-7M7 0H398M0-398V-7M0 7V398"/>
@@ -94,19 +94,20 @@
 <div class="dash" id="rush"><div><svg class="i"><use href="#bolt"/></svg><span id="cooldown"></span></div><label data-keylabel="KeyE">E</label></div>
 <div id="roundMsg" hidden><small></small><strong></strong><span></span></div>
 <div id="touch"><div id="stick"><i></i></div>
-<button data-key="shoot">BẮN</button><button data-key="ads"><svg class="i"><use href="#target"/></svg></button>
+<button data-key="KeyZ" id="zoomTouch" aria-label="Đổi mức zoom" hidden>×</button><button data-key="shoot">BẮN</button><button data-key="ads"><svg class="i"><use href="#target"/></svg></button>
 <button data-key="Digit1" aria-label="Súng chính">1</button><button data-key="Digit3" aria-label="Dao"><svg class="i" viewBox="0 0 24 24"><path d="M4 3l12 12-3 3C7 16 4 11 4 3ZM12 19l7-7m-3 4 5 5"/></svg></button><button data-key="KeyX">X</button><button data-key="KeyF">F</button><button data-key="Space">↑</button><button data-key="KeyE"><svg class="i"><use href="#bolt"/></svg></button><button data-key="KeyR">R</button><button data-key="KeyY" aria-label="Xem vũ khí">Y</button><button data-key="KeyC">C</button><button data-key="KeyQ">Q</button><button data-key="KeyV">⇄</button></div>
 </section>
 <button id="hold" hidden title="Menu">Ⅱ</button>
 <dialog id="arsenal" aria-labelledby="arsenalTitle">
 <div class="armoryBody">
 <header><h2 id="arsenalTitle">Chọn súng chính</h2>
+<button id="statsToggle" type="button" aria-expanded="false" aria-controls="gunDetails">Thông số súng</button>
 <button type="button" id="closeArsenal" aria-label="Đóng bảng vũ khí"><svg class="i"><use href="#cross"/></svg></button></header>
 <div class="armoryGrid">
 <button class="weaponCard" type="button" data-slot="0">
 <span class="weaponType"><kbd>1</kbd>Súng trường<span class="equipped">Đã chọn</span></span>
 <img alt="" src="weapon-0.webp" draggable="false">
-<span class="weaponName">GAIA<span class="weaponAmmo"></span></span>
+<span class="weaponName">GAIA VANDAL<span class="weaponAmmo"></span></span>
 </button>
 <button class="weaponCard" type="button" data-slot="3">
 <span class="weaponType"><kbd>1</kbd>Súng bắn tỉa<span class="equipped">Đã chọn</span></span>
@@ -116,7 +117,7 @@
 <button class="weaponCard fixedSlot" type="button" data-slot="1">
 <span class="weaponType"><kbd>2</kbd>Súng phụ</span>
 <img alt="" src="weapon-1.webp" draggable="false">
-<span class="weaponName">LYNX-12<span class="weaponAmmo"></span></span>
+<span class="weaponName">SHERIFF<span class="weaponAmmo"></span></span>
 </button>
 <button class="weaponCard fixedSlot" type="button" data-slot="2">
 <span class="weaponType"><kbd>3</kbd>Dao</span>
@@ -124,6 +125,11 @@
 <span class="weaponName">PRIME KARAMBIT<span class="weaponAmmo"></span></span>
 </button>
 </div>
+<section id="gunDetails" hidden>
+<div id="gunTabs" role="group" aria-label="Xem thông số">
+<button data-spec="0">Vandal</button><button data-spec="3">Operator</button><button data-spec="1">Sheriff</button>
+</div><div id="gunSheet"></div>
+</section>
 <footer><span>Chọn Gaia hoặc Operator cho phím <b data-keylabel="Digit1">1</b></span><span class="armoryKeys">Đóng <kbd data-keylabel="KeyB">B</kbd> / <kbd>Esc</kbd></span></footer>
 </div>
 </dialog>
@@ -135,7 +141,7 @@
 <p id="dmHelp"><strong>Deathmatch online</strong> · 2–8 người chơi tự do. Trận bắt đầu khi đủ 2 người. Ai hạ 40 mạng trước hoặc dẫn đầu sau 9 phút sẽ thắng. Nếu bằng điểm, người chết ít hơn xếp trên. Hồi sinh sau 1,5 giây. Nhặt dấu cộng xanh để hồi máu và giáp. Giữ <b data-keylabel="Tab">Tab</b> để xem hạng. Nhấn <b data-keylabel="KeyI">I</b> để chép link mời.</p>
 <div class="rows">
 <div>Di chuyển <span><b data-keylabel="KeyW">W</b> <b data-keylabel="KeyA">A</b> <b data-keylabel="KeyS">S</b> <b data-keylabel="KeyD">D</b></span></div><div>Bắn / ngắm <span>Chuột trái / phải</span></div>
-<div>Đi chậm / ngồi <span><b data-keylabel="ShiftLeft">Shift</b> / <b data-keylabel="ControlLeft">Ctrl</b></span></div><div>Nhảy <span><b data-keylabel="Space">Space</b><b id="wheelHint"></b></span></div>
+<div>Operator · Đổi 2,5× / 5× <span data-keylabel="KeyZ">Z</span></div><div>Đi chậm / ngồi <span><b data-keylabel="ShiftLeft">Shift</b> / <b data-keylabel="ControlLeft">Ctrl</b></span></div><div>Nhảy <span><b data-keylabel="Space">Space</b><b id="wheelHint"></b></span></div>
 <div>Ném flash <span><b data-keylabel="KeyF">F</b></span></div><div>Xem vũ khí / chém mạnh <span><b data-keylabel="KeyY">Y</b> / Chuột phải</span></div>
 <div>Chọn vũ khí <span><b data-keylabel="KeyB">B</b></span></div><div>Nạp đạn <span><b data-keylabel="KeyR">R</b></span></div><div>Súng chính / Súng lục / Dao <span><b data-keylabel="Digit1">1</b> · <b data-keylabel="Digit2">2</b> · <b data-keylabel="Digit3">3</b></span></div><div>Đổi súng nhanh <span><b data-keylabel="KeyV">V</b></span></div>
 <div>Jett · Khói / Bật cao / Lướt / Phi dao <span><b data-keylabel="KeyC">C</b> <b data-keylabel="KeyQ">Q</b> <b data-keylabel="KeyE">E</b> <b data-keylabel="KeyX">X</b></span></div>
@@ -149,7 +155,7 @@
 <div id="stats" class="rows" hidden></div>
 <div id="viewmodel" hidden>
 <div class="vmRow" id="vmGuns" role="group" aria-label="Xem trước vũ khí">
-<button data-gun="0">Gaia</button><button data-gun="1">Súng lục</button><button data-gun="2">Dao</button><button data-gun="3">OP</button>
+<button data-gun="0">Gaia</button><button data-gun="1">Sheriff</button><button data-gun="2">Dao</button><button data-gun="3">OP</button>
 </div>
 <div class="vmRow" id="vmPresets" role="group" aria-label="Kiểu cầm">
 <button data-vm="standard">Mặc định</button><button data-vm="compact">Gọn</button><button data-vm="close">Cận cảnh</button>

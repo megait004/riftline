@@ -1,4 +1,4 @@
-import { OP } from './operator.js'
+import { OP } from './gun-stats.js'
 import { MathUtils } from 'three'
 const { lerp, smootherstep } = MathUtils
 export const inspectDuration = [3.4, 2.65, 0, 3.65]

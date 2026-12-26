@@ -2,21 +2,9 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import asset from '../assets/operator.json'
 
-export const OP = 3
+import { OP } from './gun-stats.js'
 // Viewmodel timing, independent of the firing cooldown retained across swaps.
 export const OP_BOLT_END = 1.31
-// Hit ids 3–5 already describe the two ultimates and the heavy knife.
-export const OP_HIT = 6
-export const opStats = {
-  name: 'OPERATOR',
-  size: 5,
-  stock: 10,
-  rate: 1.55,
-  reload: 2.65,
-  damage: 150,
-  recoil: 0.069,
-}
-export const opDamage = (part) => (part === 'head' ? 255 : part === 'leg' ? 120 : opStats.damage)
 export const opCredit = asset.credit
 const unpack = (s, Type) => new Type(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer)
 let material, pieces, remote
@@ -48,7 +36,6 @@ export function remoteOperator(parent) {
   const mesh = new T.Mesh(remote, material)
   mesh.position.set(-0.095, 0.43, 0.185)
   mesh.rotation.y = Math.PI
-  mesh.scale.setScalar(0.86)
   mesh.visible = false
   parent.add(mesh)
   return mesh

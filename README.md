@@ -8,7 +8,7 @@ Chọn Jett hoặc Neon và nhập biệt danh. **Ghép nhanh** tìm một phòn
 
 Đây là chế độ chơi duy nhất. Phòng dành cho 2–8 người thật. Người đầu tiên có thể khởi động trong lúc chờ. Khi đủ hai người, trận đếm ngược và bắt đầu. Có thể tham gia giữa trận. Người chơi đạt 40 mạng trước hoặc dẫn đầu sau 9 phút sẽ thắng. Nếu bằng số mạng thì xét số lần chết ít hơn.
 
-Hồi sinh sau 1,5 giây. Vòng xanh báo bảo vệ hồi sinh. Bảo vệ kéo dài tối đa hai giây và mất khi di chuyển hoặc bắn. Nhặt dấu cộng xanh để hồi đầy máu và giáp. Hạ mục tiêu bằng Gaia hoặc Lynx sẽ nạp đầy băng, còn Operator được cộng tối đa hai viên. Mở menu không dừng trận. Nếu chỉ còn chủ phòng, game quay lại trạng thái chờ. Chủ phòng rời trận sẽ đóng phòng.
+Hồi sinh sau 1,5 giây. Vòng xanh báo bảo vệ hồi sinh. Bảo vệ kéo dài tối đa hai giây và mất khi di chuyển hoặc bắn. Nhặt dấu cộng xanh để hồi đầy máu và giáp. Hạ mục tiêu bằng Gaia hoặc Sheriff sẽ nạp đầy băng, còn Operator được cộng tối đa hai viên. Mở menu không dừng trận. Nếu chỉ còn chủ phòng, game quay lại trạng thái chờ. Chủ phòng rời trận sẽ đóng phòng.
 
 Xem [prompt đặc tả cảm giác FPS và kiểm thử độ trễ](FPS-BRIEF.md).
 
@@ -42,8 +42,9 @@ Mạng đầu dùng hiệu ứng từ tệp `gaias-vengeance-vandal-1kill.mp3` d
 | Chuột trái / phải | Bắn / giữ để ngắm |
 | R | Nạp đạn |
 | B | Mở bảng chọn vũ khí. Chọn Gaia hoặc Operator cho ô súng chính. Nhấn B hoặc Esc để đóng. Trận đấu vẫn tiếp diễn |
-| 1 / 2 | Súng chính đã chọn / súng lục Lynx-12 |
+| 1 / 2 | Súng chính đã chọn / súng lục Arcane Sheriff |
 | Tab | Giữ để xem bảng điểm Deathmatch |
+| Z | Chuyển độ phóng đại Operator giữa 2,5× và 5× |
 | 3 | Rút dao, chạy nhanh hơn. Chém gây 75 sát thương trong tầm 2,18 m |
 | I | Chép link mời bạn |
 | V | Đổi súng hoặc cất dao để về súng vừa dùng |
@@ -65,11 +66,27 @@ Trong sảnh, nhấn **Cảng Mây** để xem bản đồ hoặc biểu tượn
 
 Trên màn hình cảm ứng, chạm **Vũ khí** cạnh nút menu để đổi súng. Xoay ngang thiết bị, dùng cần trái để di chuyển, vuốt bên phải để ngắm và nhấn giữ **Bắn**. Nếu chuột không bị khóa, thử bấm lại trong cửa sổ game. Khi trình duyệt chặn khóa chuột, giữ chuột phải và kéo để đổi góc nhìn.
 
+## Thông số súng
+
+Nhấn **B → Thông số súng** để so sánh ba khẩu. Dữ liệu bắn, bảng sát thương, số viên và thời gian hạ gục (TTK) dùng chung [bảng cấu hình](src/gun-stats.js). TTK tính từ phát trúng đầu tiên, chưa cộng độ trễ mạng. Thời điểm trong trận làm tròn theo bước mô phỏng 1/128 giây.
+
+| Súng | Chế độ | Viên/giây | Băng + dự trữ | Nạp | Đầu / thân / chân |
+| --- | --- | --- | --- | --- | --- |
+| Vandal Gaia | Tự động | 9,75 hoặc 8,775 khi ngắm 1,25× | 25 + 50 | 2,5 s | 160 / 40 / 34 |
+| Operator | Bán tự động | 0,6 | 5 + 10 | 3,7 s | 255 / 150 / 120 |
+| Arcane Sheriff | Bán tự động | 4 | 6 + 24 | 2,25 s | Dưới 30 m là 159 / 55 / 46. Từ 30 m là 145 / 50 / 42 |
+
+Dùng chuột phải để ngắm, nhấn **Z** đổi 2,5× và 5× với Operator. Có thể đổi phím trong **Cài đặt → Phím tắt**. Sheriff bắn từng viên và không có ống ngắm. Người chơi có thể xem giá, hãng và kích thước trong bảng thông số. Deathmatch cho chọn vũ khí tự do, không trừ tiền.
+
+Các quy ước riêng của RIFTLINE gồm rút thường khi đổi bằng phím số hoặc bảng B, rút nhanh bằng V và rút tức thì khi đang cầm dao. Độ tản tăng theo tốc độ di chuyển và số phát liên tiếp. Cấp xuyên trung bình và cao lần lượt có ngân sách 2,6 và 4,2. Mỗi mét xuyên thùng gỗ tiêu tốn 1 đơn vị, thùng hàng tiêu tốn 1,45. Sát thương giảm theo phần ngân sách đã dùng, tối đa 70%. Tường nhà và mặt đất chặn đạn. Các đường bắn trên 50 m giữ sát thương của dải cuối. Độ giật, quy tắc vật liệu và thời gian hồi độ tản được tinh chỉnh riêng vì tài liệu không cung cấp đường cong chi tiết.
+
+[Arcane Sheriff của ILilMitch](https://sketchfab.com/3d-models/arcane-sheriff-9d817055d22543b8a4a5992f68a35b33) theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Công cụ nhập](import-sheriff.mjs) chuyển GLB do người chơi cung cấp thành năm bộ phận có tổng 2.340 tam giác, kèm texture WebP 768 px. Chạy `node import-sheriff.mjs arcane_sheriff.glb` và `bun weapon-previews.mjs` nếu cần tạo lại model và ảnh xem trước. Kiểm tra bằng `bun run test:guns`.
+
 ## Operator
 
 Mở **B → Operator** để chọn làm súng chính, sau đó nhấn **1** để rút súng. Lựa chọn được lưu trên trình duyệt, kể cả sau khi hồi sinh. Băng có 5 viên và 10 viên dự trữ. Nhắm qua ống ngắm và dừng di chuyển để có độ chính xác cao nhất. Sát thương đầu, thân và chân lần lượt là 255, 150 và 120.
 
-Sau khi bắn, nhấn **3** để rút dao và ngắt động tác cùng tiếng kéo khóa nòng. Nhấn **1** hoặc **V** để trở lại OP. Giữ chuột phải để ngắm ngay khi rút súng xong. Khoảng chờ giữa hai phát vẫn là 1,55 giây.
+Sau khi bắn, nhấn **3** để rút dao và ngắt động tác cùng tiếng kéo khóa nòng. Nhấn **1** hoặc **V** để trở lại OP. Giữ chuột phải để ngắm ngay khi rút súng xong. Khoảng chờ giữa hai phát là 1,667 giây theo tốc độ 0,6 viên/giây.
 
 [Operator của TheWalkingMEss](https://sketchfab.com/3d-models/operator-c9c8dc47bb094d9fa5870c50f7e34358) theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Bản trong game dùng 1.633 tam giác, một ảnh WebP 768 × 512, băng đạn và khóa nòng tách rời. [Công cụ chuyển đổi](import-operator.mjs) nhận hai đường dẫn tới GLB và MP3. Nó trích phát súng đầu tiên cùng tiếng kéo khóa nòng từ bản thu được cung cấp. Chạy `bun run test:operator` để kiểm tra trong Chrome và qua kết nối WebRTC.
 

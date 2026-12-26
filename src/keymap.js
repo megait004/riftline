@@ -20,6 +20,7 @@ const groups = [
       Digit2: 'Súng lục',
       Digit3: 'Dao',
       KeyV: 'Đổi nhanh',
+      KeyZ: 'Đổi độ phóng đại OP',
       KeyR: 'Nạp đạn',
       KeyY: 'Xem vũ khí',
     },
@@ -99,7 +100,14 @@ export function cancelBinding() {
 }
 export function initKeys(prefs, save) {
   const defaults = Object.fromEntries(Object.keys(actions).map((a) => [a, a]))
-  const saved = Object.keys(actions).map((a) => prefs.bindings?.[a] || a)
+  // Keep custom bindings made before the second scope level was introduced.
+  const prior = { ...prefs.bindings }
+  if (!prior.KeyZ && Object.values(prior).includes('KeyZ')) {
+    prior.KeyZ = ['KeyG', 'KeyH', 'KeyT', 'Mouse1', 'Mouse3', ...Object.keys(actions)].find(
+      (key) => key !== 'KeyZ' && !Object.values(prior).includes(key) && !(key in actions && !prior[key]),
+    )
+  }
+  const saved = Object.keys(actions).map((a) => prior[a] || defaults[a])
   codes =
     saved.every((c) => allowed.test(c)) && new Set(saved).size === saved.length
       ? Object.fromEntries(Object.keys(actions).map((a, i) => [a, saved[i]]))

@@ -117,6 +117,7 @@ export function obstacle(origin, dir, max = 110, surface) {
       if (surface) {
         const { box, kind } = block
         surface.kind = kind
+        surface.box = box
         const n = surface.normal
         n.set(0, Math.abs(hit.y - box.min.y) < 1e-5 ? -1 : 1, 0)
         for (const axis of ['x', 'z']) {
@@ -210,4 +211,37 @@ export function drawMap(canvas, player, rivals) {
   c.fillStyle = '#5bffe1'
   c.fill()
   c.restore()
+}
+
+// Only bullets may pass through cover. Sight, grenades, movement and
+// ability rays still use obstacle(). Cost is the actual chord through a box.
+const materialCost = { box: 1, cargo: 1.45 }
+export function throughCover(origin, dir, limit, surface, penetration) {
+  const budget = penetration === 'high' ? 4.2 : 2.6
+  let spent = 0,
+    distance = 0
+  const cursor = origin.clone()
+  while (distance < limit) {
+    surface.box = null
+    surface.kind = 'ground'
+    surface.normal.set(0, 1, 0)
+    const hit = distance + obstacle(cursor, dir, limit - distance, surface)
+    const cost = materialCost[surface.kind]
+    if (!cost || !penetration || hit >= limit)
+      return { distance: Math.min(hit, limit), retained: 1 - (0.7 * spent) / budget }
+    const { box } = surface
+    let exit = Infinity
+    for (const axis of ['x', 'y', 'z']) {
+      const v = dir[axis]
+      if (Math.abs(v) < 1e-9) continue
+      exit = Math.min(exit, ((v > 0 ? box.max : box.min)[axis] - origin[axis]) / v)
+    }
+    const thickness = exit - hit
+    if (thickness <= 0.00001 || exit >= limit || spent + cost * thickness > budget + 0.00001)
+      return { distance: hit, retained: 1 - (0.7 * spent) / budget }
+    spent += cost * thickness
+    distance = exit + 0.0001
+    cursor.copy(origin).addScaledVector(dir, distance)
+  }
+  return { distance: limit, retained: 1 - (0.7 * spent) / budget }
 }

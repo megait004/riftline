@@ -35,7 +35,7 @@ try {
   await opened()
   await p.waitForFunction(() => !document.pointerLockElement)
   assert.equal(await p.locator('.weaponCard[aria-pressed=true]').getAttribute('data-slot'), '0')
-  assert.equal(await p.locator('[data-slot="0"] .weaponAmmo').textContent(), '24 / 75')
+  assert.equal(await p.locator('[data-slot="0"] .weaponAmmo').textContent(), '24 / 50')
   assert.ok(
     await p.evaluate(() =>
       Array.from(document.querySelectorAll('.weaponCard img')).every((i) => i.naturalWidth > 0),
@@ -51,7 +51,7 @@ try {
   await press('b')
   await opened()
   await press('2')
-  await gun('LYNX-12')
+  await gun('SHERIFF')
   await press('1')
   await gun('OPERATOR')
   await press('3')

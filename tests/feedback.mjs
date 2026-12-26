@@ -67,10 +67,10 @@ try {
     assert.deepEqual(
       await page.evaluate((i) => {
         const g = window.inspectMatch().game
-        window.tick(10)
+        window.tick(14)
         return [g.ammo[i].mag, g.ammo[i].reserve]
       }, i),
-      i ? [12, 31] : [25, 70],
+      i ? [6, 19] : [25, 45],
     )
   }
   const utility = await page.evaluate(() => {
@@ -91,7 +91,7 @@ try {
     const locked = !g.nade.cast()
     g.action('KeyV')
     window.tick(120)
-    const cancelled = g.ammo[0].mag === 10 && g.ammo[0].reserve === 75
+    const cancelled = g.ammo[0].mag === 10 && g.ammo[0].reserve === 50
     g.start()
     return { bounced, empty, locked, cancelled }
   })
@@ -168,7 +168,7 @@ try {
     })
   })
   console.log('FPS vs ms to last round', rate)
-  for (const [fps, ms] of rate) assert.ok(ms >= 2496 && ms < 2497 + 1000 / fps)
+  for (const [fps, ms] of rate) assert.ok(ms >= 2461 && ms < 2463 + 1000 / fps)
   assert.deepEqual(errors, [])
   console.log('PASS reload, grenade, recovery, muzzle flash, impact.')
 } finally {

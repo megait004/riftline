@@ -1,16 +1,24 @@
-import { OP, remoteOperator } from './operator.js'
+import { remoteSheriff } from './sheriff.js'
+import { OP, guns } from './gun-stats.js'
+import { remoteOperator } from './operator.js'
 import { agent, gaia } from './imported.js'
 import * as T from 'three'
-import { group, box, mat, tube, mesh, shade, V } from './mesh.js'
-import { bevel, oval, rod, joint, finish } from './craft.js'
-const suit = 0x282d41,
-  seam = 0x171b2c,
-  armor = 0x465067,
-  red = 0xd82642,
-  rose = 0xff4657,
-  trim = 0x91233e
-const light = mat(0xffc96e, true),
-  edge = mat(0xff3851, true)
+import { group, mat, mesh, shade, V } from './mesh.js'
+import { joint, finish } from './craft.js'
+const light = mat(0xffc96e, true)
+const dimensions = new Map()
+// The world rig uses meters. Viewmodel scale is intentionally handled separately.
+function fitWeapon(mesh, id) {
+  if (!dimensions.has(id)) {
+    mesh.updateMatrixWorld(true)
+    const bounds = new T.Box3().setFromObject(mesh, true)
+    const scale = guns[id].length / 100 / (bounds.max.z - bounds.min.z)
+    dimensions.set(id, { scale, muzzle: (bounds.max.z - mesh.position.z) * scale })
+  }
+  const { scale, muzzle } = dimensions.get(id)
+  mesh.scale.setScalar(scale)
+  return mesh.position.z + muzzle
+}
 export function avatar(parent, index, border) {
   const root = group(parent),
     rig = group(root),
@@ -20,7 +28,7 @@ export function avatar(parent, index, border) {
   const { select, outline } = agent(rig, body, legs, border)
   select(index % 2)
   const rifle = group(body),
-    pistol = group(body),
+    pistol = remoteSheriff(body),
     knife = group(body)
   const sniper = remoteOperator(body)
   const clip = group(rifle, 0, -0.151, -0.084)
@@ -28,13 +36,8 @@ export function avatar(parent, index, border) {
   gaia(rifle, clip)
   rifle.position.set(-0.095, 0.43, 0.185)
   rifle.rotation.y = Math.PI
-  rifle.scale.setScalar(0.86)
-  bevel(pistol, -0.105, 0.483, 0.403, 0.089, 0.081, 0.32, seam, 0.012)
-  bevel(pistol, -0.105, 0.505, 0.43, 0.095, 0.07, 0.28, red, 0.012)
-  rod(pistol, -0.105, 0.478, 0.57, 0.022, 0.041, seam)
-  bevel(pistol, -0.105, 0.371, 0.308, 0.065, 0.188, 0.08, armor, 0.012)
-  finish(pistol, true)
-  joint(knife, [-0.09, 0.41, 0.46], [-0.09, 0.48, 0.61], 0.024, 0.025, seam, 10)
+  const muzzle = [fitWeapon(rifle, 0), fitWeapon(pistol, 1), 0.93, fitWeapon(sniper, OP)]
+  joint(knife, [-0.09, 0.41, 0.46], [-0.09, 0.48, 0.61], 0.024, 0.025, 0x171b2c, 10)
   joint(knife, [-0.09, 0.48, 0.61], [-0.19, 0.477, 0.77], 0.036, 0.026, 0xffcf63, 6)
   joint(knife, [-0.19, 0.477, 0.77], [-0.319, 0.427, 0.83], 0.027, 0.001, 0xffefbe, 6)
   finish(knife, true)
@@ -54,9 +57,9 @@ export function avatar(parent, index, border) {
     rifle.visible = id === 0
     pistol.visible = id === 1
     knife.visible = id === 2
-    flare.position.z = id === OP ? 1.055 : id === 1 ? 0.599 : 0.725
+    flare.position.z = muzzle[id]
     flare.position.y = id === 1 ? 0.48 : 0.43
     flare.visible = false
   }
-  return { root, rig, body, legs, sniper, flare, dazed, equip, knife, select, outline }
+  return { root, rig, body, legs, rifle, pistol, sniper, flare, dazed, equip, knife, select, outline }
 }

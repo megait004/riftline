@@ -68,7 +68,7 @@ try {
     const bot = g.rivals[0]
     bot.pos.set(0, 1.58, 9)
     bot.m.root.position.set(0, 0, 9)
-    still(55)
+    still(193)
     let triangles = 0,
       meshes = 0
     g.models[3].root.traverseVisible((m) => {
@@ -94,7 +94,22 @@ try {
   await image('zoom')
   const zoom = await run(() => viewCost())
   assert.deepEqual(zoom, { calls: 0, triangles: 0 })
-  assert.ok(await run(() => g.camera.fov < 24 && !document.getElementById('scope').hidden && !g.inspectGun))
+  assert.ok(
+    await run(
+      () =>
+        Math.abs(g.camera.fov - 32.409) < 0.2 && !document.getElementById('scope').hidden && !g.inspectGun,
+    ),
+  )
+  await page.keyboard.press('z')
+  await run(() => still(22))
+  assert.ok(
+    await run(
+      () =>
+        Math.abs(g.camera.fov - 16.54) < 0.2 &&
+        document.getElementById('zoomLabel').textContent.includes('5×'),
+    ),
+  )
+  await image('zoom5')
   const shot = await run(() => {
     g.shoot()
     g.zoom = false
@@ -124,13 +139,13 @@ try {
   })
   assert.ok(await run(() => g.gun === 3 && g.shotDelay > 0))
   await run(() => {
-    still(65)
+    still(100)
     g.ammo[3].mag = 4
     g.action('KeyR')
-    still(104)
+    still(149)
   })
   await image('reload')
-  await run(() => still(265))
+  await run(() => still(330))
   assert.deepEqual(await run(() => g.ammo[3]), { mag: 5, reserve: 9 })
   // Test the actual knife shortcut and quick-return paths before and during the bolt stroke.
   for (const [ticks, back] of [
@@ -163,7 +178,7 @@ try {
         original(...args)
       }
       g.zoom = true
-      for (let i = 0; i < 57; i++) {
+      for (let i = 0; i < 80; i++) {
         g.update(1 / 128)
         g.pose()
         const bolt = g.models[3].bolt
@@ -207,7 +222,7 @@ try {
   }
   const gaia = await run(() => {
     g.selectPrimary(0)
-    still(65)
+    still(135)
     return viewCost()
   })
   console.log('Viewmodel including hands', { hip, zoom, gaia })

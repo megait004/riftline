@@ -1,6 +1,18 @@
 import { keyLabel } from './keymap.js'
 import { Deathmatch } from './deathmatch.js'
-import { OP, OP_BOLT_END, OP_HIT, opStats, scopeStrength } from './operator.js'
+import { OP_BOLT_END, scopeStrength } from './operator.js'
+import {
+  guns,
+  OP,
+  OP_HIT,
+  SHERIFF,
+  interval,
+  drawTime,
+  movementSpeed,
+  magnification,
+  zoomFov,
+  spreadDegrees,
+} from './gun-stats.js'
 import { movePlayer } from './movement.js'
 import { gaitRate, gunMotion, inspectDuration, inspectGun, setViewFov, settleSway } from './viewmodel.js'
 import { Powers } from './powers.js'
@@ -9,7 +21,7 @@ import { blade, wield } from './blade.js'
 import * as T from 'three'
 import { V } from './mesh.js'
 import { Effects, halo } from './impact.js'
-import { elevation, clamp, spawn, obstacle, drawMap } from './arena.js'
+import { elevation, clamp, spawn, throughCover, drawMap } from './arena.js'
 import { harbor } from './harbor.js'
 import { avatar } from './models.js'
 import { outlineMaterial, updateOutlines } from './outline.js'
@@ -20,12 +32,6 @@ import { Flashbang } from './flash.js'
 
 const $ = (id) => document.getElementById(id),
   lerp = T.MathUtils.lerp
-const guns = [
-  { name: 'GAIA', size: 25, stock: 75, rate: 0.104, reload: 1.75, damage: 39, recoil: 0.0095 },
-  { name: 'LYNX-12', size: 12, stock: 36, rate: 0.209, reload: 1.28, damage: 32, recoil: 0.021 },
-  { name: 'PRIME', size: 1, stock: 0, rate: 0.48, reload: 1, damage: 75, recoil: 0 },
-  opStats,
-]
 const random = (a, b) => lerp(a, b, Math.random())
 const up = V(0, 1, 0)
 function countdown(t) {
@@ -213,6 +219,7 @@ export class Match {
       spread: 0,
       damage: 0,
       aim: 0,
+      zoomLevel: 0,
       dash: 0,
       ability: 0,
       boost: 0,
@@ -223,6 +230,7 @@ export class Match {
       inspectKnife: 0,
       reload: 0,
       swap: 0,
+      swapDuration: 1,
       gun: this.primary,
       opDelay: 0,
       holster: this.primary,
@@ -243,7 +251,7 @@ export class Match {
   }
   look(dx, dy) {
     if (this.end) return
-    const rate = this.options.sens * 0.000022 * (1 - (this.gun === OP ? 0.72 : 0.39) * this.aim)
+    const rate = (this.options.sens * 0.000022) / magnification(guns[this.gun], this.aim, this.zoomLevel)
     this.yaw -= dx * rate
     this.pitch = clamp(this.pitch - dy * rate, -1.47, 1.47)
     this.turnX = clamp(this.turnX + dx * rate * 0.089, -0.038, 0.038)
@@ -266,6 +274,11 @@ export class Match {
   action(key) {
     const equip = ['Digit1', 'Digit2', 'Digit3', 'KeyV'].includes(key)
     if (!this.canEquip() || (this.dm?.blocked && !equip)) return
+    if (key === 'KeyZ' && this.gun === OP && !this.power.ult) {
+      this.zoomLevel = 1 - this.zoomLevel
+      fx.click()
+      return
+    }
     if (key === 'KeyY') {
       if (
         this.reload ||
@@ -306,6 +319,7 @@ export class Match {
       this.cancelInspect()
       if (this.gun === OP) this.cancelOperatorCycle()
       this.reload = g.reload
+      this.dm?.emit('reload', { gun: this.gun })
       fx.reload()
     }
     if (key === 'Space') {
@@ -334,10 +348,14 @@ export class Match {
         this.shotDelay = i === OP ? this.opDelay : 0
         this.heavy = false
         if (i === 2) this.holster = this.gun
+        const quick = key === 'KeyV'
+        this.swapDuration = drawTime(i, this.gun, quick)
         this.gun = i
-        this.dm?.emit('equip', { gun: i })
+        this.dm?.emit('equip', { gun: i, quick })
         this.reload = 0
-        this.swap = 0.32
+        this.swap = this.swapDuration
+        this.spread = 0
+        if (i === SHERIFF) this.zoom = false
         this.aim = 0
         this.shove = 0
         this.unseen = false
@@ -364,7 +382,8 @@ export class Match {
     if (this.inspectKnife > 2.36 && this.inspectKnife - dt <= 2.36) fx.slice(true)
     this.kick *= Math.exp(-dt * 10)
     this.land *= Math.exp(-dt * 13)
-    this.spread = Math.max(0, this.spread - dt * 3.45)
+    if (this.recoilTime > (this.gun === SHERIFF ? 0.26 : 0.13))
+      this.spread = Math.max(0, this.spread - dt * 3.45)
     settleSway(this, dt)
     if (this.zoom) this.cancelInspect()
     // Preserve the fraction of the current step past the scheduled fire time.
@@ -396,7 +415,7 @@ export class Match {
       this.aim,
       +(
         !this.power.ult &&
-        this.gun !== 2 &&
+        !!guns[this.gun].ads &&
         this.zoom &&
         (this.gun !== OP || this.recoilTime >= OP_BOLT_END) &&
         !this.reload &&
@@ -408,11 +427,10 @@ export class Match {
     )
     const dir = this.direction(),
       speed =
-        (this.agent && this.boost ? 8.75 : this.gun === 2 ? 6.38 : 5.65) *
+        (this.agent && this.boost ? 8.75 : movementSpeed(guns[this.gun], this.aim)) *
         (this.power.shock ? 0.44 : 1) *
         (quiet ? 0.54 : 1) *
-        (1 - this.crouch * 0.51) *
-        (1 - this.aim * 0.35)
+        (1 - this.crouch * 0.51)
     movePlayer(this, dir, speed, dt)
     if (this.jump > 0 || this.vy > 0) {
       this.vy -= 14.7 * dt
@@ -451,7 +469,7 @@ export class Match {
     }
     this.syncCamera()
     if (
-      (this.fire || this.buffered) &&
+      ((this.fire && (guns[this.gun].auto || this.power.ult)) || this.buffered) &&
       !this.shotDelay &&
       !this.reload &&
       !this.swap &&
@@ -469,8 +487,7 @@ export class Match {
     c.position.copy(this.p)
     c.rotation.set(this.pitch + this.kick, this.yaw, 0, 'YXZ')
     const fov =
-      72 -
-      this.aim * (this.gun === OP ? 49 : this.gun ? 14 : 23) +
+      zoomFov(72, magnification(guns[this.gun], this.aim, this.zoomLevel)) +
       (this.dash && !this.options.reduced
         ? Math.sin((Math.PI * this.dash) / (this.agent ? 0.37 : 0.165)) * 5
         : 0)
@@ -480,12 +497,12 @@ export class Match {
     }
     c.updateMatrixWorld()
   }
-  trace(origin, dir, targets) {
+  trace(origin, dir, targets, spec = null) {
     const ray = new T.Ray(origin, dir),
       bb = new T.Box3(),
       point = V()
     const surface = { normal: V(0, 1, 0), kind: 'ground' }
-    let closest = obstacle(origin, dir, 80, surface),
+    let closest = 80,
       target,
       part
     // Regions follow each player's stance. Walls and nearer players absorb the ray.
@@ -512,8 +529,13 @@ export class Match {
           }
         }
       }
+    const { distance, retained } = throughCover(origin, dir, closest, surface, spec?.penetration)
+    if (distance < closest - 1e-6) {
+      closest = distance
+      target = part = undefined
+    }
     const end = ray.at(Math.max(0.05, closest - 0.015), V())
-    return { ray, closest, target, part, surface, end }
+    return { ray, closest, target, part, surface, end, retained }
   }
   confirmHit(target, head, end, index) {
     this.hit = 0.19
@@ -557,7 +579,7 @@ export class Match {
     if (this.dm?.blocked || this.end || this.power.cast || this.hp <= 0) return
     this.cancelInspect()
     if (this.power.ult) return this.power.fire()
-    if (this.gun === OP && this.opDelay > 0) return
+    if (this.swap || this.reload || this.shotDelay > 0 || (this.gun === OP && this.opDelay > 0)) return
     if (this.agent && this.boost) this.boost = 0
     const g = guns[this.gun],
       a = this.ammo[this.gun]
@@ -590,22 +612,20 @@ export class Match {
     }
     a.mag--
     this.stats.shots++
-    this.shotDelay = g.rate
+    const ads = !!g.ads && this.aim >= 0.82
+    this.shotDelay = interval(g, ads)
     const sniper = this.gun === OP
     if (sniper) {
-      this.opDelay = g.rate
+      this.opDelay = this.shotDelay
       fx.operator(this)
     } else fx.trigger(this.gun === 1)
-    const factor = (1 - 0.63 * this.aim) * (1 - this.crouch * 0.31)
-    const moving = (this.speed * 0.0017 + this.jump * 0.042) * factor,
-      firing = this.spread * 0.012 * factor
-    const error = sniper
-      ? 0.047 * (1 - this.aim) ** 2 + this.speed * 0.0038 + this.jump * 0.054
-      : moving + firing
-    const dir = V(random(-error, error), random(-error, error), -1)
+    const cone = (spreadDegrees(g, this, ads) * Math.PI) / 180
+    const radius = Math.sqrt(Math.random()) * Math.tan(cone),
+      angle = Math.random() * 2 * Math.PI
+    const dir = V(radius * Math.cos(angle), radius * Math.sin(angle), -1)
       .normalize()
       .applyQuaternion(this.camera.quaternion)
-    const { ray, closest, target, part, surface, end } = this.trace(this.p, dir, this.rivals)
+    const { ray, closest, target, part, surface, end } = this.trace(this.p, dir, this.rivals, g)
     const gun = this.models[this.gun]
     // Project the actual viewmodel muzzle through the world camera so both FOVs agree.
     this.pose()
@@ -620,10 +640,10 @@ export class Match {
     this.effects.trail(muzzle, end, 0xffe795)
     this.unseen = true
     this.recoilTime = 0
-    if (!sniper && !this.options.reduced)
-      this.effects.eject(gun.root.localToWorld(V(0.044, 0.054, -0.095)), !!this.gun)
+    if (this.gun === 0 && !this.options.reduced)
+      this.effects.eject(gun.root.localToWorld(V(0.044, 0.054, -0.095)), false)
     const shotId = sniper ? OP_HIT : this.gun
-    this.dm?.shot(dir, part, end, shotId)
+    this.dm?.shot(dir, part, end, shotId, ads)
     if (!target && closest < 72) {
       const normal = surface.normal,
         hard = ['cargo', 'box', 'rail'].includes(surface.kind)
@@ -634,10 +654,10 @@ export class Match {
       this.effects.spark(end, hard ? 0xffba44 : 0xb2a797, hard ? 10 : 6, normal)
       fx.glance(hard)
     }
-    this.kick += g.recoil * (1 - this.aim * 0.46) * (1 - this.crouch * 0.34) * (1 + this.spread)
+    this.kick += g.recoil * (1 - this.aim * 0.18) * (1 - this.crouch * 0.34) * (1 + this.spread)
     this.shove = 1
     this.roll = random(-1, 1)
-    this.spread = Math.min(1, this.spread + 0.515)
+    this.spread = Math.min(1, this.spread + (this.gun === SHERIFF ? 0.5 : 0.25))
   }
   fall(b, dt) {
     const m = b.m
@@ -741,7 +761,7 @@ export class Match {
       $('gun').textContent = g.name
       $('mag').textContent = prev.mag = a.mag
       $('reserve').textContent = prev.reserve = a.reserve
-      $('mag').style.color = a.mag <= (this.gun === OP ? 1 : 5) ? '#ff745c' : 'white'
+      $('mag').style.color = a.mag <= Math.max(1, Math.floor(g.size * 0.2)) ? '#ff745c' : 'white'
       $('clipLine').style.width = (a.mag / g.size) * 100 + '%'
       $('clipLine').parentNode.style.setProperty('--unit', 100 / g.size + '%')
     }
@@ -768,6 +788,12 @@ export class Match {
                     : 'Hết đạn · ' + keyLabel('KeyV') + ' đổi súng'
     if ($('hint').textContent !== hint) $('hint').textContent = hint
     const scope = scopeStrength(this)
+    if (prev.opZoom !== this.zoomLevel || prev.zoomKey !== keyLabel('KeyZ')) {
+      prev.zoomKey = keyLabel('KeyZ')
+      prev.opZoom = this.zoomLevel
+      $('zoomLabel').textContent = guns[OP].ads.zoom[this.zoomLevel] + '×   ·   ' + prev.zoomKey
+    }
+    $('zoomTouch').hidden = this.gun !== OP || !this.zoom || !!this.power.ult
     if (prev.scope !== scope) {
       prev.scope = scope
       $('scope').hidden = !scope
@@ -847,7 +873,7 @@ export class Match {
     if (this.gun === 2) return wield(this, m, this.options.reduced ? 0 : 1)
     const t = 1 - this.reload / guns[this.gun].reload,
       toss = Math.sin((Math.PI * this.nade.motion) / 0.34)
-    const drop = T.MathUtils.smootherstep(this.swap / 0.32, 0.53, 1) * 0.425
+    const drop = T.MathUtils.smootherstep(this.swap / this.swapDuration, 0.53, 1) * 0.425
     const weight = this.options.reduced ? 0.1 : 1
     const r = this.unseen ? 0.015 : this.recoilTime
     this.shove =
