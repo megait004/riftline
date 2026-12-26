@@ -1,6 +1,8 @@
+import { keyLabel } from './keymap.js'
+import { Deathmatch, DM_BOTS } from './deathmatch.js'
 import { OP, OP_HIT, opStats, opDamage, scopeStrength } from './operator.js'
 import { movePlayer } from './movement.js'
-import { gunMotion, inspectDuration, inspectGun, setViewFov, settleSway } from './viewmodel.js'
+import { gaitRate, gunMotion, inspectDuration, inspectGun, setViewFov, settleSway } from './viewmodel.js'
 import { Powers } from './powers.js'
 import { Resolution } from './resolution.js'
 import { blade, wield } from './blade.js'
@@ -108,7 +110,8 @@ export class Match {
     this.grasp = arms(this.gunArms)
     this.models = guns.map((_, i) => (i === 2 ? blade(this.view) : weapon(this.view, i)))
     this.border = outlineMaterial()
-    this.bots = nests.map((_, i) => ({ id: i, m: robot(this.scene, i, this.border), pos: V() }))
+    this.pool = nests.map((_, i) => ({ id: i, m: robot(this.scene, i, this.border), pos: V() }))
+    this.bots = this.pool
     this.effects = new Effects(this.scene, this.view)
     this.nade = new Flashbang(this)
     this.power = new Powers(this)
@@ -179,7 +182,20 @@ export class Match {
     this.buffered = false
     this.stick = { x: 0, y: 0 }
   }
-  start(duel = null) {
+  start(duel = null, deathmatch = false) {
+    this.primary = this.options.primary === OP ? OP : 0
+    this.dm?.hide()
+    const freeForAll = deathmatch && !duel
+    const count = freeForAll ? DM_BOTS : nests.length
+    while (this.pool.length < count) {
+      const i = this.pool.length
+      this.pool.push({ id: i, m: robot(this.scene, i, this.border), pos: V() })
+    }
+    this.bots = this.pool.slice(0, count)
+    this.dm = freeForAll ? (this.dmMode ??= new Deathmatch(this)) : null
+    for (let i = count; i < this.pool.length; i++) this.pool[i].m.root.visible = false
+    $('hud').classList.toggle('deathmatch', !!this.dm)
+    $('hud').classList.remove('respawning')
     this.agent = this.options.agent || 0
     $('wind').classList.toggle('neon', !!this.agent)
     this.duel = duel
@@ -194,7 +210,7 @@ export class Match {
     this.round()
     this.warmup()
   }
-  round() {
+  resetLife() {
     this.p.set(spawn[0], 1.63, spawn[1])
     this.clearControls()
     Object.assign(this, {
@@ -230,14 +246,12 @@ export class Match {
       inspectKnife: 0,
       reload: 0,
       swap: 0,
-      gun: 0,
-      primary: 0,
+      gun: this.primary,
       opDelay: 0,
-      holster: 0,
+      holster: this.primary,
       walkTime: 0,
       step: 0,
       speed: 0,
-      time: 75,
       end: 0,
       shotDelay: 0,
       hit: 0,
@@ -250,54 +264,68 @@ export class Match {
     })
     this.ammo = guns.map((g) => ({ mag: g.size, reserve: g.stock }))
     this.power.reset()
+  }
+  placeBot(b, x, z) {
+    const i = b.id
+    b.pos.set(x, 1.58 + elevation(z), z)
+    Object.assign(b, {
+      hp: 100,
+      shield: 0,
+      cool: 0,
+      seen: 0,
+      strafe: i % 2 ? 1 : -1,
+      turn: random(0.62, 1.7),
+      flash: 0,
+      marked: 0,
+      burst: 0,
+      death: 0,
+      flank: null,
+      pace: 0,
+      stun: 0,
+      hasSight: false,
+    })
+    resetSight(b)
+    b.m.root.visible = true
+    b.m.root.position.set(x, elevation(z), z)
+    b.m.body.position.y = 0.943
+    b.m.select(i % 2)
+    b.m.equip(0)
+    b.m.body.rotation.y = 0
+    b.m.body.rotation.z = 0
+    b.crouch = undefined
+    b.m.rig.scale.setScalar(1)
+    b.m.rig.rotation.set(0, 0, 0)
+    b.m.body.rotation.x = 0
+    b.m.root.rotation.y = 0
+    b.m.rig.position.z = 0
+    b.m.legs.forEach((l) => (l.rotation.x = 0))
+    b.m.rig.position.y = 0
+    b.m.flare.visible = false
+  }
+  round() {
+    this.resetLife()
+    this.time = 75
     this.effects.reset()
     this.nade.reset()
-    const roundIndex = this.wins + this.losses
-    const formation = formations[roundIndex % formations.length]
-    this.bots.forEach((b, i) => {
-      let [x, z] = formation[i]
-      if (roundIndex > 0) x += random(-0.3, 0.3)
-      b.pos.set(x, 1.58 + elevation(z), z)
-      Object.assign(b, {
-        hp: 100,
-        cool: 0,
-        seen: 0,
-        strafe: i % 2 ? 1 : -1,
-        turn: random(0.62, 1.7),
-        flash: 0,
-        marked: 0,
-        burst: 0,
-        death: 0,
-        flank: roundIndex > 0 && Math.random() < 0.36 ? null : this.flanks[i],
-        pace: 0,
-        stun: 0,
-        hasSight: false,
-      })
-      resetSight(b)
-      b.m.root.visible = true
-      b.m.root.position.set(x, elevation(z), z)
-      b.m.body.position.y = 0.943
-      b.m.select(i % 2)
-      b.m.equip(0)
-      b.m.body.rotation.y = 0
-      b.m.body.rotation.z = 0
-      b.crouch = undefined
-      b.m.rig.scale.setScalar(1)
-      b.m.rig.rotation.set(0, 0, 0)
-      b.m.body.rotation.x = 0
-      b.m.root.rotation.y = 0
-      b.m.rig.position.z = 0
-      b.m.legs.forEach((l) => (l.rotation.x = 0))
-      b.m.rig.position.y = 0
-      b.m.flare.visible = false
-    })
-    this.duel?.spawn(this)
+    this.lastHud = {}
     $('roundMsg').hidden = true
     $('feed').replaceChildren()
     $('ribbon').hidden = true
     $('blue').textContent = this.wins
     $('red').textContent = this.losses
     $('round').textContent = this.wins + this.losses + 1
+    if (this.dm) this.dm.start()
+    else {
+      const roundIndex = this.wins + this.losses
+      const formation = formations[roundIndex % formations.length]
+      this.bots.forEach((b, i) => {
+        let [x, z] = formation[i]
+        if (roundIndex > 0) x += random(-0.3, 0.3)
+        this.placeBot(b, x, z)
+        b.flank = roundIndex > 0 && Math.random() < 0.36 ? null : this.flanks[i]
+      })
+      this.duel?.spawn(this)
+    }
     this.syncCamera()
     this.hud(0)
   }
@@ -318,9 +346,15 @@ export class Match {
   canEquip() {
     return !this.end && !this.duel?.waiting && !this.duel?.remotePaused
   }
+  selectPrimary(id) {
+    if (!this.canEquip() || (id !== 0 && id !== OP)) return
+    this.primary = this.options.primary = id
+    this.action('Digit1')
+  }
   action(key) {
-    const equip = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'KeyV'].includes(key)
+    const equip = ['Digit1', 'Digit2', 'Digit3', 'KeyV'].includes(key)
     if (!this.canEquip() || (this.duel?.delay && !equip)) return
+    if (this.dm && ((!this.hp && !equip) || ['KeyC', 'KeyQ', 'KeyE', 'KeyX', 'KeyF'].includes(key))) return
     if (key === 'KeyY') {
       if (
         this.reload ||
@@ -374,14 +408,15 @@ export class Match {
             : this.gun === 1
               ? this.primary
               : 1
-          : Number(key.slice(-1)) - 1
+          : key === 'Digit1'
+            ? this.primary
+            : Number(key.slice(-1)) - 1
       this.power.ult = 0
       this.boost = 0
       this.power.cast = 0
       if (this.gun !== i) {
         this.drawKnife = i === 2 ? 1.16 : 0
         this.cancelInspect()
-        if (i === 0 || i === OP) this.primary = i
         this.shotDelay = i === OP ? this.opDelay : 0
         this.heavy = false
         if (i === 2) this.holster = this.gun
@@ -466,7 +501,7 @@ export class Match {
     movePlayer(this, dir, speed, dt)
     if (this.jump > 0 || this.vy > 0) {
       this.vy -= 14.7 * dt
-      if (!this.agent && k.has('Space') && this.vy < -2.25) this.vy = -2.25
+      if (!this.dm && !this.agent && k.has('Space') && this.vy < -2.25) this.vy = -2.25
       this.jump = Math.max(0, this.jump + this.vy * dt)
       if (!this.jump) {
         this.land = 1
@@ -475,10 +510,11 @@ export class Match {
       }
     }
     if (!this.jump) {
-      this.walkTime += dt * this.speed * 1.96
-      this.step += dt * this.speed
-      if (this.step > 2.37) {
-        this.step = 0
+      const phase = dt * gaitRate(this.speed, this.options)
+      this.walkTime = (this.walkTime + phase) % (2 * Math.PI)
+      this.step += phase
+      if (this.step >= Math.PI) {
+        this.step -= Math.PI
         if (!quiet && this.crouch < 0.5) fx.step()
       }
     }
@@ -538,7 +574,7 @@ export class Match {
       part
     // Regions follow each robot's stance. Walls and nearer robots absorb the ray.
     for (let b of targets)
-      if (b.hp > 0) {
+      if (b.hp > 0 && !b.shield) {
         for (let [where, h, w, d] of [
           ['head', 1.65, 0.169, 0.197],
           ['body', 1.169, 0.309, 0.29],
@@ -614,11 +650,12 @@ export class Match {
         (this.duel ? 'ĐỐI THỦ' : 'BOT 0' + (target.id + 1))
       line.life = 3.3
       $('feed').append(line)
-      if (!this.bots.some((b) => b.hp > 0)) this.endRound(true, undefined, gaiaKill)
+      if (this.dm) this.dm.kill(this.dm.me, target)
+      else if (!this.bots.some((b) => b.hp > 0)) this.endRound(true, undefined, gaiaKill)
     }
   }
   shoot() {
-    if (this.duel?.blocked || this.end || this.power.cast) return
+    if (this.duel?.blocked || this.end || this.power.cast || this.hp <= 0) return
     this.cancelInspect()
     if (this.power.ult) return this.power.fire()
     if (this.gun === OP && this.opDelay > 0) return
@@ -628,13 +665,12 @@ export class Match {
     if (!a.mag) {
       if (a.reserve) this.action('KeyR')
       else {
-        const fallback = [this.primary, 1, 0, OP].find(
-          (i) => i !== this.gun && (this.ammo[i].mag || this.ammo[i].reserve),
-        )
-        if (fallback !== undefined) this.action('Digit' + (fallback + 1))
+        const other = this.gun === 1 ? this.primary : 1
+        if (this.ammo[other].mag || this.ammo[other].reserve) this.action(other === 1 ? 'Digit2' : 'Digit1')
       }
       return
     }
+    if (this.dm) this.dm.me.shield = 0
     if (this.gun === 2) {
       this.inspectKnife = this.drawKnife = 0
       this.heavy = this.heavyRequested || false
@@ -699,7 +735,9 @@ export class Match {
         target.hp -= sniper
           ? opDamage(part)
           : head
-            ? 130
+            ? this.dm
+              ? 160
+              : 130
             : part === 'body'
               ? g.damage
               : Math.round(g.damage * 0.76)
@@ -720,22 +758,29 @@ export class Match {
     this.roll = random(-1, 1)
     this.spread = Math.min(1, this.spread + 0.515)
   }
-  enemyShot(b, dist) {
+  enemyShot(b, dist, victim) {
     const pro = this.profile
+    const againstPlayer = !victim || victim === this.dm?.me
+    const listenerDist = Math.max(0.1, length(b.pos, this.p))
     const lateral = V(1, 0, 0).applyAxisAngle(up, this.yaw)
-    const pan = clamp(lateral.dot(b.pos.clone().sub(this.p)) / dist, -1, 1)
+    const pan = clamp(lateral.dot(b.pos.clone().sub(this.p)) / listenerDist, -1, 1)
     b.flash = 0.07
     b.marked = 0.88
-    fx.trigger(false, true, pan, dist)
+    fx.trigger(false, true, pan, listenerDist)
     const start = V(-0.105, 1.43, 0.95).applyAxisAngle(up, b.m.root.rotation.y).add(b.m.root.position)
     const luck =
       pro.accuracy *
       clamp(1.44 - dist * 0.029, 0.47, 1.33) *
-      (1 - this.speed * 0.046) *
-      (this.crouch > 0.5 ? 0.82 : 1)
-    let target = this.p.clone()
+      (againstPlayer ? 1 - this.speed * 0.046 : 1.07) *
+      (againstPlayer && this.crouch > 0.5 ? 0.82 : 1)
+    let target = (victim?.pos || this.p).clone()
     target.y -= 0.23
-    const hit = !this.dash && Math.random() < luck && visible(start, target) && visible(b.pos, target)
+    const hit =
+      (!againstPlayer || !this.dash) &&
+      !victim?.shield &&
+      Math.random() < luck &&
+      visible(start, target) &&
+      visible(b.pos, target)
     if (!hit) {
       target.addScaledVector(lateral, random(0.7, 2) * (Math.random() < 0.5 ? -1 : 1))
       target.y += random(-1, 0.95)
@@ -748,7 +793,14 @@ export class Match {
     }
     this.effects.trail(start, target, 0xff773b)
     if (hit) {
-      const d = pro.damage
+      const d = this.dm ? [27, 39, 45][this.options.difficulty] : pro.damage
+      if (!againstPlayer) {
+        victim.hp = Math.max(0, victim.hp - d)
+        victim.stun = 0.055
+        this.effects.spark(target, 0xf69362, 3)
+        if (!victim.hp) this.dm.kill(b, victim)
+        return
+      }
       this.hp = Math.max(0, this.hp - Math.max(0, d - this.armor))
       this.armor = Math.max(0, this.armor - d)
       this.damage = 0.49
@@ -756,7 +808,10 @@ export class Match {
       this.attackAngle = Math.atan2(b.pos.x - this.p.x, this.p.z - b.pos.z)
       $('damage').style.background =
         'radial-gradient(ellipse at ' + (50 - pan * 41) + '% 53%,transparent 39%,#ef1503cd 88%)'
-      if (this.hp === 0) this.endRound(false, 'BOT 0' + (b.id + 1) + ' đã hạ bạn')
+      if (this.hp === 0) {
+        if (this.dm) this.dm.kill(b, this.dm.me)
+        else this.endRound(false, 'BOT 0' + (b.id + 1) + ' đã hạ bạn')
+      }
     }
   }
   ai(b, dt) {
@@ -774,26 +829,40 @@ export class Match {
       if (b.death > 1.1) m.root.visible = false
       return
     }
+    const victim = this.dm?.target(b, dt)
+    if (this.dm && !victim) {
+      m.flare.visible = false
+      return
+    }
+    const dest = victim?.pos || this.p
     const p = b.pos,
       pro = this.profile,
-      dist = Math.max(0.01, length(this.p, p))
+      dist = Math.max(0.01, length(dest, p))
     b.marked = Math.max(0, b.marked - dt)
     b.stun = Math.max(0, b.stun - dt)
     b.cool -= dt
     b.flash -= dt
     b.turn -= dt
     const distracted = b.blinded > 0 || b.turning
-    const sight = !distracted && visible(p, this.p) && !this.power.blocks(p, this.p)
-    const aligned = Math.cos(b.m.root.rotation.y - Math.atan2(this.p.x - p.x, this.p.z - p.z)) > 0.92
-    b.hasSight = sight
+    const sight = !distracted && visible(p, dest) && !this.power.blocks(p, dest)
+    const aligned = Math.cos(b.m.root.rotation.y - Math.atan2(dest.x - p.x, dest.z - p.z)) > 0.92
+    b.hasSight = sight && (!this.dm || victim === this.dm.me)
     if (sight) {
       b.seen += dt
       b.flank = null
-      if (aligned && b.seen > pro.delay && b.cool <= 0 && !this.warm && !b.stun) {
-        this.enemyShot(b, dist)
+      if (
+        aligned &&
+        b.seen > pro.delay * (this.dm ? 0.72 : 1) &&
+        !b.shield &&
+        !victim?.shield &&
+        b.cool <= 0 &&
+        !this.warm &&
+        !b.stun
+      ) {
+        this.enemyShot(b, dist, victim)
         b.burst++
         if (b.burst >= 3) {
-          b.cool = pro.pause * random(0.84, 1.29)
+          b.cool = pro.pause * (this.dm ? 0.67 : 1) * random(0.84, 1.29)
           b.burst = 0
         } else b.cool = random(0.14, 0.23)
       }
@@ -805,8 +874,8 @@ export class Match {
       b.turn = random(0.55, 1.36)
       b.strafe *= -1
     }
-    const dx = (this.p.x - p.x) / dist,
-      dz = (this.p.z - p.z) / dist
+    const dx = (dest.x - p.x) / dist,
+      dz = (dest.z - p.z) / dist
     let mx = 0,
       mz = 0
     if (distracted) {
@@ -814,7 +883,7 @@ export class Match {
       mz = -dx * b.strafe * 0.47 - dz * 0.26
     } else if (!sight) {
       if (b.flank && (p.z > 7 || this.time < 65)) b.flank = null
-      const [x, z] = nextPoint(p, b.flank || this.path)
+      const [x, z] = nextPoint(p, this.dm ? this.dm.path(b, dest, dt) : b.flank || this.path)
       let d = Math.hypot(x - p.x, z - p.z) || 1
       mx = (x - p.x) / d
       mz = (z - p.z) / d
@@ -835,7 +904,7 @@ export class Match {
           mz += ((p.z - other.pos.z) * (1.4 - d)) / d
         }
       }
-    const speed = pro.speed * (b.stun ? 0.35 : 1)
+    const speed = pro.speed * (this.dm ? 1.21 : 1) * (b.stun ? 0.35 : 1)
     walk(p, mx * speed * dt, mz * speed * dt, 0.41)
     p.y = 1.58 + elevation(p.z)
     m.root.position.set(p.x, elevation(p.z), p.z)
@@ -873,7 +942,8 @@ export class Match {
     $('red').textContent = this.losses
   }
   hud(dt) {
-    this.nade.hud()
+    if (this.dm) this.dm.hud()
+    else this.nade.hud()
     const feed = $('feed')
     for (let i = feed.childElementCount - 1; i >= 0; i--) {
       const node = feed.children[i]
@@ -881,7 +951,9 @@ export class Match {
     }
     this.radarIn -= dt
     if (this.radarIn <= 0) {
-      const spots = this.bots.filter((b) => b.hp > 0 && (b.marked || b.hasSight)).map((b) => b.pos)
+      const spots = this.bots
+        .filter((b) => b.hp > 0 && (b.marked || b.hasSight || this.dm?.me.shield > 0))
+        .map((b) => b.pos)
       drawMap($('radar'), { x: this.p.x, z: this.p.z, yaw: this.yaw }, spots)
       this.radarIn = 0.048
     }
@@ -899,7 +971,7 @@ export class Match {
       ...kit.map(
         (name, i) =>
           '[' +
-          'CQEX'[i] +
+          keyLabel('Key' + 'CQEX'[i]) +
           '] ' +
           name +
           (status[i]
@@ -974,18 +1046,18 @@ export class Match {
               : this.gun === 2
                 ? this.inspectKnife || this.shotDelay || this.drawKnife
                   ? ''
-                  : 'Y · Xem dao      Chuột phải · Chém mạnh'
+                  : keyLabel('KeyY') + ' · Xem dao      Chuột phải · Chém mạnh'
                 : this.reload || a.mag
                   ? ''
                   : a.reserve
-                    ? 'R · Nạp đạn'
-                    : 'Hết đạn · V đổi súng'
+                    ? keyLabel('KeyR') + ' · Nạp đạn'
+                    : 'Hết đạn · ' + keyLabel('KeyV') + ' đổi súng'
     if ($('hint').textContent !== hint) $('hint').textContent = hint
     let mask = this.duel ? 16 : 0
     for (let i = 0; i < this.bots.length; i++) if (this.bots[i].hp > 0) mask |= 1 << i
-    if (prev.mask !== mask) {
+    if (!this.dm && prev.mask !== mask) {
       prev.mask = mask
-      const rivals = $('rivals').children
+      const rivals = $('rivals').querySelectorAll('i')
       let left = 0
       for (let i = 0; i < rivals.length; i++) {
         const alive = mask & (1 << i)
@@ -1037,7 +1109,7 @@ export class Match {
   update(dt) {
     this.uiTime = (this.uiTime || 0) + dt
     this.effects.update(dt)
-    if (!this.duel) this.nade.step(dt)
+    if (!this.duel && !this.dm) this.nade.step(dt)
     if (
       this.gun === OP &&
       !this.end &&
@@ -1059,12 +1131,14 @@ export class Match {
         if (b.hp <= 0) this.ai(b, dt)
         else b.m.flare.visible = false
       if (!this.end) {
-        if (this.wins === 5 || this.losses === 5) {
+        if (this.dm || this.wins === 5 || this.losses === 5) {
           this.finish()
           return
         }
         this.round()
       }
+    } else if (this.dm) {
+      this.dm.step(dt)
     } else if (this.duel) {
       this.duel.update(dt)
     } else {
@@ -1140,7 +1214,8 @@ export class Match {
     this.uiTime = 0
     this.duel?.hud()
     probe?.hud()
-    if (this.lastHud.scope !== 1) this.pose()
+    const skipHands = this.lastHud.scope === 1 || (this.dm && this.hp <= 0)
+    if (!skipHands) this.pose()
     this.unseen = false
     this.effects.draw(this.options.reduced)
     updateOutlines(this.border, this.bots, this.options.outline, innerWidth, innerHeight)
@@ -1150,7 +1225,7 @@ export class Match {
     // The scene background color already clears color and depth in Three.
     r.render(this.scene, this.camera)
     probe?.world(r.info.render)
-    if (this.lastHud.scope === 1) return
+    if (skipHands) return
     r.clearDepth()
     r.render(this.view, this.hands)
   }

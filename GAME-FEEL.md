@@ -98,3 +98,16 @@ Kite-25 bắn 25 viên với 24 khoảng cách, mỗi khoảng 104 ms. Mục ti�
 Chạy `bun run test` để kiểm tra bản mới. [Kiểm thử thao tác](tests/play.mjs) chạy file HTML ngoại tuyến. [Mô phỏng trận](tests/simulation.mjs) chạy các ca thắng, thua, đạn bị chặn, va chạm và hết giờ. [Kiểm thử phản hồi](tests/feedback.mjs) kiểm tra kết quả luyện 8/8 và 0/8, bắn trúng 4 lõi cộng 8 bot nhưng chỉ có 8 mẫu phản ứng, chơi lại, trở về đấu thường và nhịp bắn qua 6 mức FPS.
 
 Các phép đo trên kiểm tra tính nhất quán. Cảm giác súng nặng hay nhẹ, độ dễ đọc và mức độ thoải mái vẫn cần đánh giá bằng chơi thử với người thật.
+
+## Nhịp súng khi chạy
+
+[Ghi chú cập nhật của Valve ngày 25/4/2024](https://store.steampowered.com/news/app/730/view/4202497395513061959?l=english) xác nhận CS2 từng thay đổi chuyển động viewmodel. Tài liệu Total CS về hai thông số cũ của CS:GO mô tả biên độ [ngang](https://totalcsgo.com/commands/clbobamtlat) và [dọc](https://totalcsgo.com/commands/clbobamtvert) riêng biệt. Các hệ số đó không có đơn vị pixel.
+
+Mẫu người chơi gửi có độ phân giải 1280 × 720, 30 khung hình/giây. Trong đoạn so sánh từ giây 31 đến trước giây 43, theo dõi đầu ruồi ở mỗi nửa màn hình bằng đối sánh mẫu qua 360 khung. Lấy chênh lệch giữa phân vị 95 và 5 để giảm ảnh hưởng của các khung ngoại lệ.
+
+| Đoạn tham chiếu | Ngang | Dọc | Kiểu trong RIFTLINE | Dọc trong RIFTLINE |
+| --- | ---: | ---: | --- | ---: |
+| Bên trái, true | 30 px | 11 px | Hiện đại | 10,91 px |
+| Bên phải, false | 18 px | 34 px | Cổ điển | 33,98 px |
+
+Chỉ dùng khoảng dao động dọc làm mục tiêu. Đoạn tham chiếu có cả đổi hướng di chuyển và lia chuột. Trong game, [bài kiểm tra](tests/controls.mjs) chiếu đầu nòng Gaia lên màn hình ở 180 pha của một chu kỳ, giữ camera đứng yên, FOV vũ khí 58°, độ nhún 100%. Nhịp theo tốc độ chạy, mỗi bước dài 2,25 m ở thiết lập mặc định. Độ nhún bằng 0 khi ngắm hoàn toàn. Đây là phép so chuyển động hình ảnh, không đo độ trễ đầu vào hay FPS.

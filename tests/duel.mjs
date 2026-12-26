@@ -34,6 +34,11 @@ try {
       if (m.type() === 'error') console.log(i, m.text().slice(0, 200))
     })
     p.on('websocket', (socket) => socket.on('close', () => console.log('signaling closed', i)))
+    if (debug)
+      await p.addInitScript(() => {
+        // Stage precise aim for host-side hit validation independently of desktop input.
+        HTMLCanvasElement.prototype.requestPointerLock = () => new Promise(() => {})
+      })
     await p.addInitScript((agent) => {
       localStorage.setItem('riftline.settings', JSON.stringify({ agent }))
     }, i)
@@ -108,8 +113,12 @@ try {
   await guest.click('#arsenal [data-slot="3"]')
   await guest.waitForFunction(() => document.getElementById('gun').textContent === 'OPERATOR')
   if (debug) await host.waitForFunction(() => inspectMatch().game.duel.enemy.m.sniper.visible)
-  await guest.keyboard.press('b')
+  await guest.keyboard.press('2')
+  await guest.waitForFunction(() => document.getElementById('gun').textContent === 'LYNX-12')
   await guest.keyboard.press('1')
+  await guest.waitForFunction(() => document.getElementById('gun').textContent === 'OPERATOR')
+  await guest.keyboard.press('b')
+  await guest.click('#arsenal [data-slot="0"]')
   await guest.waitForFunction(() => document.getElementById('gun').textContent === 'GAIA')
   await guest.waitForTimeout(400)
   console.log('PASS 1v1 weapon picker')
@@ -272,7 +281,7 @@ try {
         g.pitch = i ? -0.049 : 0
         g.syncCamera()
         if (i) {
-          g.action('Digit4')
+          g.selectPrimary(3)
           g.zoom = true
         }
       }, i)

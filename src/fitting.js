@@ -1,4 +1,4 @@
-import { viewPresets, setViewFov } from './viewmodel.js'
+import { gaitRate, viewPresets, setViewFov } from './viewmodel.js'
 const $ = (id) => document.getElementById(id)
 const sliders = [
   ['vmFov', 'Góc nhìn vũ khí', 52, 72, 1, '°'],
@@ -6,14 +6,21 @@ const sliders = [
   ['vmY', 'Cao · xuống / lên', -5, 6, 0.5, ' cm'],
   ['vmZ', 'Sâu · xa / gần', -9, 5, 0.5, ' cm'],
   ['vmSway', 'Lắc khi lia chuột', 0, 175, 5, '%'],
-  ['vmBob', 'Nhịp bước chân', 0, 175, 5, '%'],
+  ['vmBob', 'Độ nhún khi chạy', 0, 250, 5, '%'],
+  ['vmTempo', 'Tốc độ nhịp bước', 70, 145, 5, '%'],
 ]
 export function fitting(prefs, save, close) {
   let sample,
     moving = false,
     changed = false,
     loadingUntil = 0
+  $('vmStyle').oninput = () => {
+    prefs.vmStyle = +$('vmStyle').value
+    update()
+    save()
+  }
   function update() {
+    $('vmStyle').value = prefs.vmStyle
     for (const [id, , , , , unit] of sliders) {
       $(id).value = prefs[id]
       $(id + 'Out').textContent = +$(id).value + unit
@@ -22,7 +29,7 @@ export function fitting(prefs, save, close) {
       const variant = viewPresets[button.dataset.vm]
       button.setAttribute(
         'aria-pressed',
-        sliders.every(([id]) => prefs[id] === variant[id]),
+        prefs.vmStyle === variant.vmStyle && sliders.every(([id]) => prefs[id] === variant[id]),
       )
     }
     for (const button of $('vmGuns').children)
@@ -93,7 +100,7 @@ export function fitting(prefs, save, close) {
       if (!sample || !(force || moving || changed || now < loadingUntil)) return
       changed = false
       const t = now / 1000
-      sample.walkTime = t * 11
+      sample.walkTime = t * gaitRate(5.65, prefs)
       sample.stride = moving ? 1 : 0
       sample.swayX = moving ? Math.sin(t * 3.2) * 0.018 : 0
       sample.swayY = moving ? Math.cos(t * 2.4) * 0.009 : 0

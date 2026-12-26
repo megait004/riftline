@@ -36,13 +36,19 @@ Mỗi link dùng một lần và chờ bạn chơi khoảng 10 phút. Nếu bạ
 
 ## Đấu với bot
 
-Game FPS 3D bằng Three.js, chơi đơn với 4 bot trên bản đồ Cảng Mây. Có thể mở riêng **Riftline.html** bằng Chrome hoặc Edge có WebGL 2, chọn độ khó và nhấn **Đấu với bot** để chơi ngoại tuyến.
+Game FPS 3D bằng Three.js trên bản đồ Cảng Mây. Chọn **Đấu vòng** hoặc **Deathmatch** ở sảnh. Có thể mở riêng **Riftline.html** bằng Chrome hoặc Edge có WebGL 2, chọn độ khó và nhấn **Đấu với bot** để chơi ngoại tuyến.
 
-### Luật đấu bot
+### Deathmatch
+
+Chọn **Deathmatch → Chơi Deathmatch** để đấu tự do với 7 bot. Tất cả có thể hạ lẫn nhau. Không dùng kỹ năng hay flash. Giữ **Tab** hoặc chạm vào ô thứ hạng để xem bảng điểm. Người đầu tiên đạt 40 mạng thắng. Khi hết 9 phút, xếp theo số mạng hạ được, sau đó ưu tiên người chết ít hơn.
+
+Hồi sinh sau 1,5 giây. Trong 2 giây đầu sau hồi sinh, bạn được bảo vệ đến khi di chuyển hoặc bắn. Vòng xanh dưới chân bot báo nó đang được bảo vệ. Dấu cộng xanh rơi tại vị trí bị hạ tồn tại 6 giây và hồi đầy máu, giáp cho người nhặt. Hạ mục tiêu bằng Gaia hoặc Lynx sẽ nạp đầy băng, còn Operator được cộng tối đa 2 viên.
+
+### Đấu vòng
 
 Mỗi vòng kéo dài tối đa 75 giây. Hạ hết 4 bot để thắng vòng. Nếu bạn bị hạ hoặc hết giờ, bot thắng vòng đó. Bên nào thắng 5 vòng trước sẽ thắng trận.
 
-Bạn bắt đầu mỗi vòng với 100 máu, 50 giáp, súng trường Gaia Vandal đỏ, súng ngắn Lynx-12 và dao Prime Karambit. Một phát trúng đầu từ một trong hai súng sẽ hạ bot. Đứng yên, ngồi hoặc ngắm để giảm độ tản đạn. Lướt của Jett hồi sau 8 giây, trượt của Neon hồi sau 6 giây. Kim đỏ trên màn hình chỉ hướng đạn vừa trúng bạn.
+Bạn bắt đầu mỗi vòng với 100 máu, 50 giáp, súng chính đang chọn, súng ngắn Lynx-12 và dao Prime Karambit. Một phát trúng đầu từ một trong hai súng sẽ hạ bot. Đứng yên, ngồi hoặc ngắm để giảm độ tản đạn. Lướt của Jett hồi sau 8 giây, trượt của Neon hồi sau 6 giây. Kim đỏ trên màn hình chỉ hướng đạn vừa trúng bạn.
 
 ## Điều khiển
 
@@ -51,9 +57,9 @@ Bạn bắt đầu mỗi vòng với 100 máu, 50 giáp, súng trường Gaia Va
 | WASD | Di chuyển |
 | Chuột trái / phải | Bắn / giữ để ngắm |
 | R | Nạp đạn |
-| B | Mở bảng chọn vũ khí. Bấm ảnh hoặc số 1–4 để chọn, B hoặc Esc để đóng. Trận đấu vẫn tiếp diễn |
-| 1 / 2 | Súng trường / súng ngắn |
-| 4 | Operator · giữ chuột phải để ngắm, nhấn Y để xem súng |
+| B | Mở bảng chọn vũ khí. Chọn Gaia hoặc Operator cho ô súng chính. Nhấn B hoặc Esc để đóng. Trận đấu vẫn tiếp diễn |
+| 1 / 2 | Súng chính đã chọn / súng lục Lynx-12 |
+| Tab | Giữ để xem bảng điểm Deathmatch |
 | 3 | Rút dao, chạy nhanh hơn. Chém gây 75 sát thương trong tầm 2,18 m |
 | V hoặc lăn chuột | Đổi súng hoặc cất dao để về súng vừa dùng |
 | F3 | Bật / tắt thống kê chuột, FPS và tick |
@@ -68,17 +74,21 @@ Bạn bắt đầu mỗi vòng với 100 máu, 50 giáp, súng trường Gaia Va
 | F | Ném flash |
 | Esc hoặc P | Tạm dừng |
 
+Để đổi phím, mở **Cài đặt → Phím tắt** ở sảnh hoặc **P → Phím tắt** trong trận. Chọn thao tác rồi nhấn phím mới, nút chuột giữa hoặc nút chuột 4/5. Hai thao tác sẽ hoán đổi nếu phím mới đã được dùng. Nhấn **Esc** để hủy hoặc **Khôi phục mặc định** để đặt lại toàn bộ.
+
 Trong sảnh, nhấn **Cảng Mây** để xem bản đồ hoặc biểu tượng bánh răng để chỉnh độ nhạy, âm lượng, đồ họa và màu tâm ngắm. Cài đặt và thống kê trận đã hoàn tất được lưu trên trình duyệt nếu trình duyệt cho phép lưu cục bộ.
 
 Trên màn hình cảm ứng, chạm **Vũ khí** cạnh nút tạm dừng để đổi súng. Xoay ngang thiết bị, dùng cần trái để di chuyển, vuốt bên phải để ngắm và nhấn giữ **Bắn**. Nếu chuột không bị khóa, thử bấm lại trong cửa sổ game. Khi trình duyệt chặn khóa chuột, giữ chuột phải và kéo để đổi góc nhìn.
 
 ## Operator
 
-Nhấn **4** hoặc nút **OP** trên màn hình cảm ứng. Băng có 5 viên và 10 viên dự trữ. Nhắm qua ống ngắm và dừng di chuyển để có độ chính xác cao nhất. Sát thương đầu, thân và chân lần lượt là 255, 150 và 120. Khóa nòng hoạt động trong 1,55 giây giữa hai phát. Giữ chuột phải để tự ngắm lại. Khi dùng **V** để chuyển qua súng lục, nhấn **V** lần nữa sẽ trở lại khẩu chính vừa dùng.
+Mở **B → Operator** để chọn làm súng chính, sau đó nhấn **1** để rút súng. Lựa chọn được lưu trên trình duyệt, kể cả khi đổi vòng hoặc hồi sinh. Băng có 5 viên và 10 viên dự trữ. Nhắm qua ống ngắm và dừng di chuyển để có độ chính xác cao nhất. Sát thương đầu, thân và chân lần lượt là 255, 150 và 120. Khóa nòng hoạt động trong 1,55 giây giữa hai phát. Giữ chuột phải để tự ngắm lại. Khi dùng **V** để chuyển qua súng lục, nhấn **V** lần nữa sẽ trở lại khẩu chính vừa dùng.
 
 [Operator của TheWalkingMEss](https://sketchfab.com/3d-models/operator-c9c8dc47bb094d9fa5870c50f7e34358) theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Bản trong game dùng 1.633 tam giác, một ảnh WebP 768 × 512, băng đạn và khóa nòng tách rời. [Công cụ chuyển đổi](import-operator.mjs) nhận hai đường dẫn tới GLB và MP3. Nó trích phát súng đầu tiên cùng tiếng kéo khóa nòng từ bản thu được cung cấp. Chạy `bun run test:operator` để kiểm tra trong Chrome và qua kết nối WebRTC.
 
 ## Góc cầm và chuyển động
+
+Chọn **Cổ điển** để súng nhún dọc mạnh hơn, **Hiện đại** để giảm nhún dọc khi chạy. Thanh độ nhún chỉnh từ 0–250%, tốc độ nhịp từ 70–145%. Các nhịp bước theo quãng đường thực tế và giảm về 0 khi ngắm. Xem [số đo ở 720p](GAME-FEEL.md#nhịp-súng-khi-chạy).
 
 Từ **Cài đặt** hoặc menu **P**, chọn **Vị trí và chuyển động vũ khí**. Chọn súng hoặc dao để xem trước. Kéo thanh góc nhìn, chỉnh ba trục theo bước 0,5 cm và bật **Thử chạy và lia súng** để tinh chỉnh độ lắc. Các thay đổi được lưu tự động và không làm lệch hướng ngắm. Khi ngắm qua thước súng, vũ khí trở về giữa.
 

@@ -2,11 +2,20 @@ import { OP } from './operator.js'
 import { MathUtils } from 'three'
 const { lerp, smootherstep } = MathUtils
 export const inspectDuration = [3.4, 2.65, 0, 3.65]
-export const viewDefaults = { vmFov: 58, vmX: 0, vmY: 0, vmZ: 0, vmSway: 100, vmBob: 100 }
+export const viewDefaults = {
+  vmFov: 58,
+  vmX: 0,
+  vmY: 0,
+  vmZ: 0,
+  vmSway: 100,
+  vmBob: 100,
+  vmTempo: 100,
+  vmStyle: 0,
+}
 export const viewPresets = {
   standard: viewDefaults,
-  compact: { vmFov: 67, vmX: -3, vmY: -2, vmZ: -4, vmSway: 55, vmBob: 45 },
-  close: { vmFov: 55, vmX: 1, vmY: 2, vmZ: 3, vmSway: 120, vmBob: 110 },
+  compact: { vmFov: 67, vmX: -3, vmY: -2, vmZ: -4, vmSway: 55, vmBob: 55, vmTempo: 100, vmStyle: 1 },
+  close: { vmFov: 55, vmX: 1, vmY: 2, vmZ: 3, vmSway: 120, vmBob: 125, vmTempo: 110, vmStyle: 0 },
 }
 
 export function settleSway(g, dt) {
@@ -27,24 +36,36 @@ export function setViewFov(g, hip) {
   }
 }
 
+// One full stride is two footfalls. The same phase drives footsteps and the preview.
+export function gaitRate(speed, prefs) {
+  return (((speed * Math.PI) / 2.25) * prefs.vmTempo) / 100
+}
+export function riseAt(phase, style) {
+  return style === 1 ? 0.32 * Math.cos(2 * phase) : Math.cos(phase) + 0.18 * Math.cos(2 * phase - 0.65)
+}
 export function gunMotion(g, root, hip, weight) {
   const prefs = g.options
   const swing = (hip * weight * prefs.vmSway) / 100
   const bob = (hip * weight * prefs.vmBob) / 100
   const stride = g.stride * bob
   const side = Math.sin(g.walkTime) * stride
-  const rise = Math.cos(2 * g.walkTime) * stride
+  const rise = riseAt(g.walkTime, prefs.vmStyle) * stride
   const sx = g.swayX * swing,
     sy = g.swayY * swing
   const compact = Math.min(1, g.camera.aspect)
   const pos = root.position,
     rot = root.rotation
-  pos.x += (hip * prefs.vmX * 0.01 + side * 0.014 - g.lean * 0.012 * bob - sx) * compact
-  pos.y += hip * prefs.vmY * 0.01 + rise * 0.009 + sy - g.land * 0.029 * bob - g.vy * 0.002 * bob
+  pos.x +=
+    (hip * prefs.vmX * 0.01 +
+      side * (prefs.vmStyle ? 0.003 : 0.011) -
+      g.lean * (prefs.vmStyle ? 0.024 : 0.012) * bob -
+      sx) *
+    compact
+  pos.y += hip * prefs.vmY * 0.01 + rise * 0.018 + sy - g.land * 0.029 * bob - g.vy * 0.002 * bob
   pos.z += hip * prefs.vmZ * 0.01 + Math.sin(2 * g.walkTime) * 0.008 * stride
-  rot.x += sy * 1.34 + rise * 0.012 - g.land * 0.035 * bob
-  rot.y += sx * 1.55 - side * 0.012
-  rot.z += sx * 1.85 - g.lean * 0.065 * bob + side * 0.028
+  rot.x += sy * 1.34 + rise * 0.015 - g.land * 0.035 * bob
+  rot.y += sx * 1.55 - side * (prefs.vmStyle ? 0.002 : 0.007)
+  rot.z += sx * 1.85 - g.lean * 0.065 * bob + side * (prefs.vmStyle ? 0.01 : 0.038)
 }
 
 // Raise, show the broad side, roll the sights toward the eye, and settle.

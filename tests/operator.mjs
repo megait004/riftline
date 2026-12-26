@@ -31,7 +31,8 @@ try {
   const image = (name) => page.screenshot({ path: 'test-results/op-' + name + '.png' })
   await run(() => document.getElementById('start').click())
   await page.waitForTimeout(650)
-  await page.keyboard.press('4')
+  await page.keyboard.press('b')
+  await run(() => document.querySelector('#arsenal [data-slot="3"]').click())
   const model = await run(() => {
     window.g = inspectMatch().game
     window.viewCost = () => {
@@ -122,7 +123,7 @@ try {
   await run(() => still(265))
   assert.deepEqual(await run(() => g.ammo[3]), { mag: 5, reserve: 9 })
   const gaia = await run(() => {
-    g.action('Digit1')
+    g.selectPrimary(0)
     still(65)
     return viewCost()
   })

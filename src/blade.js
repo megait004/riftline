@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { riseAt } from './viewmodel.js'
 import { group, V } from './mesh.js'
 import { prime } from './imported.js'
 import { halo } from './impact.js'
@@ -144,7 +145,7 @@ export function wield(g, m, weight) {
     offsetY = g.options.vmY * 0.01,
     offsetZ = g.options.vmZ * 0.01
   const bob = Math.sin(g.walkTime),
-    rise = Math.cos(g.walkTime * 2)
+    rise = riseAt(g.walkTime, g.options.vmStyle)
   const squeeze = Math.min(1, g.camera.aspect / 1.53)
   const toss = Math.sin((g.nade.motion * Math.PI) / 0.34)
   const phase = 1 - g.shotDelay / (g.heavy ? 0.79 : 0.48)
@@ -156,7 +157,7 @@ export function wield(g, m, weight) {
   grip.position.set(
     (x + offsetX + stride * bob * 0.013 + windup * 0.068 - forward * strike) * squeeze - g.swayX * sway,
     y +
-      0.012 * stride * rise +
+      0.021 * stride * rise +
       0.003 * weight * Math.sin(g.time * 2.4) +
       strike * 0.125 +
       arc * 0.093 * dir -

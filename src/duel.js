@@ -65,7 +65,8 @@ export class Duel {
     b.crouch = 0
     b.m.rig.scale.setScalar(1)
     if (this.remoteReady === this.id) b.m.select(this.remoteAgent || 0)
-    this.emit('ready', { agent: g.agent })
+    if (this.remoteReady === this.id) b.m.equip(this.remotePrimary)
+    this.emit('ready', { agent: g.agent, primary: g.primary })
     this.checkReady()
   }
   emit(op, data = {}) {
@@ -90,7 +91,11 @@ export class Duel {
     if (m.op === 'ready' && Number.isInteger(m.id) && m.id >= this.id && m.id <= this.id + 1) {
       this.remoteReady = m.id
       this.remoteAgent = Number(m.agent === 1)
-      if (m.id === this.id) this.enemy?.m.select(this.remoteAgent)
+      this.remotePrimary = m.primary === OP ? OP : 0
+      if (m.id === this.id) {
+        this.enemy?.m.select(this.remoteAgent)
+        this.enemy?.m.equip(this.remotePrimary)
+      }
       this.checkReady()
       if (!this.game) $('roomStatus').textContent = 'Đối thủ đã sẵn sàng. Đến lượt bạn!'
       return

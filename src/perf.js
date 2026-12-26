@@ -109,6 +109,7 @@ export function recorder(mouse, coarse) {
     startTime = 0,
     source = '',
     raw = false,
+    dm = false,
     online = false
   const canObserve =
     typeof PerformanceObserver !== 'undefined' && PerformanceObserver.supportedEntryTypes.includes('longtask')
@@ -195,7 +196,7 @@ export function recorder(mouse, coarse) {
       game: 'RIFTLINE',
       version: 3,
       audio,
-      mode: online ? 'p2p' : 'bots',
+      mode: online ? 'p2p' : dm ? 'deathmatch' : 'bots',
       device: { ...device, viewport: device.viewport.slice() },
       renderScale: metric('scale'),
       launchMs: launch,
@@ -290,6 +291,7 @@ export function recorder(mouse, coarse) {
     start(game, ms) {
       launch = round(ms)
       reset()
+      dm = !!game.dm
       online = !!game.duel
     },
     resume(game) {

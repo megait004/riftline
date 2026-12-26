@@ -1,16 +1,18 @@
+import { keyAction } from './keymap.js'
 const panel = document.getElementById('arsenal')
 const cards = [...panel.querySelectorAll('[data-slot]')]
 const counts = cards.map((card) => card.querySelector('.weaponAmmo'))
-export function weaponPicker(restoreMouse, pause) {
+export function weaponPicker(restoreMouse, pause, savePrimary) {
   let game
   function update() {
     if (!panel.open) return
     if (!game.canEquip()) return close()
-    for (const [i, card] of cards.entries()) {
+    for (const [index, card] of cards.entries()) {
+      const i = Number(card.dataset.slot)
       const { mag, reserve } = game.ammo[i]
       const count = i === 2 ? '' : mag + ' / ' + reserve
-      if (counts[i].textContent !== count) counts[i].textContent = count
-      const selected = String(i === game.gun && !game.power.ult)
+      if (counts[index].textContent !== count) counts[index].textContent = count
+      const selected = String(i === game.primary)
       if (card.getAttribute('aria-pressed') !== selected) card.setAttribute('aria-pressed', selected)
     }
   }
@@ -22,10 +24,13 @@ export function weaponPicker(restoreMouse, pause) {
   }
   function choose(slot) {
     if (!panel.open) return
-    game.action('Digit' + (slot + 1))
+    if (slot === 0 || slot === 3) {
+      game.selectPrimary(slot)
+      savePrimary()
+    } else game.action('Digit' + (slot + 1))
     close()
   }
-  for (const [i, card] of cards.entries()) card.onclick = () => choose(i)
+  for (const card of cards) card.onclick = () => choose(Number(card.dataset.slot))
   document.getElementById('closeArsenal').onclick = () => close()
   panel.onclick = (e) => {
     if (e.target === panel) close()
@@ -34,19 +39,37 @@ export function weaponPicker(restoreMouse, pause) {
     e.preventDefault()
     close()
   }
+  panel.onmousedown = (e) => {
+    if (keyAction('Mouse' + e.button) === 'KeyB') {
+      e.preventDefault()
+      close()
+    }
+  }
   panel.onkeydown = (e) => {
     e.stopPropagation()
-    if (e.altKey || e.metaKey || e.ctrlKey || e.code === 'Tab') return
+    if (
+      e.altKey ||
+      e.metaKey ||
+      (e.code === 'Tab' && !['KeyB', 'Digit1', 'Digit2', 'Digit3'].includes(keyAction(e.code)))
+    )
+      return
     if (e.repeat) {
       e.preventDefault()
       return
     }
-    if (e.code === 'Enter' || e.code === 'Space') return
+    const key = keyAction(e.code)
+    if (
+      e.code === 'Enter' ||
+      (e.code === 'Space' && !['KeyB', 'Digit1', 'Digit2', 'Digit3', 'KeyP'].includes(key))
+    )
+      return
     e.preventDefault()
-    if (e.code === 'Escape' || e.code === 'KeyB') return close()
-    if (e.code === 'KeyP') return pause()
-    const key = e.code.match(/^(?:Digit|Numpad)([1-4])$/)
-    if (key) return choose(Number(key[1]) - 1)
+    if (e.code === 'Escape' || key === 'KeyB') return close()
+    if (key === 'KeyP') return pause()
+    if (['Digit1', 'Digit2', 'Digit3'].includes(key)) {
+      game.action(key)
+      return close()
+    }
     const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 }[e.code]
     if (delta) {
       const active = cards.indexOf(document.activeElement)
@@ -61,7 +84,7 @@ export function weaponPicker(restoreMouse, pause) {
       game = match
       panel.showModal()
       update()
-      cards[match.gun].focus({ preventScroll: true })
+      cards.find((card) => Number(card.dataset.slot) === match.primary).focus({ preventScroll: true })
     },
     update,
     close,

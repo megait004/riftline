@@ -1,3 +1,4 @@
+import { initKeys, keyAction, cancelBinding } from './keymap.js'
 import { weaponPicker } from './arsenal.js'
 import { gaiaFiles } from './gaia-files.js'
 import { fitting } from './fitting.js'
@@ -15,6 +16,7 @@ const $ = (id) => document.getElementById(id)
 const coarse = matchMedia('(pointer:coarse)').matches
 const defaults = {
   ...viewDefaults,
+  primary: 0,
   agent: 0,
   sens: 100,
   raw: 1,
@@ -41,10 +43,12 @@ function save(id, data) {
   } catch {}
 }
 const prefs = load('settings', defaults)
+let freeForAll = false
 const stats = load('stats', empty)
 const titles = {
   lobby: 'Đấu online',
   settings: 'Cài đặt',
+  keybinds: 'Phím tắt',
   viewmodel: 'Góc cầm vũ khí',
   help: 'Điều khiển',
   stats: 'Thống kê',
@@ -58,12 +62,17 @@ let game,
   dialog = '',
   last = 0,
   toastTimer
-const arsenal = weaponPicker(() => {
-  if (phase === 'live' && !coarse) mouse.request()
-}, pause)
+const arsenal = weaponPicker(
+  () => {
+    if (phase === 'live' && !coarse) mouse.request()
+  },
+  pause,
+  () => save('settings', prefs),
+)
 function openArsenal() {
   if (phase !== 'live' || arsenal.visible || !game.canEquip()) return
   game.clearControls()
+  $('dmBoard').hidden = true
   clearTouch()
   mouse.release()
   arsenal.open(game)
@@ -230,7 +239,23 @@ const combatRows = (s) => [
   ['Độ chính xác', Math.round((100 * s.hits) / (s.shots || 1)) + '%'],
 ]
 const fittingRoom = fitting(prefs, () => save('settings', prefs), close)
+initKeys(prefs, () => save('settings', prefs))
+$('keysDone').onclick = close
+let keysBack
 let fittingBack
+function selectMode(dm) {
+  freeForAll = dm
+  $('roundMode').setAttribute('aria-pressed', !dm)
+  $('deathmatch').setAttribute('aria-pressed', dm)
+  $('playLabel').textContent = dm ? 'CHƠI DEATHMATCH' : 'ĐẤU VỚI BOT'
+  $('home').classList.toggle('ffa', dm)
+  fx.click()
+}
+$('roundMode').onclick = () => selectMode(false)
+$('deathmatch').onclick = () => selectMode(true)
+$('dmScore').onclick = () => {
+  $('dmBoard').hidden = !$('dmBoard').hidden
+}
 function ensureGame() {
   if (!game) {
     game = new Match(prefs, finish)
@@ -238,6 +263,8 @@ function ensureGame() {
   }
 }
 function show(id = '') {
+  if (dialog === 'keybinds') cancelBinding()
+  if (id === 'keybinds') keysBack = dialog
   if (dialog === 'viewmodel') {
     fittingRoom.stop()
     $('veil').classList.remove('fitting')
@@ -277,13 +304,26 @@ function show(id = '') {
     )
   if (id === 'result') {
     $('replay').textContent = game.duel ? 'TÁI ĐẤU' : 'CHƠI LẠI'
-    $('heading').textContent = game.wins === 5 ? 'Chiến thắng' : 'Thất bại'
-    $('result').querySelector('.outcome').innerHTML = game.wins + ' — <span>' + game.losses + '</span>'
+    const dm = game.dm
+    $('dmResults').hidden = !dm
+    $('result').querySelector('.outcome').hidden = !!dm
+    if (dm) {
+      $('heading').textContent = dm.tied
+        ? 'Deathmatch · Đồng hạng'
+        : dm.won
+          ? 'Deathmatch · Chiến thắng'
+          : 'Deathmatch · Hạng ' + dm.place
+      dm.table($('dmResults'))
+    } else {
+      $('heading').textContent = game.wins === 5 ? 'Chiến thắng' : 'Thất bại'
+      $('result').querySelector('.outcome').innerHTML = game.wins + ' — <span>' + game.losses + '</span>'
+    }
     rows($('result').querySelector('.rows'), combatRows(game.stats))
   }
   document.querySelector('.panel').scrollTop = 0
 }
 function close() {
+  if (dialog === 'keybinds') return show(keysBack)
   if (dialog === 'viewmodel') return show(fittingBack)
   if (dialog === 'result' || dialog === 'lobby') return home()
   if (dialog === 'pause') return resume()
@@ -315,7 +355,7 @@ function finish() {
   unlock()
   show('result')
   stats.played++
-  if (game.wins === 5) stats.won++
+  if (game.dm ? game.dm.won : game.wins === 5) stats.won++
   for (let k of Object.keys(game.stats)) stats[k] += game.stats[k]
   save('stats', stats)
 }
@@ -342,7 +382,7 @@ function start(duel = null) {
     apply(true)
     const startedAt = performance.now()
     ensureGame()
-    game.start(duel)
+    game.start(duel, freeForAll && !duel)
     resume(startedAt)
   } catch (err) {
     console.error(err)
@@ -355,6 +395,7 @@ function start(duel = null) {
 }
 function pause() {
   if (phase !== 'live') return
+  $('dmBoard').hidden = true
   phase = 'pause'
   clearInterval(pump)
   game.duel?.emit('hold', { value: true })
@@ -397,7 +438,7 @@ window.addEventListener('keydown', (e) => {
       e.preventDefault()
       start(game.duel)
     } else if (e.code === 'Escape' && dialog) close()
-    else if (e.code === 'KeyP' && dialog === 'pause') resume()
+    else if (keyAction(e.code) === 'KeyP' && dialog === 'pause') resume()
     else if (
       e.code === 'Enter' &&
       phase === 'home' &&
@@ -412,19 +453,29 @@ window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.altKey || e.code === 'F11' || e.code === 'F12') return
   e.preventDefault()
   if (e.repeat) return
-  if (e.code === 'KeyB') return openArsenal()
-  if (e.code === 'F3') return meter.toggle()
-  if (e.code === 'KeyP' || e.code === 'Escape') {
-    pause()
+  if (e.code === 'Escape') return pause()
+  triggerKey(keyAction(e.code))
+})
+function triggerKey(key) {
+  if (!key) return
+  if (key === 'Tab' && game.dm) {
+    $('dmBoard').hidden = false
     return
   }
-  game.keys.add(e.code)
-  game.action(e.code)
-})
-window.addEventListener('keyup', (e) => game?.keys.delete(e.code))
+  if (key === 'KeyB') return openArsenal()
+  if (key === 'F3') return meter.toggle()
+  if (key === 'KeyP') return pause()
+  game.keys.add(key)
+  game.action(key)
+}
+function releaseKey(key) {
+  if (key === 'Tab') $('dmBoard').hidden = true
+  if (key) game?.keys.delete(key)
+}
+window.addEventListener('keyup', (e) => releaseKey(keyAction(e.code)))
 gl.addEventListener('contextmenu', (e) => e.preventDefault())
 function startFiring() {
-  if (game.duel?.blocked) return
+  if (game.duel?.blocked || !game.hp) return
   game.fire = true
   if (game.end || game.reload || game.swap || game.dash || game.nade.motion) return
   if (game.shotDelay > 0 && game.shotDelay <= 0.041) game.buffered = true
@@ -436,6 +487,10 @@ function startFiring() {
 }
 gl.addEventListener('mousedown', (e) => {
   if (phase !== 'live' || coarse || arsenal.visible) return
+  if ([1, 3, 4].includes(e.button)) {
+    e.preventDefault()
+    return triggerKey(keyAction('Mouse' + e.button))
+  }
   if (e.button === 2 && !game.end && !game.duel?.blocked && !game.power.action('AltFire')) game.zoom = true
   if (e.button === 0) {
     mouse.retry()
@@ -444,6 +499,7 @@ gl.addEventListener('mousedown', (e) => {
   }
 })
 window.addEventListener('mouseup', (e) => {
+  if ([1, 3, 4].includes(e.button)) releaseKey(keyAction('Mouse' + e.button))
   if (game) {
     if (e.button === 2) game.zoom = false
     if (e.button === 0) game.fire = false
