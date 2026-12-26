@@ -102,7 +102,7 @@ export class Powers {
   }
   action(key) {
     const g = this.g
-    if (g.end || g.duel?.blocked) return true
+    if (g.end || g.dm?.blocked) return true
     if (!['KeyC', 'KeyQ', 'KeyE', 'KeyX', 'AltFire'].includes(key)) return false
     if (g.nade.motion) return true
     const neon = g.agent
@@ -143,7 +143,7 @@ export class Powers {
       g.shotDelay = 0
       g.reload = g.swap = 0
       fx.pulse(neon, true)
-      g.duel?.emit('power', { key })
+      g.dm?.emit('power', { key })
     } else if (key === 'KeyE') {
       if (neon) {
         if (!g.boost && this.energy >= 12) {
@@ -176,7 +176,7 @@ export class Powers {
       g.syncCamera()
       const dir = g.camera.getWorldDirection(V())
       this.project(key, neon, g.p, dir, false)
-      g.duel?.emit('power', { key, p: g.p.toArray(), dir: dir.toArray() })
+      g.dm?.emit('power', { key, p: g.p.toArray(), dir: dir.toArray() })
       this.cast = 0.36
       g.reload = 0
     }
@@ -309,9 +309,7 @@ export class Powers {
           fx.pop()
           g.effects.spark(m.position, tint, 18)
           const inRange = (p) => p.distanceTo(m.position) < 4.25 && visible(m.position, p)
-          if (!g.duel)
-            for (const b of g.bots) if (b.hp > 0 && inRange(b.pos)) b.blinded = Math.max(b.blinded, 1.85)
-          if ((!g.duel || z.remote) && inRange(g.p)) this.shock = 1.55
+          if ((!g.dm || z.remote) && inRange(g.p)) this.shock = 1.55
         }
         continue
       }
@@ -339,7 +337,6 @@ export class Powers {
     g.shotDelay = neon ? 0.053 : burst ? 0.56 : 0.205
 
     const dir = g.camera.getWorldDirection(V())
-    let kill = false
     fx.pulse(neon)
     for (let i = 0; i < n; i++) {
       let ray = dir
@@ -349,7 +346,7 @@ export class Powers {
           .normalize()
           .applyQuaternion(g.camera.quaternion)
       }
-      const { part, target, end } = g.trace(g.p, ray, g.bots)
+      const { part, target, end } = g.trace(g.p, ray, g.rivals)
       const origin = V(neon ? 0.16 : this.ammo % 2 ? 0.27 : -0.27, -0.1, -0.55)
         .applyQuaternion(g.camera.quaternion)
         .add(g.p)
@@ -368,15 +365,10 @@ export class Powers {
         }
       }
       g.stats.shots++
-      if (g.duel) g.duel.shot(ray, part, end, neon ? 4 : 3)
-      else if (target) {
-        target.hp -= neon ? (part === 'head' ? 36 : 16) : part === 'head' ? 150 : 50
-        g.confirmHit(target, part === 'head', end, neon ? 4 : 3)
-        if (target.hp <= 0) kill = true
-      } else g.effects.spark(end, tint, 3)
+      g.dm?.shot(ray, part, end, neon ? 4 : 3)
+      if (!target) g.effects.spark(end, tint, 3)
       if (g.end) break
     }
-    if (!neon && kill && !burst) this.ammo = 5
     if (!neon && !this.ammo) this.ult = 0
   }
   pose() {

@@ -1,52 +1,30 @@
-# RIFTLINE · 1v1 qua WebRTC
+# RIFTLINE · Deathmatch WebRTC
 
-## Hai cách ghép máy
+## Phòng
 
-Hai trình duyệt cần trao đổi mô tả kết nối và những địa chỉ có thể liên lạc được. Theo [MDN về kết nối WebRTC](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Connectivity), ứng dụng tự chọn cách trao đổi thông tin này. Game hỗ trợ cả link tự động và mã sao chép thủ công.
+[Cloudflare Worker](cloud/room.js) dùng Durable Object để ghép phòng và chuyển SDP/ICE. WebSocket giữ danh sách thành viên trong thời gian phòng còn mở để có thể mời thêm người và xử lý rời phòng. Các gói gameplay chỉ đi qua WebRTC DataChannel. Không có máy chủ mô phỏng trận đấu.
 
-- **Link mời** chứa mã phòng ngẫu nhiên. [Cloudflare Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/) phục vụ trang game. Khi tạo phòng, `cloud/room.js` dùng [Durable Objects và WebSocket](https://developers.cloudflare.com/durable-objects/examples/websocket-hibernation-server/) để chuyển offer, answer và các ICE candidate giữa đúng hai trình duyệt. Các candidate đến sớm được giữ lại đến khi đã nhận mô tả từ máy kia, theo [quy tắc của addIceCandidate](https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/addIceCandidate). Khi cả hai kênh dữ liệu mở, mỗi máy đóng WebSocket. Mã Worker không ghi dữ liệu trận đấu vào kho lưu trữ.
-- **Ghép bằng mã** đợi thu thập ICE rồi đóng gói mô tả dưới dạng chuỗi bắt đầu bằng `RL1.`. Hai người tự chuyển mã cho nhau. Không có WebSocket ở chế độ này. Chuỗi này là dữ liệu kết nối có thể đọc được. Tránh đăng công khai.
+Phòng riêng có link duy nhất. Ghép nhanh chọn một phòng công khai còn chỗ. Mỗi người kết nối trực tiếp tới tối đa 7 người khác. Khi hai khách chưa có kênh trực tiếp, ảnh chụp trạng thái từ chủ phòng vẫn chứa vị trí của cả phòng. Nếu không thể kết nối WebRTC với chủ phòng, game sẽ báo lỗi. Dự án dùng STUN và không cấu hình TURN. Một số mạng có NAT hoặc tường lửa nghiêm ngặt có thể không chơi được. Kết nối P2P có thể tiết lộ IP giữa các trình duyệt.
 
-Cả hai chế độ dùng [STUN của Cloudflare](https://developers.cloudflare.com/realtime/turn/) để tìm đường nối trực tiếp. STUN không chuyển tiếp phát bắn hay vị trí. Game không cấu hình TURN. Nếu mạng chặn UDP hoặc NAT không cho phép ghép trực tiếp, thử đổi Wi-Fi hoặc dùng hotspot. Đổi sang mã thủ công chỉ giúp khi bước ghép phòng gặp lỗi. Xem [giải thích về ICE, STUN, NAT và TURN của MDN](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Protocols).
+## Mô phỏng và độ trễ
 
-## Dữ liệu trận đấu
+- [Vòng lặp](src/main.js) tích lũy thời gian, chạy bước cố định 1/128 giây, tách nhịp vẽ khỏi nhịp mô phỏng. Khi game mở menu, mô phỏng vẫn chạy. Giữ tab chủ phòng hoạt động để hạn chế trình duyệt làm chậm bộ định thời.
+- [Kênh positions](src/peer.js) có `ordered: false` và `maxRetransmits: 0`. Mỗi tick đang đấu gửi trạng thái tới các kết nối sẵn sàng. Khi hàng đợi vượt ngưỡng, bỏ qua lần gửi thay vì làm dài hàng đợi.
+- [Bộ nhận](src/replication.js) kiểm tra số tick, mã trận và lần hồi sinh. Ưu tiên vị trí trực tiếp. Sau 12 tick không nhận gói trực tiếp từ khách khác, tạm dùng dữ liệu chủ phòng. Nội suy đối thủ theo nhịp nhận, không trễ góc nhìn của người chơi để chờ mạng.
+- Kênh tin cậy chuyển thao tác và sự kiện. [Chủ phòng](src/deathmatch.js) tính đường đạn, kiểm tra vật cản, sát thương, hồi sinh, bộ hồi máu và điểm. Khi xử lý phát bắn của khách, có thể tra lịch sử đối thủ tối đa 40 tick trong cùng một mạng sống. Đây là mô hình tin cậy chủ phòng, không phải hệ thống chống gian lận máy chủ.
+- 128 tick là mục tiêu mô phỏng. RTT còn phụ thuộc mạng, hàng đợi và lịch chạy trình duyệt. Dùng `copy(devMode())` để xem số liệu thật. RTT hiển thị lấy kết nối chậm nhất của máy hiện tại. Đo input kết thúc ở thời điểm gửi lệnh WebGL.
 
-Hai trình duyệt mở [RTCDataChannel](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Using_data_channels) với cùng ID và cùng [tùy chọn negotiated](https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/createDataChannel). Không xin quyền micro hoặc camera.
+## Kiểm thử
 
-| Kênh | Cách gửi | Dữ liệu |
-| --- | --- | --- |
-| `rift-v1` · ID 0 | Tin cậy, đúng thứ tự | Sẵn sàng, tạm dừng, phát bắn, sát thương, flash, hết giờ, ping |
-| `positions` · ID 1 | `ordered: false`, `maxRetransmits: 0` | Vòng, tick, vị trí, góc nhìn, tư thế và đồng hồ |
-
-Gói vị trí gồm 9 số Float32, tổng 36 byte. Mỗi chiều gửi tối đa 4.608 byte dữ liệu vị trí mỗi giây ở 128 tick, chưa tính chi phí giao thức. Nếu hàng đợi gửi đạt 1 KiB, game bỏ gói vị trí hiện tại. Bên nhận bỏ tick cũ và gói sai vòng. Cách này tránh phát lại vị trí lỗi thời sau khi mạng chậm. [MDN về bufferedAmount](https://developer.mozilla.org/en-US/docs/Web/API/RTCDataChannel/bufferedAmount) giải thích bộ đếm này chỉ phản ánh hàng đợi của trình duyệt.
-
-## Nhịp mô phỏng và cảm giác ngắm
-
-- Mỗi bước mô phỏng dài 7,8125 ms. Bộ đếm thời gian và requestAnimationFrame dùng chung thời gian tích lũy. Trên màn hình 60 Hz, giữa hai khung hình có thể chạy hơn một bước. Trên màn hình nhanh hơn, camera vẫn lấy góc chuột trước mỗi lần vẽ.
-- Máy bạn xử lý di chuyển và giật súng ngay. Vị trí đối thủ được nội suy từ các gói gần nhất, với khoảng đệm mục tiêu 5 tick, xấp xỉ 39 ms.
-- Chủ phòng quyết định sát thương và kết quả vòng. Với phát bắn từ người vào phòng, máy chủ phòng kiểm tra va chạm theo vị trí người bắn đã thấy, lùi tối đa 40 tick, tương đương 312,5 ms. Kiểm tra này bao gồm vật cản và tư thế ngồi hoặc nhảy. Mô hình tin cậy giữa bạn bè này không có hệ thống chống gian lận độc lập.
-- HUD đo số bước mô phỏng theo thời gian thực và độ trễ khứ hồi của kênh P2P. 128 tick không bảo đảm 128 FPS hoặc 128 lần truyền riêng biệt trên mạng. Trình duyệt có thể gộp gói. Khi luồng chính bị kẹt lâu, game giới hạn phần chạy bù ở 250 ms. Khi chuyển tab, game tạm dừng cho cả hai.
-
-## Kiểm thử và triển khai
-
-`bun run test` kiểm tra đấu bot. `bun run test:p2p` mở hai tiến trình Chrome để thử ghép mã từ file. Có thể kiểm tra phòng thật qua link bằng PowerShell.
-
-```powershell
-$env:DUEL_URL = 'https://riftline-duel-7f42.code0411.workers.dev/'
-bun tests/duel.mjs
-```
-
-Để chạy kiểm thử đầy đủ ở máy phát triển, dùng hai cửa sổ PowerShell. Ở cửa sổ đầu tiên chạy các lệnh sau.
+Dựng trang kiểm thử và chạy Worker cục bộ bằng PowerShell.
 
 ```powershell
 bun build.mjs --test
 New-Item -ItemType Directory -Path test-results/net -Force
-Copy-Item -LiteralPath test-results/simulation.html -Destination test-results/net/index.html
-bunx wrangler@4 dev --local --ip 127.0.0.1 --port 8787 --assets test-results/net
+Copy-Item test-results/simulation.html test-results/net/index.html
+bunx wrangler@4 dev --local --ip 127.0.0.1 --port 8793 --assets test-results/net
 ```
 
-Ở cửa sổ thứ hai, chạy `bun tests/duel.mjs` với biến DUEL_URL chưa đặt để kiểm tra cả đồng bộ giáp, sát thương hai chiều, đổi vòng, tạm dừng và tái đấu.
+Ở cửa sổ khác, chạy `bun run test:p2p` và `bun tests/online.mjs --quick`. Bài kiểm tra mở ba trình duyệt độc lập. Kiểm thử trực tuyến với biến môi trường `DUEL_URL` dùng phòng riêng và chỉ truy cập giao diện công khai. Tệp trong `test-results` có móc kiểm thử. Chỉ phát hành thư mục `dist` qua `bun run deploy`.
 
-Lệnh `bun run deploy` dựng lại bản phát hành rồi dùng Wrangler cập nhật Worker trong `wrangler.jsonc`. Chỉ dùng `dist` làm thư mục tài sản công khai. Bản kiểm thử trong `test-results` có thêm quyền truy cập trạng thái trận đấu để kiểm tra tự động.
-
-Các trang MDN về kết nối, giao thức, DataChannel và ICE ở trên được tra cứu qua [MDN MCP](https://developer.mozilla.org/en-US/mcp) bằng get-doc. get-compat được dùng cho createDataChannel và maxRetransmits.
+Kiểm tra giới hạn phòng cục bộ bằng `bun tests/room-capacity.mjs` khi Wrangler đang chạy. Bài thử tạo tám đầu WebRTC trong cùng trình duyệt, kiểm tra 28 đường truyền và lượt vào thứ chín. Bài này đo kết nối, không đo FPS của tám cửa sổ 3D.

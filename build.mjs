@@ -7,6 +7,7 @@ const testing = process.argv.includes('--test')
 const result = await Bun.build({
   entrypoints: ['src/main.js'],
   target: 'browser',
+  define: { __RIFT_TEST__: String(testing) },
   format: 'iife',
   minify: true,
   throw: true,
@@ -16,7 +17,9 @@ const result = await Bun.build({
           name: 'test-controls',
           setup(build) {
             build.onLoad({ filter: /main\.js$/ }, async ({ path }) => ({
-              contents: (await readFile(path, 'utf8')) + '\nwindow.inspectMatch=()=>({game,phase,stats});',
+              contents:
+                (await readFile(path, 'utf8')) +
+                "\nimport {installFixture} from '../tests/fixture.js';installFixture(Match,Room);window.inspectMatch=()=>({game,phase,stats});",
               loader: 'js',
             }))
           },

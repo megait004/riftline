@@ -60,8 +60,8 @@ try {
       const g = inspectMatch().game
       played.length = 0
       for (let i = 0; i < 5; i++) {
-        if (i === 4) g.round()
-        const b = g.bots[i % 4]
+        if (i === 4) g.resetLife()
+        const b = g.rivals[i % 4]
         b.hp = 0
         g.confirmHit(b, false, b.pos.clone(), 0)
       }

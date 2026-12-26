@@ -18,6 +18,8 @@ try {
   })
   await page.addInitScript(() => {
     window.requestAnimationFrame = () => 0
+    const timer = window.setInterval
+    window.setInterval = (f, ms, ...args) => (ms === 1000 / 128 ? 0 : timer(f, ms, ...args))
     HTMLCanvasElement.prototype.requestPointerLock = () => new Promise(() => {})
     window.shots = []
     const start = AudioBufferSourceNode.prototype.start
@@ -56,7 +58,7 @@ try {
       }
       g.render()
     }
-    const bot = g.bots[0]
+    const bot = g.rivals[0]
     bot.pos.set(0, 1.58, 9)
     bot.m.root.position.set(0, 0, 9)
     still(55)
@@ -91,7 +93,7 @@ try {
     g.zoom = false
     still(108)
     return {
-      hp: g.bots[0].hp,
+      hp: g.rivals[0].hp,
       mag: g.ammo[3].mag,
       shots,
       bolt: g.models[3].bolt.position.z,
@@ -102,7 +104,7 @@ try {
   console.log(shot)
   assert.ok(
     shot.hp <= 0 &&
-      shot.mag === 4 &&
+      shot.mag === 5 &&
       shot.shots.length === 1 &&
       shot.bolt > 0.08 &&
       shot.feed.includes('OPERATOR'),
@@ -116,6 +118,7 @@ try {
   assert.ok(await run(() => g.gun === 3 && g.shotDelay > 0))
   await run(() => {
     still(65)
+    g.ammo[3].mag = 4
     g.action('KeyR')
     still(104)
   })

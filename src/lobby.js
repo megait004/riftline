@@ -1,135 +1,145 @@
 import { Peer } from './peer.js'
-import { Duel } from './duel.js'
+export const invitation = () => location.hash.match(/^#join=(p?[a-f0-9]{32})$/)?.[1]
 const $ = (id) => document.getElementById(id)
-const status = (text) => ($('roomStatus').textContent = text)
-const offline = location.protocol === 'file:'
-function stage(...ids) {
-  for (const key of ['options', 'manualOptions', 'sharing', 'pasting', 'joinRoom', 'ready'])
-    $(key).hidden = !ids.includes(key)
+const messages = {
+  expired: 'Phòng đã đóng hoặc trận đã kết thúc.',
+  full: 'Phòng đã đủ 8 người.',
+  left: 'Chủ phòng đã rời trận.',
+  dropped: 'Không giữ được kết nối WebRTC với chủ phòng.',
 }
-export function lobby({ show, enter, home }) {
-  let peer, duel, invitation
-  function leave() {
-    if (duel) duel.dispose()
-    else peer?.close()
-    peer = duel = null
-    $('invite').value = $('remoteCode').value = ''
-    if (location.hash.startsWith('#join='))
-      history.replaceState(null, '', location.pathname + location.search)
-    invitation = null
+export class Room {
+  constructor(mode, notify, onError) {
+    this.mode = mode
+    this.notify = notify
+    this.onError = onError
+    this.links = new Map()
+    this.totals = { received: 0, sent: 0, skipped: 0 }
+    this.host = false
+    this.status = 'Đang kết nối…'
+    this.code =
+      mode === 'join' ? invitation() : (mode === 'quick' ? 'p' : '') + crypto.randomUUID().replaceAll('-', '')
   }
-  function manual() {
-    stage('manualOptions')
-    status(
-      'Một người tạo mã mời. Người kia dán mã và gửi lại mã trả lời. Giữ nguyên cửa sổ này khi trao đổi mã.',
-    )
-  }
-  function open() {
-    show('lobby')
-    $('heading').textContent = 'Đấu online'
-    if (invitation) {
-      status('Bạn được mời đấu 1v1. Khi cả hai cùng sẵn sàng, trận đấu sẽ bắt đầu.')
-      stage('joinRoom')
-    } else if (offline) manual()
-    else {
-      stage('options')
-      status('Tạo phòng riêng và gửi đường dẫn cho một người bạn. Giữ tab này mở để chờ đối thủ.')
+  connect(match) {
+    this.match = match
+    const url = new URL('/dm/' + this.mode + '/' + this.code, location.href)
+    url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+    const ws = (this.ws = new WebSocket(url))
+    this.timer = setTimeout(() => this.fail('Hết thời gian chờ phòng. Hãy thử lại.'), 35000)
+    ws.onmessage = (e) => {
+      if (this.closed) return
+      try {
+        this.signal(JSON.parse(e.data))
+      } catch {
+        this.fail('Không thiết lập được phòng WebRTC.')
+      }
+    }
+    ws.onclose = (e) => {
+      if (!this.closed) this.fail(messages[e.reason] || 'Đã ngắt kết nối phòng. Hãy thử lại.')
     }
   }
-  function share(label, value) {
-    $('invite').value = value
-    $('shareTitle').textContent = label
-    $('copyInvite').textContent = 'Sao chép'
+  post(msg) {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg))
   }
-  const ui = {
-    status,
-    invite(id) {
-      stage('sharing')
-      status('Đang chờ bạn chơi. Link dùng một lần trong 10 phút.')
-      share('Gửi link này cho bạn chơi', location.origin + location.pathname + '#join=' + id)
-    },
-    code(value, host) {
-      stage('sharing', host ? 'pasting' : '')
-      status(
-        host
-          ? 'Gửi mã mời và chờ bạn chơi gửi lại mã trả lời.'
-          : 'Gửi lại mã dưới đây cho chủ phòng để hoàn tất kết nối.',
-      )
-      share(host ? 'Mã mời' : 'Mã trả lời', value)
-      $('pasteTitle').textContent = 'Dán mã trả lời'
-    },
-    ping(ms) {
-      $('ping').textContent = ms + ' ms'
-    },
-    ready(connection) {
-      if (connection !== peer) return
-      duel = new Duel(connection)
-      stage('ready')
-      status('Đã kết nối trực tiếp. Nhấn sẵn sàng để vào bản đồ.')
-      $('heading').textContent = 'Đã đủ 2 người'
-      if (location.hash.startsWith('#join='))
-        history.replaceState(null, '', location.pathname + location.search)
-    },
-    error(message) {
-      if (duel) home()
-      else leave()
-      open()
-      status(message)
-    },
-  }
-  async function connect(host, method, code) {
-    stage()
-    status('Đang thiết lập kết nối…')
-    try {
-      peer = new Peer(host, ui)
-      if (method === 'link') peer.link(invitation || undefined)
-      else await peer.manual(code)
-    } catch {
-      if (peer?.closed) return
-      ui.error('Không kết nối được. Kiểm tra mã và trình duyệt có hỗ trợ WebRTC.')
-    }
-  }
-  $('online').onclick = open
-  $('createRoom').onclick = () => connect(true, 'link')
-  $('joinRoom').onclick = () => connect(false, 'link')
-  $('manual').onclick = manual
-  $('makeOffer').onclick = () => connect(true, 'manual')
-  $('useOffer').onclick = () => {
-    $('pasteTitle').textContent = 'Dán mã mời'
-    status('Nhập mã do chủ phòng gửi để tạo mã trả lời.')
-    stage('pasting')
-  }
-  $('acceptCode').onclick = async () => {
-    const value = $('remoteCode').value.trim()
-    if (!value.startsWith('RL1.')) {
-      status('Mã phải bắt đầu bằng RL1.')
+  signal(m) {
+    if (m.kind === 'welcome') {
+      this.id = m.id
+      this.host = m.id === 0
+      this.code = m.room
+      this.link = location.origin + location.pathname + '#join=' + m.room
+      $('invite').value = this.link
+      $('copyInvite').disabled = false
+      if (this.host) {
+        clearTimeout(this.timer)
+        this.status = ''
+        this.match.initHost()
+      } else {
+        this.status = 'Đang kết nối với chủ phòng…'
+        for (const other of m.peers) this.create(other)
+      }
       return
     }
-    if (!peer) return connect(false, 'manual', value)
-    stage()
-    status('Đang ghép hai máy…')
+    if (m.kind === 'left') return this.remove(m.id)
+    if (m.kind === 'peer') this.create(m.id)
+    const peer = this.links.get(m.from ?? m.id)
+    if (peer)
+      peer.queue = peer.queue.then(() => peer.signal(m)).catch(() => peer.fail('Lỗi ghép kết nối P2P.'))
+  }
+  create(id) {
+    if (this.links.has(id) || this.links.size >= 7) return
+    const peer = new Peer(this.id < id, {
+      post: (kind, body) => this.post({ kind, body, to: id }),
+      ready: () => {
+        if (!this.host && id === 0) {
+          this.status = 'Đang nhận bảng điểm…'
+          peer.send({ op: 'hello', ...this.match.identity() })
+        }
+      },
+      error: (reason) => {
+        if (this.closed) return
+        if (!this.host && id === 0) return this.fail(reason)
+        if (!this.host) return this.remove(id)
+        this.post({ kind: 'drop', to: id })
+        this.remove(id)
+      },
+    })
+    peer.queue = Promise.resolve()
+    if (this.host || id === 0) peer.command = (m) => this.match.command(id, m)
+    peer.snapshot = (data) => this.match.receive(id, data)
+    peer.pc.onicecandidate = (e) => {
+      if (e.candidate && !peer.closed) peer.ui.post('ice', e.candidate)
+    }
+    this.links.set(id, peer)
+  }
+  synced() {
+    clearTimeout(this.timer)
+    this.status = ''
+  }
+  remove(id) {
+    if (!this.links.has(id)) return
+    const p = this.links.get(id)
+    for (const k in this.totals) this.totals[k] += p[k]
+    p.close()
+    this.links.delete(id)
+    if (this.host) this.match.depart(id)
+  }
+  send(msg, except = -1) {
+    for (const [id, peer] of this.links)
+      if ((this.host || id === 0) && id !== except && peer.ctrl.readyState === 'open') peer.send(msg)
+  }
+  snapshot(data) {
+    for (const p of this.links.values()) if (p.open) p.position(data)
+  }
+  metrics() {
+    const v = { ...this.totals, buffered: 0, rtt: 0 }
+    for (const p of this.links.values()) {
+      v.received += p.received
+      v.sent += p.sent
+      v.skipped += p.skipped
+      v.rtt = Math.max(v.rtt, p.rtt || 0)
+      v.buffered += p.fast.bufferedAmount + p.ctrl.bufferedAmount
+    }
+    return v
+  }
+  async copy() {
+    if (!this.link) return this.notify('Phòng đang kết nối.')
     try {
-      await peer.manual(value)
+      await navigator.clipboard.writeText(this.link)
+      this.notify('Đã sao chép link phòng.')
     } catch {
-      ui.error('Mã không hợp lệ. Hãy tạo lại phòng.')
+      if (!$('pause').hidden) $('invite').select()
+      this.notify('Mở menu để sao chép link phòng.')
     }
   }
-  $('copyInvite').onclick = async () => {
-    try {
-      await navigator.clipboard.writeText($('invite').value)
-      $('copyInvite').textContent = 'Đã chép'
-    } catch {
-      $('invite').select()
-      if (document.execCommand('copy')) $('copyInvite').textContent = 'Đã chép'
-      else status('Chọn Sao chép hoặc nhấn Ctrl+C để lấy lời mời.')
-    }
+  fail(reason) {
+    if (this.closed) return
+    this.close()
+    this.onError(reason)
   }
-  $('invite').onclick = () => $('invite').select()
-  $('ready').onclick = () => {
-    if (duel) enter(duel)
+  close() {
+    this.closed = true
+    clearTimeout(this.timer)
+    this.ws?.close(1000)
+    for (const p of this.links.values()) p.close()
+    this.links.clear()
   }
-  window.addEventListener('pagehide', leave)
-  invitation = location.hash.match(/^#join=([0-9a-f]{32})$/)?.[1]
-  if (invitation && !offline) open()
-  return { leave }
 }

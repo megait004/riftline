@@ -28,7 +28,7 @@ try {
     if (/^https?:/.test(r.url())) requests.push(r.url())
   })
   const image = (name) => page.screenshot({ path: resolve(dir, name + '.png') })
-  const url = pathToFileURL(resolve('Riftline.html')).href
+  const url = pathToFileURL(resolve('test-results/simulation.html')).href
   await page.goto(url)
   await page.evaluate(() => document.fonts.ready)
   assert.ok(
@@ -45,13 +45,13 @@ try {
   await page.click('[data-open="mapInfo"]')
   await image('map')
   await page.click('#close')
-  await page.click('[data-d="0"]')
+  await page.fill('#nickname', 'Rift')
   await page.click('#audio')
   await page.click('#audio')
   await page.click('#start')
   await page.waitForSelector('#hud', { timeout: 4500 })
   await page.waitForTimeout(400)
-  console.log('offline launch, pointer lock:', await page.evaluate(() => document.pointerLockElement?.id))
+  console.log('test client launch, pointer lock:', await page.evaluate(() => document.pointerLockElement?.id))
   const label = (id) => page.locator('#' + id).textContent()
   await image('spawn')
   await page.mouse.down()
@@ -76,9 +76,9 @@ try {
   await image('pistol')
   await page.keyboard.press('p')
   await page.waitForSelector('#pause', { timeout: 2000 })
-  const t = await label('clock')
+  const t = await page.evaluate(() => inspectMatch().game.time)
   await page.waitForTimeout(1150)
-  assert.equal(await label('clock'), t)
+  assert.ok(await page.evaluate((t) => inspectMatch().game.time < t, t))
   await page.click('#resume')
   await page.keyboard.press('v')
   await page.waitForTimeout(600)
@@ -86,7 +86,7 @@ try {
   await page.keyboard.press('p')
   await page.click('#exit')
   await page.reload()
-  assert.equal(await page.getAttribute('[data-d="0"]', 'aria-pressed'), 'true')
+  assert.equal(await page.inputValue('#nickname'), 'Rift')
   await page.click('[data-open="settings"]')
   await page.selectOption('#reduced', '1')
   await page.click('#close')
@@ -95,7 +95,7 @@ try {
   await page.keyboard.press('f')
   await page.waitForFunction(() => document.getElementById('nades').textContent === '1')
   await page.waitForFunction(
-    () => document.getElementById('flashMessage').textContent,
+    () => +document.getElementById('dazzle').style.opacity > 0,
     {},
     { timeout: 12000 },
   )
@@ -140,7 +140,7 @@ try {
   assert.deepEqual(requests, [])
   assert.deepEqual(errors, [])
   console.log(
-    'PASS offline play, no network dependency, settings, movement, fire, reload, swap, dash, pause, resume, exit and menu sizes.',
+    'PASS simulation fixture, settings, movement, fire, reload, swap, dash, pause, resume, exit and menu sizes.',
   )
 } finally {
   await browser.close()

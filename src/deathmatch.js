@@ -1,17 +1,37 @@
 import { Mesh, RingGeometry } from 'three'
 import { V, group, box, mat, pack } from './mesh.js'
-import { elevation, visible, field } from './arena.js'
+import { elevation, visible, clamp } from './arena.js'
 import { fx } from './sound.js'
-import { OP } from './operator.js'
+import { OP, OP_HIT, opDamage, opStats } from './operator.js'
 
 const $ = (id) => document.getElementById(id)
-export const DM_BOTS = 7
+import { Flashbang } from './flash.js'
+import { HZ, encode, receive, remember, interpolate } from './replication.js'
+import { keyLabel } from './keymap.js'
+const triple = (v, max = 27) =>
+  Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && Math.abs(n) <= max)
+const weapons = ['GAIA', 'LYNX-12', 'PRIME', 'PHI DAO', 'TIA ĐIỆN', 'PRIME', 'OPERATOR']
+const clean = (s) =>
+  typeof s === 'string'
+    ? s
+        .replace(/[^\p{L}\p{N} ._-]/gu, '')
+        .trim()
+        .slice(0, 16)
+    : ''
+function damage(gun, part) {
+  if (gun === OP_HIT) return opDamage(part)
+  if (gun === 5 || gun === 2) return gun === 5 ? 100 : 75
+  if (gun === 3) return part === 'head' ? 150 : 50
+  if (gun === 4) return part === 'head' ? 36 : 16
+  return part === 'head' ? 150 : Math.round((gun ? 32 : 39) * (part === 'leg' ? 0.76 : 1))
+}
+
 const goal = 40,
   seconds = 540,
   respawn = 1.5
 // Each spawn faces a route into the arena. Score alternatives against live
 // opponents at respawn time so players don't reappear in the same firefight.
-const points = [
+export const points = [
   [0, 19],
   [-14, 15],
   [16, 14],
@@ -54,55 +74,249 @@ function makePickup(parent) {
 }
 
 export class Deathmatch {
-  constructor(game) {
+  constructor(game, room) {
     this.game = game
-    this.me = {
-      id: -1,
-      pos: game.p,
-      name: 'BẠN',
-      get hp() {
-        return game.hp
-      },
-    }
-    const ring = new RingGeometry(0.45, 0.49, 32)
-    this.guards = game.bots.map((b) => {
-      const circle = new Mesh(ring, mat(0x7befed, true))
-      circle.rotation.x = -Math.PI / 2
-      circle.position.y = 0.035
-      b.m.root.add(circle)
-      return circle
-    })
-    this.kits = Array.from({ length: 12 }, () => makePickup(game.scene))
+    this.room = room
+    this.players = []
+    this.byId = new Map()
+    this.kits = game.kits ??= Array.from({ length: 12 }, () => makePickup(game.scene))
+    this.kitIndex = 0
+    this.epoch = 0
+    this.tick = 0
+    this.hostTick = -1
+    this.delay = 0
+    this.local = new Float32Array(9)
+    this.world = Array.from({ length: 9 }, (_, n) => new Float32Array(4 + n * 9))
+    this.wait = this.notice = 0
+    this.finished = false
+    this.running = false
+    this.message = ''
+    this.metrics = room.metrics()
+    this.place = 1
+    game.time = seconds
+    this.hide()
+    this.rank()
+    room.connect(this)
+  }
+  get blocked() {
+    return !this.me || this.finished || !!this.delay || !this.me.hp
+  }
+  identity() {
+    const g = this.game
+    return { agent: g.agent, primary: g.primary, name: clean(g.options.nickname) }
+  }
+  name(p) {
+    return p === this.me ? 'BẠN' : p.name
   }
   hide() {
+    $('dmBoard').hidden = $('dmLife').hidden = $('roundMsg').hidden = true
     for (const kit of this.kits) kit.visible = false
-    for (const circle of this.guards) circle.visible = false
-    $('dmBoard').hidden = true
-    $('dmLife').hidden = true
   }
-  start() {
-    const g = this.game
-    this.hide()
-    g.time = seconds
-    g.warm = 0
-    this.players = [this.me, ...g.bots]
-    this.standings = this.players.slice()
-    this.clock = 0
-    this.kitIndex = 0
-    this.wait = 0
-    this.finished = false
-    this.won = false
-    this.message = ''
-    this.notice = 0
-    this.me.shield = 2
-    for (const p of this.players) {
-      p.kills = 0
-      p.deaths = 0
-      if (p !== this.me) {
-        p.name = 'BOT 0' + (p.id + 1)
-        this.spawnBot(p, points[p.id + 1])
-      }
+  initHost() {
+    this.add({ id: 0, ...this.identity() })
+    this.spawn(this.me, points[0])
+    this.rank()
+  }
+  add(data) {
+    const g = this.game,
+      id = data.id
+    if (!Number.isSafeInteger(id) || id < 0 || this.byId.has(id) || this.players.length >= 8) return
+    const p = {
+      id,
+      name: clean(data.name) || 'Player ' + (id + 1),
+      agent: +(data.agent === 1),
+      primary: data.primary === OP ? OP : 0,
+      kills: 0,
+      deaths: 0,
+      life: 0,
+      hp: 0,
+      pos: V(),
+      history: Array.from({ length: 48 }, () => ({ pos: V() })),
+      buffers: Array.from({ length: 16 }, () => new Float32Array(8)),
+      frames: [],
+      next: 0,
     }
+    if (id === this.room.id) {
+      this.me = p
+      p.pos = g.p
+    } else {
+      const slot = g.pool.find((o) => !o.busy)
+      if (!slot) return
+      slot.busy = true
+      p.slot = slot
+      p.m = slot.m
+      p.m.select(p.agent)
+      if (!slot.guard) {
+        slot.guard = new Mesh(new RingGeometry(0.45, 0.49, 28), mat(0x7befed, true))
+        slot.guard.rotation.x = -Math.PI / 2
+        slot.guard.position.y = 0.035
+        p.m.root.add(slot.guard)
+      }
+      p.guard = slot.guard
+      g.rivals.push(p)
+    }
+    this.players.push(p)
+    this.byId.set(id, p)
+    return p
+  }
+  describe(p) {
+    const { id, name, agent, primary, gun, life, kills, deaths, hp, shield, wait, yaw } = p
+    return {
+      id,
+      name,
+      agent,
+      primary,
+      gun,
+      life,
+      kills,
+      deaths,
+      hp,
+      shield,
+      wait,
+      yaw,
+      point: p.pos.toArray(),
+    }
+  }
+  spawn(p, point, state) {
+    const g = this.game
+    Object.assign(p, {
+      hp: 150,
+      shield: 2,
+      wait: 0,
+      death: 0,
+      stun: 0,
+      marked: 0,
+      swing: 0,
+      flash: 0,
+      life: p.life + 1,
+      gun: p.primary,
+      crouch: 0,
+      pitch: 0,
+      pace: 0,
+      yaw: Math.atan2(point.x, point.z),
+      shown: 0,
+      received: -1,
+      directAt: -Infinity,
+      relayed: false,
+      lastOp: -Infinity,
+      lastShot: -Infinity,
+      lastGun: -1,
+      charges: 2,
+      ready: { KeyC: 0, KeyQ: 0, KeyX: 0 },
+      ult: 0,
+      blades: 0,
+      strafe: p.id % 2 ? 1 : -1,
+    })
+    if (state) {
+      for (const prop of ['life', 'kills', 'deaths', 'gun', 'hp', 'shield', 'wait', 'yaw'])
+        p[prop] = state[prop]
+    }
+    p.frames.length = 0
+    if (p === this.me) {
+      g.resetLife()
+      g.nade.reset()
+      g.hp = Math.min(100, p.hp)
+      g.armor = Math.max(0, p.hp - 100)
+      g.yaw = p.yaw
+      this.wait = this.notice = 0
+    } else {
+      const m = p.m
+      m.equip(p.gun)
+      m.root.visible = !!p.hp
+      m.rig.rotation.set(0, 0, 0)
+      m.rig.position.set(0, 0, 0)
+      m.rig.scale.setScalar(1)
+      m.body.rotation.set(0, 0, 0)
+      m.flare.visible = m.dazed.visible = false
+      m.root.rotation.y = p.yaw + Math.PI
+      m.root.position.set(point.x, elevation(point.z), point.z)
+      p.guard.visible = p.shield > 0
+    }
+    p.pos.set(point.x, state ? point.y : 1.63 + elevation(point.z), point.z)
+    p.start = p.pos.clone()
+    if (p === this.me) g.syncCamera()
+  }
+  reset() {
+    this.epoch++
+    this.game.time = seconds
+    this.running = this.players.length > 1
+    this.delay = this.running ? 2.5 : 0
+    this.kitIndex = 0
+    this.hide()
+    this.game.stats = { kills: 0, head: 0, shots: 0, hits: 0 }
+    this.game.gaiaCount = this.game.gaiaTime = 0
+    $('feed').replaceChildren()
+    this.players.forEach((p, i) => {
+      p.kills = p.deaths = 0
+      this.spawn(p, points[[0, 5, 1, 4, 2, 3, 6, 7][i]])
+    })
+    this.rank()
+    this.sync()
+  }
+  sync(to) {
+    const data = {
+      op: 'sync',
+      epoch: this.epoch,
+      tick: this.tick,
+      time: this.game.time,
+      delay: this.delay,
+      players: this.players.map((p) => this.describe(p)),
+      kits: this.kits.flatMap((k, i) => (k.visible ? [[i, k.position.x, k.position.z, k.life]] : [])),
+    }
+    if (to === undefined) this.room.send(data)
+    else this.room.links.get(to)?.send(data)
+  }
+  join(id, m) {
+    if (this.finished || this.byId.has(id)) return
+    const p = this.add({ id, agent: m.agent, name: m.name, primary: m.primary })
+    if (!p) return
+    if (this.players.length === 2) return this.reset()
+    this.spawn(p, this.location(p))
+    this.room.send({ op: 'arrive', entry: this.describe(p), epoch: this.epoch }, id)
+    this.sync(id)
+    this.rank()
+  }
+  depart(id) {
+    const p = this.byId.get(id)
+    if (!p || p === this.me || this.finished) return
+    this.room.notify(p.name + ' đã rời phòng.')
+    this.remove(p)
+    if (this.room.host) {
+      this.room.send({ op: 'left', id, epoch: this.epoch })
+      if (this.players.length === 1) return this.reset()
+    }
+    this.rank()
+  }
+  remove(p) {
+    p.slot.busy = p.m.root.visible = false
+    p.slot.nade?.reset()
+    this.byId.delete(p.id)
+    this.players.splice(this.players.indexOf(p), 1)
+    const list = this.game.rivals
+    list.splice(list.indexOf(p), 1)
+  }
+  load(m) {
+    if (!Array.isArray(m.players) || m.players.length > 8 || !m.players.some((p) => p.id === this.room.id))
+      return
+    const g = this.game
+    for (const p of [...g.rivals]) this.remove(p)
+    this.byId.clear()
+    this.players = []
+    this.hide()
+    g.time = m.time
+    this.delay = m.delay
+    this.epoch = m.epoch
+    this.hostTick = m.tick
+    this.running = m.players.length > 1
+    g.stats = { kills: 0, head: 0, shots: 0, hits: 0 }
+    g.gaiaCount = g.gaiaTime = 0
+    $('feed').replaceChildren()
+    for (const row of m.players) {
+      const p = this.add(row)
+      if (p) this.spawn(p, V(...row.point), row)
+    }
+    for (const [i, x, z, life] of m.kits) this.drop(i, x, z, life)
+    this.room.synced()
     this.rank()
   }
   location(player) {
@@ -130,153 +344,317 @@ export class Deathmatch {
     }
     return pick
   }
-  spawnBot(b, p) {
+  receive(id, a) {
+    receive(this, id, a)
+  }
+  emit(op, data = {}) {
+    if (!this.me || this.finished) return
+    const m = { ...data, op, id: this.me.id, epoch: this.epoch, life: this.me.life, tick: this.tick }
+    if (op === 'equip') {
+      this.me.gun = m.gun
+      this.me.primary = this.game.primary
+    } else this.me.shield = 0
+    if (this.room.host) this.handle(this.me, m)
+    else this.room.send(m)
+  }
+  shot(dir, part, end, gun) {
+    this.emit('shot', {
+      gun,
+      dir: dir.toArray(),
+      from: this.game.p.toArray(),
+      seen: Math.max(0, this.hostTick - 2),
+    })
+  }
+  sendFlash(nade) {
+    this.emit('flash', { pos: nade.shell.position.toArray(), v: nade.velocity.toArray() })
+  }
+  command(id, m) {
+    if (this.finished) return
+    if (this.room.host) {
+      if (m.op === 'hello') return this.join(id, m)
+      const p = this.byId.get(id)
+      if (p && m.life === p.life && m.epoch === this.epoch) this.handle(p, { ...m, id })
+      return
+    }
+    if (id !== 0) return
+    if (m.op === 'sync') return this.load(m)
+    if (m.epoch !== this.epoch || !this.me) return
+    if (m.op === 'arrive') {
+      const p = this.add(m.entry)
+      if (p) this.spawn(p, V(...m.entry.point), m.entry)
+      this.rank()
+      return
+    }
+    if (m.op === 'left') return this.depart(m.id)
+    if (m.op === 'end') {
+      this.game.time = m.time
+      this.finish()
+      return
+    }
+    if (m.op === 'heal') return this.heal(m.id, m.kit)
+    if (m.op === 'hit') return this.applyHit(m)
+    const p = this.byId.get(m.id)
+    if (!p) return
+    if (m.op === 'spawn') return this.spawn(p, V(...m.point), m)
+    if (p !== this.me && m.life === p.life) this.play(p, m)
+  }
+  handle(p, m) {
+    if (m.op === 'equip' && [0, 1, 2, OP].includes(m.gun)) {
+      p.gun = m.gun
+      if (m.gun === 0 || m.gun === OP) p.primary = m.gun
+      p.ult = 0
+      if (p !== this.me) this.play(p, m)
+      this.room.send({ op: 'equip', epoch: this.epoch, id: p.id, life: p.life, gun: m.gun }, p.id)
+      return
+    }
+    if (!p.hp || this.delay > 0) return
+    if (m.op === 'shot') return this.resolve(p, m)
+    if (m.op === 'power' && ['KeyX', 'KeyQ', 'KeyC'].includes(m.key)) {
+      if (this.tick < p.ready[m.key]) return
+      if (m.key === 'KeyX') {
+        p.ready.KeyX = Infinity
+        p.ult = this.tick + (p.agent ? 13 : 76) * HZ
+        p.blades = 5
+      } else {
+        if (m.key === 'KeyQ' && !p.agent) return
+        if (
+          !triple(m.p) ||
+          !triple(m.dir, 1.01) ||
+          V(...m.p).distanceTo(p.pos) > 5.6 ||
+          Math.abs(V(...m.dir).length() - 1) > 0.01
+        )
+          return
+        p.ready[m.key] = this.tick + HZ * (m.key === 'KeyC' ? (p.agent ? 12 : 6) : 9)
+      }
+    } else if (
+      m.op === 'flash' &&
+      p.charges &&
+      triple(m.pos) &&
+      triple(m.v, 25) &&
+      V(...m.pos).distanceTo(p.pos) < 5.7
+    ) {
+      p.charges--
+    } else return
+    p.shield = 0
+    if (p !== this.me) this.play(p, m)
+    this.room.send(m, p.id)
+  }
+  play(p, m) {
     const g = this.game
-    g.placeBot(b, p.x, p.z)
-    b.hp = 150
-    b.shield = 1.2
-    this.guards[b.id].visible = true
-    b.focus = null
-    b.think = b.id * 0.03
-    b.repath = 0
-    b.m.root.rotation.y = Math.atan2(-p.x, -p.z)
-    b.m.dazed.visible = false
-  }
-  // Target acquisition is staggered. Only build a navigation field when the
-  // bot needs to follow an opponent around cover.
-  target(b, dt) {
-    b.think -= dt
-    if (b.think <= 0 || !b.focus || b.focus.hp <= 0) {
-      b.think = 0.17 + Math.random() * 0.09
-      let best = Infinity,
-        who = null
-      for (const p of this.players) {
-        if (p === b || p.hp <= 0) continue
-        const d = dist2(p.pos, b.pos)
-        const score =
-          d + (p.shield > 0 ? 6000 : 0) + (visible(b.pos, p.pos) ? 0 : 2500) - (b.focus === p ? 100 : 0)
-        if (score < best) {
-          best = score
-          who = p
-        }
+    if (m.op === 'equip') {
+      p.gun = m.gun
+      p.m.equip(m.gun)
+      p.swing = p.flash = 0
+    } else if (m.op === 'power') {
+      if (m.key === 'KeyX') fx.pulse(!!p.agent, true)
+      else g.power.project(m.key, p.agent, V(...m.p), V(...m.dir), true)
+    } else if (m.op === 'flash') {
+      const a = (p.slot.nade ??= new Flashbang(g))
+      a.shell.position.fromArray(m.pos)
+      a.velocity.fromArray(m.v)
+      a.fuse = 0.98
+      a.shell.visible = true
+      a.trailTimer = 0
+      fx.throw()
+    } else if (m.op === 'shot') {
+      if (m.gun === 2 || m.gun === 5) {
+        p.swing = 0.32
+        fx.slice()
+        return
       }
-      if (b.focus !== who) {
-        b.focus = who
-        b.seen = b.burst = b.repath = 0
+      p.flash = 0.068
+      p.marked = 0.82
+      const dx = p.pos.x - g.p.x,
+        dz = p.pos.z - g.p.z,
+        dist = Math.hypot(dx, dz)
+      const pan = clamp((Math.cos(g.yaw) * dx - Math.sin(g.yaw) * dz) / Math.max(1, dist), -1, 1)
+      if (m.gun === OP_HIT) fx.operator(true, pan, dist)
+      else if (m.gun >= 3) fx.pulse(m.gun === 4)
+      else fx.trigger(!!m.gun, true, pan, dist)
+      g.effects.trail(p.m.flare.getWorldPosition(V()), V(...m.end), m.gun === 4 ? 0x73f9ff : 0xffa853)
+    }
+  }
+  resolve(p, m) {
+    const { gun } = m
+    if (
+      !Number.isInteger(gun) ||
+      !weapons[gun] ||
+      !triple(m.from) ||
+      !triple(m.dir, 1.01) ||
+      !Number.isSafeInteger(m.tick) ||
+      !Number.isSafeInteger(m.seen)
+    )
+      return
+    const origin = V(...m.from),
+      dir = V(...m.dir)
+    if (Math.abs(dir.length() - 1) > 0.01 || origin.distanceTo(p.pos) > 5.6 || !visible(origin, p.pos)) return
+    const ult = gun === 3 || gun === 4
+    if (ult) {
+      if (gun !== 3 + p.agent || this.tick > p.ult || !p.ult || (gun === 3 && p.blades <= 0)) return
+    } else if ((gun === OP_HIT ? OP : gun === 5 ? 2 : gun) !== p.gun) return
+    // Limit bursts by sender tick and host time. Five Jett knives can share a tick.
+    const gap = [12, 25, 60, 0, 6, 99, Math.floor(HZ * opStats.rate) - 1][gun]
+    if (
+      m.tick - p.lastShot < (p.lastGun === gun ? gap : ult ? 0 : 38) ||
+      (gun === OP_HIT && this.tick - p.lastOp < gap - 24)
+    )
+      return
+    if (gun === OP_HIT) p.lastOp = this.tick
+    if (gun === 3) p.blades--
+    p.lastShot = m.tick
+    p.lastGun = gun
+    p.shield = 0
+    const seen = p === this.me ? this.tick : clamp(m.seen, this.tick - 40, this.tick)
+    const targets = []
+    for (const other of this.players)
+      if (other !== p && other.hp > 0 && !other.shield) {
+        const h = other.history[seen % 48]
+        const pos = p !== this.me && h.tick === seen && h.life === other.life ? h : other
+        targets.push({ player: other, hp: other.hp, pos: pos.pos, crouch: pos.crouch })
       }
+    const { part, end, closest, target } = this.game.trace(origin, dir, targets)
+    const event = { op: 'shot', epoch: this.epoch, id: p.id, life: p.life, gun, end: end.toArray() }
+    if (p !== this.me) this.play(p, event)
+    this.room.send(event, p.id)
+    if (!target || !this.running || ((gun === 2 || gun === 5) && closest > 2.18)) return
+    const victim = target.player
+    const eventHit = {
+      op: 'hit',
+      epoch: this.epoch,
+      shooter: p.id,
+      target: victim.id,
+      gun,
+      part,
+      point: end.toArray(),
+      hp: Math.max(0, victim.hp - damage(gun, part)),
+      kit: this.kitIndex % this.kits.length,
     }
-    return b.focus
+    if (!eventHit.hp) this.kitIndex++
+    this.room.send(eventHit)
+    this.applyHit(eventHit)
   }
-  path(b, dest, dt) {
-    b.repath -= dt
-    if (b.repath <= 0) {
-      b.route = field(dest.x, dest.z, b.route)
-      b.repath = 0.33 + Math.random() * 0.15
+  applyHit(m) {
+    const g = this.game,
+      attacker = this.byId.get(m.shooter),
+      victim = this.byId.get(m.target)
+    if (!attacker || !victim || !victim.hp) return
+    victim.hp = m.hp
+    if (attacker === this.me) g.confirmHit(victim, m.part === 'head', V(...m.point), m.gun)
+    if (victim === this.me) {
+      g.hp = Math.min(100, m.hp)
+      g.armor = Math.max(0, m.hp - 100)
+      g.damage = 0.49
+      g.attackAngle = Math.atan2(attacker.pos.x - g.p.x, g.p.z - attacker.pos.z)
+      fx.hurt()
     }
-    return b.route
+    if (m.hp) return
+    attacker.kills++
+    victim.deaths++
+    victim.wait = respawn
+    victim.death = 0
+    if (m.gun === 3) attacker.blades = 5
+    if (attacker === this.me) {
+      if (m.gun === OP_HIT) g.ammo[OP].mag = Math.min(5, g.ammo[OP].mag + 2)
+      if (m.gun === 0 || m.gun === 1) g.ammo[m.gun].mag = m.gun ? 12 : 25
+      if (m.gun === 3 && !g.agent && g.power.ult) g.power.ammo = 5
+    }
+    if (victim === this.me) {
+      this.killer = this.name(attacker)
+      this.notice = 0
+      g.clearControls()
+      g.gaiaCount = g.gaiaTime = g.aim = g.damage = g.hit = g.ribbon = g.reload = 0
+      g.syncCamera()
+    }
+    this.drop(m.kit, victim.pos.x, victim.pos.z, 6)
+    const line = document.createElement('div'),
+      weapon = document.createElement('em')
+    line.className = victim === this.me ? 'fatal' : attacker === this.me ? '' : 'otherKill'
+    weapon.textContent = weapons[m.gun] + (m.part === 'head' ? ' ◉' : '')
+    line.append(this.name(attacker), weapon, this.name(victim))
+    line.life = 3
+    const feed = $('feed')
+    feed.append(line)
+    while (feed.childElementCount > 4) feed.firstElementChild.remove()
+    this.rank()
+    if (this.room.host && attacker.kills >= goal) this.finish()
   }
-  drop(p) {
-    const kit = this.kits[this.kitIndex++ % this.kits.length]
-    kit.position.set(p.x, elevation(p.z) + 0.63, p.z)
+  drop(i, x, z, life) {
+    const kit = this.kits[i]
+    if (!kit) return
     kit.visible = true
-    kit.life = 6
+    kit.life = life
+    kit.position.set(x, elevation(z) + 0.63, z)
+  }
+  heal(id, i) {
+    const p = this.byId.get(id)
+    if (!p || !p.hp || !this.kits[i]) return
+    this.kits[i].visible = false
+    p.hp = 150
+    if (p === this.me) {
+      const g = this.game
+      g.hp = 100
+      g.armor = 50
+      g.damage = 0
+      this.notice = 0.95
+      fx.click()
+    }
   }
   pickups(dt) {
     const g = this.game
-    for (const kit of this.kits)
+    for (const [i, kit] of this.kits.entries())
       if (kit.visible) {
         kit.life -= dt
         if (kit.life <= 0) {
           kit.visible = false
           continue
         }
-        kit.position.y = elevation(kit.position.z) + 0.66 + 0.055 * Math.sin(this.clock * 4)
+        kit.position.y = elevation(kit.position.z) + 0.66 + 0.055 * Math.sin(this.tick / 32)
         kit.rotation.y = Math.atan2(g.p.x - kit.position.x, g.p.z - kit.position.z)
         kit.scale.setScalar(Math.min(1, kit.life * 2))
-        for (const p of this.players) {
-          if (p.hp <= 0 || dist2(p.pos, kit.position) > 1.45 || !visible(p.pos, kit.position)) continue
-          if (p === this.me) {
-            if (g.hp + g.armor === 150) continue
-            g.hp = 100
-            g.armor = 50
-            g.damage = 0
-            this.notice = 0.95
-            fx.click()
-          } else {
-            if (p.hp >= 150) continue
-            p.hp = 150
+        if (this.room.host)
+          for (const p of this.players) {
+            if (!p.hp || p.hp >= 150 || dist2(p.pos, kit.position) > 1.45 || !visible(p.pos, kit.position))
+              continue
+            this.room.send({ op: 'heal', epoch: this.epoch, id: p.id, kit: i })
+            this.heal(p.id, i)
+            break
           }
-          kit.visible = false
-          break
-        }
       }
   }
-  kill(killer, victim) {
-    if (this.finished) return
-    const g = this.game
-    killer.kills++
-    victim.deaths++
-    this.drop(victim.pos)
-    if (killer === this.me) {
-      // Leave the bolt cycle intact even when a kill replenishes the magazine.
-      if (g.gun === OP) g.ammo[OP].mag = Math.min(5, g.ammo[OP].mag + 2)
-      else if (g.gun !== 2) g.ammo[g.gun].mag = g.gun === 0 ? 25 : 12
-    } else {
-      const line = document.createElement('div')
-      line.className = victim === this.me ? 'fatal' : 'botDuel'
-      line.innerHTML = killer.name + '<em>GAIA</em>' + victim.name
-      line.life = 2.4
-      $('feed').append(line)
-    }
-    while ($('feed').childElementCount > 4) $('feed').firstElementChild.remove()
-    if (victim === this.me) {
-      this.wait = respawn
-      this.killer = killer.name
-      this.notice = 0
-      g.clearControls()
-      g.gaiaCount = g.gaiaTime = g.aim = g.damage = g.hit = g.ribbon = g.reload = 0
-      g.syncCamera()
-    } else {
-      victim.death = 0
-      victim.m.flare.visible = false
-    }
-    this.rank()
-    if (killer.kills >= goal) this.finish()
-  }
   rank() {
-    this.standings.sort((a, b) => b.kills - a.kills || a.deaths - b.deaths || a.id - b.id)
+    this.standings = [...this.players].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths || a.id - b.id)
     this.place = this.standings.indexOf(this.me) + 1
-    const leader = this.standings.find((p) => p !== this.me)
-    $('blue').textContent = this.me.kills
-    $('red').textContent = leader.kills
-    $('dmLeader').textContent = leader.name
-    $('dmRank').textContent = '#' + this.place
+    const rival = this.standings.find((p) => p !== this.me)
+    $('blue').textContent = this.me?.kills || 0
+    $('red').textContent = rival?.kills || 0
+    $('dmLeader').textContent = rival?.name || 'CHỜ'
+    $('dmRank').textContent = this.place ? '#' + this.place : '–'
+    $('dmSize').textContent = this.players.length
     this.table($('dmTable'))
   }
   table(node) {
-    node.innerHTML =
-      '<div><span>Hạng</span><span>Người chơi</span><span>Hạ</span><span>Chết</span></div>' +
-      this.standings
-        .map(
-          (p, i) =>
-            '<div class="' +
-            (p === this.me ? 'mine' : '') +
-            '"><span>' +
-            (i + 1) +
-            '</span><span>' +
-            p.name +
-            '</span><span>' +
-            p.kills +
-            '</span><span>' +
-            p.deaths +
-            '</span></div>',
-        )
-        .join('')
+    node.replaceChildren()
+    const row = (cells, me) => {
+      const div = document.createElement('div')
+      if (me) div.className = 'mine'
+      for (const value of cells) {
+        const cell = document.createElement('span')
+        cell.textContent = value
+        div.append(cell)
+      }
+      node.append(div)
+    }
+    row(['Hạng', 'Người chơi', 'Hạ', 'Chết'])
+    this.standings.forEach((p, i) => row([i + 1, this.name(p), p.kills, p.deaths], p === this.me))
   }
   finish() {
     if (this.finished) return
     const g = this.game
     this.finished = true
+    if (this.room.host) {
+      this.room.post({ kind: 'finished', value: true })
+      this.room.send({ op: 'end', epoch: this.epoch, time: g.time })
+    }
     this.rank()
     const top = this.standings[0]
     this.won = top === this.me
@@ -297,52 +675,85 @@ export class Deathmatch {
     panel.children[2].textContent = this.me.kills + ' hạ gục  ·  ' + this.me.deaths + ' lần chết'
     fx.win(this.won)
   }
+
   step(dt) {
     const g = this.game
-    this.clock += dt
-    g.time = Math.max(0, g.time - dt)
-    if (g.time <= 0) return this.finish()
+    if (!this.me || this.finished) return
+    this.tick++
     this.notice = Math.max(0, this.notice - dt)
-    if (this.wait > 0) {
-      this.wait = Math.max(0, this.wait - dt)
-      if (!this.wait) {
-        const p = this.location(this.me)
-        g.resetLife()
-        g.p.set(p.x, 1.63 + elevation(p.z), p.z)
-        g.yaw = Math.atan2(p.x, p.z)
-        g.warm = 0
-        this.me.shield = 2
-        g.syncCamera()
-      }
-    } else {
-      g.move(dt)
-      this.me.shield = g.speed > 0.05 || g.jump ? 0 : Math.max(0, this.me.shield - dt)
+    if (this.room.host && this.running && !this.delay) {
+      g.time = Math.max(0, g.time - dt)
+      if (!g.time) return this.finish()
     }
-    if (this.finished) return
-    for (const b of g.bots) {
-      b.shield = Math.max(0, b.shield - dt)
-      this.guards[b.id].visible = b.shield > 0 && b.hp > 0
-      if (b.hp <= 0 && b.death >= respawn) this.spawnBot(b, this.location(b))
-      g.ai(b, dt)
-      if (this.finished) return
+    this.delay = Math.max(0, this.delay - dt)
+    if (!this.blocked) g.move(dt)
+    else {
+      g.syncCamera()
+      g.power.update(dt)
+    }
+    this.me.yaw = g.yaw
+    this.me.pitch = g.pitch
+    this.me.crouch = g.crouch
+    if (!this.delay) {
+      if (g.speed > 0.05 || g.jump) this.me.shield = 0
+      g.nade.step(dt)
+    }
+    this.gap = 0
+    for (const p of this.players) {
+      if (p.slot?.nade) p.slot.nade.step(dt)
+      if (!p.hp) {
+        p.wait = Math.max(0, p.wait - dt)
+        if (p !== this.me) g.fall(p, dt)
+        if (this.room.host && !p.wait) {
+          this.spawn(p, this.location(p))
+          this.room.send({ op: 'spawn', epoch: this.epoch, ...this.describe(p) })
+        }
+        continue
+      }
+      if (p !== this.me) {
+        interpolate(p, dt)
+        this.gap = Math.max(this.gap, p.received - p.shown)
+        if (this.room.host && dist2(p.pos, p.start) > 0.04) p.shield = 0
+        p.guard.visible = p.shield > 0
+      }
+      if (!this.delay) p.shield = Math.max(0, p.shield - dt)
+      if (this.room.host) remember(p, this.tick)
     }
     this.pickups(dt)
+    if (this.running) this.room.snapshot(encode(this))
+    if (this.tick % 32 === 0) this.metrics = this.room.metrics()
   }
   hud() {
-    const g = this.game
-    const message = this.finished
+    const g = this.game,
+      p = this.me
+    const banner = this.finished
       ? ''
-      : this.wait > 0
-        ? this.killer + ' đã hạ bạn  ·  Hồi sinh sau ' + this.wait.toFixed(1) + 's'
-        : this.notice
-          ? 'Đã hồi đầy máu và giáp'
-          : this.me.shield > 0
-            ? 'Bảo vệ hồi sinh  ·  ' + this.me.shield.toFixed(1) + 's'
-            : ''
-    if (this.message !== message) {
-      $('dmLife').hidden = !message
-      $('dmLife').textContent = this.message = message
+      : this.room.status ||
+        (!this.running
+          ? (this.room.mode === 'quick' ? 'ĐANG TÌM NGƯỜI CHƠI' : 'ĐANG CHỜ BẠN') +
+            '  ·  ' +
+            keyLabel('KeyI') +
+            ' MỜI BẠN'
+          : this.delay
+            ? 'BẮT ĐẦU SAU  ' + Math.ceil(this.delay)
+            : '')
+    if ($('countIn').textContent !== banner) $('countIn').textContent = banner
+    const info =
+      this.finished || !p || !this.running || this.delay
+        ? ''
+        : !p.hp
+          ? (this.killer || 'Đối thủ') + ' đã hạ bạn  ·  Hồi sinh sau ' + p.wait.toFixed(1) + 's'
+          : this.notice
+            ? 'Đã hồi đầy máu và giáp'
+            : p.shield > 0
+              ? 'Bảo vệ hồi sinh  ·  ' + p.shield.toFixed(1) + 's'
+              : ''
+    if (this.message !== info) {
+      $('dmLife').hidden = !info
+      $('dmLife').textContent = this.message = info
     }
-    $('hud').classList.toggle('respawning', g.hp <= 0)
+    const ping = this.running ? this.metrics.rtt + ' ms' : '—'
+    if ($('ping').textContent !== ping) $('ping').textContent = ping
+    $('hud').classList.toggle('respawning', !!p && !p.hp)
   }
 }

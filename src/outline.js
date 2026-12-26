@@ -53,9 +53,9 @@ export function outlineMaterial() {
   })
 }
 
-export function updateOutlines(material, bots, style, width, height) {
+export function updateOutlines(material, rivals, style, width, height) {
   const color = colors[style]
   material.uniforms.pixel.value.set(2 / width, 2 / height)
   material.uniforms.ink.value.setHex(color || 0)
-  for (const b of bots) b.m.outline.visible = !!color && b.hp > 0
+  for (const b of rivals) b.m.outline.visible = !!color && b.hp > 0
 }

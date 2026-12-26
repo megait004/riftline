@@ -8,7 +8,6 @@
 <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4H9 M15 4H20V9 M20 15V20H15 M9 20H4V15"/></symbol>
 <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4V9H4 M20 9H15V4 M15 20V15H20 M4 15H9V20"/></symbol>
 <symbol id="cog" viewBox="0 0 24 24"><path d="M10 2H14L15 5L17 6L20 5.8L22 9L20 11V13L22 15L20 18.2L17 18L15 19L14 22H10L9 19L7 18L4 18.2L2 15L4 13V11L2 9L4 5.8L7 6L9 5Z"/><circle cx="12" cy="12" r="3.4"/></symbol>
-<symbol id="bot" viewBox="0 0 24 24"><path d="M4 11L6 6H18L20 11V18L17 20H7L4 18Z M12 6V2 M10 2H14 M1 12V16 M23 12V16 M7 12L10 13 M14 13L17 12 M10 17H14"/></symbol>
 <symbol id="win" viewBox="0 0 24 24"><path d="M6 4H18V9Q18 15 12 16Q6 15 6 9Z M6 6H2Q2 12 7 12 M18 6H22Q22 12 17 12 M12 16V20 M7 21H17"/></symbol>
 <symbol id="board" viewBox="0 0 24 24"><path d="M1 5H23V19H1Z M4 9H6 M9 9H11 M14 9H16 M18 9H20 M4 12H6 M9 12H11 M14 12H16 M18 12H20 M7 15H17"/></symbol>
 <symbol id="chart" viewBox="0 0 24 24"><path d="M4 20V12H7V20Z M11 20V7H14V20Z M18 20V3H21V20Z"/></symbol>
@@ -31,24 +30,19 @@
 <path d="M255 0H280V80H315L306 102H255Z M322 0H347V102H322Z M356 0H380L404 51V0H427V102H404L379 49V102H356Z M436 0H500V22H461V40H493V61H461V80H500L490 102H436Z"/>
 <path fill="#ff503e" d="M0 26H34L24 37H0Z M493 102L502 82V102Z"/>
 </g></svg></h1>
-<div id="modes" role="group" aria-label="Chế độ đấu bot">
-<button id="roundMode" aria-pressed="true"><svg class="i"><use href="#bot"/></svg><span>ĐẤU VÒNG<small>1 đấu 4 · Thắng 5 vòng</small></span></button>
-<button id="deathmatch" aria-pressed="false"><svg class="i"><use href="#target"/></svg><span>DEATHMATCH<small>Đấu tự do · 40 mạng</small></span></button>
-</div>
+<div class="dmBadge"><svg class="i"><use href="#target"/></svg> DEATHMATCH <i></i> 2–8 NGƯỜI <i></i> 128 TICK</div>
 <div class="setup">
+<div id="inviteNote" hidden>Bạn nhận được lời mời vào phòng</div>
 <div class="eyebrow">CHỌN ĐẶC VỤ<i></i></div>
 <div id="agents" role="group" aria-label="Chọn đặc vụ">
 <button data-agent="0"><img src="portrait-0" alt=""><span>JETT<small>Gió · Phi dao</small></span></button>
 <button data-agent="1"><img src="portrait-1" alt=""><span>NEON<small>Điện · Tốc độ</small></span></button>
 </div>
-<div class="eyebrow">ĐỘ KHÓ<i></i></div>
-<div id="levels" role="group" aria-label="Độ khó">
-<button data-d="0"><span class="bars"><i></i></span>Dễ</button>
-<button data-d="1" aria-pressed="true"><span class="bars"><i></i><i></i></span>Thường</button>
-<button data-d="2"><span class="bars"><i></i><i></i><i></i></span>Khó</button>
-</div>
-<button class="cta" id="start"><svg viewBox="0 0 22 24" width="22" height="24"><path d="M1 0L21 12L1 24Z" fill="currentColor"/></svg><span id="playLabel">ĐẤU VỚI BOT</span><kbd><svg class="i"><use href="#return"/></svg></kbd></button>
-<button id="online"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6.5q7 3 14 0M5 17.5q7-3 14 0"/></svg>ĐẤU ONLINE <b>1v1</b><span>128 TICK</span></button>
+<div class="eyebrow"><label for="nickname">TÊN HIỂN THỊ</label><i></i></div>
+<input id="nickname" placeholder="Biệt danh của bạn" maxlength="16" autocomplete="off" spellcheck="false">
+<button class="cta" id="start"><svg viewBox="0 0 22 24" width="22" height="24"><path d="M1 0L21 12L1 24Z" fill="currentColor"/></svg><span id="playLabel">GHÉP NHANH</span><kbd><svg class="i"><use href="#return"/></svg></kbd></button>
+<button id="online"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6.5q7 3 14 0M5 17.5q7-3 14 0"/></svg>TẠO PHÒNG RIÊNG<span>MỜI BẠN ↗</span></button>
+<div class="netNote">40 mạng · 9 phút · WebRTC trực tiếp<br>Người kết nối P2P có thể thấy IP của nhau.</div>
 </div>
 </main>
 <div class="links"><button data-open="help"><svg class="i"><use href="#board"/></svg>Điều khiển</button><b></b><button data-open="stats"><svg class="i"><use href="#chart"/></svg>Thống kê</button></div>
@@ -71,12 +65,11 @@
 <path stroke-width="6" d="M-398 0H-296M296 0H398M0 297V398"/>
 <circle r="366" stroke="#cff1ff" opacity=".35" stroke-dasharray="2 46"/>
 </svg></div>
-<div id="dazzle"></div><div id="netStats"><b>P2P</b> <span id="ping">…</span> · <span id="tps">128</span> TICK</div><div id="countIn"></div>
+<div id="dazzle"></div><div id="netStats"><b>RTC</b> <span id="ping">…</span> · <span id="tps">128</span> TICK</div><div id="countIn"></div>
 <div id="wind"></div><div id="shock"></div><div id="agentSkill"></div><div id="vignette"></div><div id="aura"></div><div id="damage"></div>
 <canvas id="radar" width="400" height="400"></canvas>
-<div class="score"><div class="wing ally"><span class="dmOnly">BẠN</span><i></i></div><div id="blue">0</div><div id="clock">1:15</div><div id="red">0</div><div class="wing rivals" id="rivals"><i></i><i></i><i></i><i></i><span class="dmOnly" id="dmLeader"></span></div></div>
-<div class="round">VÒNG <span id="round">1</span> <span class="ticks">//</span> <svg class="i"><use href="#bot"/></svg> <span id="left">4</span></div>
-<button class="dmOnly" id="dmScore" aria-label="Bảng xếp hạng"><b id="dmRank"></b> / 8 <i></i> 40 MẠNG <kbd data-keylabel="Tab">Tab</kbd></button>
+<div class="score"><div class="wing ally"><span class="dmOnly">BẠN</span><i></i></div><div id="blue">0</div><div id="clock">9:00</div><div id="red">0</div><div class="wing rivals" id="rivals"><i></i><i></i><i></i><i></i><span class="dmOnly" id="dmLeader"></span></div></div>
+<button class="dmOnly" id="dmScore" aria-label="Bảng xếp hạng"><b id="dmRank"></b> / <span id="dmSize">1</span> <i></i> 40 MẠNG <kbd data-keylabel="Tab">Tab</kbd></button>
 <div id="dmBoard" hidden><header>DEATHMATCH <span>40 MẠNG · CẢNG MÂY</span></header><div class="dmTable" id="dmTable"></div></div>
 <div id="dmLife" hidden></div>
 <div id="feed"></div>
@@ -104,7 +97,7 @@
 <button data-key="shoot">BẮN</button><button data-key="ads"><svg class="i"><use href="#target"/></svg></button>
 <button data-key="Digit1" aria-label="Súng chính">1</button><button data-key="Digit3" aria-label="Dao"><svg class="i" viewBox="0 0 24 24"><path d="M4 3l12 12-3 3C7 16 4 11 4 3ZM12 19l7-7m-3 4 5 5"/></svg></button><button data-key="KeyX">X</button><button data-key="KeyF">F</button><button data-key="Space">↑</button><button data-key="KeyE"><svg class="i"><use href="#bolt"/></svg></button><button data-key="KeyR">R</button><button data-key="KeyY" aria-label="Xem vũ khí">Y</button><button data-key="KeyC">C</button><button data-key="KeyQ">Q</button><button data-key="KeyV">⇄</button></div>
 </section>
-<button id="hold" hidden title="Tạm dừng">Ⅱ</button>
+<button id="hold" hidden title="Menu">Ⅱ</button>
 <dialog id="arsenal" aria-labelledby="arsenalTitle">
 <div class="armoryBody">
 <header><h2 id="arsenalTitle">Chọn súng chính</h2>
@@ -138,45 +131,21 @@
 <section class="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
 <button id="close" title="Đóng"><svg class="i"><use href="#cross"/></svg></button>
 <h2 id="heading"></h2>
-<div id="lobby" hidden>
-<div class="roomMap"><svg class="i"><use href="#pin"/></svg>CẢNG MÂY <b>1v1</b> THẮNG 5 VÒNG</div>
-<div id="roomAgents" role="group" aria-label="Chọn đặc vụ trước khi sẵn sàng"></div><p id="roomStatus" role="status"></p>
-<div id="options">
-<button class="cta" id="createRoom">TẠO PHÒNG</button>
-<button class="secondary" id="manual">Ghép trực tiếp bằng mã</button>
-</div>
-<div id="manualOptions" hidden>
-<button class="secondary" id="makeOffer">Tạo mã mời</button>
-<button class="secondary" id="useOffer">Tôi có mã mời</button>
-</div>
-<div id="sharing" hidden>
-<label id="shareTitle" for="invite"></label>
-<div class="copyLine"><input readonly id="invite" spellcheck="false"><button id="copyInvite">Sao chép</button></div>
-</div>
-<div id="pasting" hidden>
-<label id="pasteTitle" for="remoteCode">Dán mã của bạn chơi</label><input id="remoteCode" autocomplete="off" spellcheck="false" placeholder="RL1.…">
-<button id="acceptCode" class="secondary">Kết nối</button>
-</div>
-<button class="cta" id="joinRoom" hidden>VÀO PHÒNG</button>
-<button class="cta" id="ready" hidden>SẴN SÀNG</button>
-<p class="tip">WebRTC kết nối hai máy trực tiếp. Chỉ chia sẻ lời mời với người bạn tin tưởng vì hai bên có thể thấy địa chỉ IP của nhau.</p>
-</div>
 <div id="help" hidden>
-<p id="goalHelp">Hạ hết 4 bot trong 75 giây. Bên nào thắng 5 vòng trước sẽ thắng trận. Bạn có 2 flash mỗi vòng. Quay lưng hoặc nấp sau vật cản để tránh bị mù, kể cả khi tự ném flash. Bot cũng có thể né.</p>
-<p id="dmHelp"><strong>Deathmatch</strong> · Đấu tự do với 7 bot. Ai hạ 40 mạng trước hoặc dẫn đầu sau 9 phút sẽ thắng. Nếu bằng điểm, người chết ít hơn xếp trên. Hồi sinh sau 1,5 giây. Nhặt dấu cộng xanh để hồi máu và giáp. Giữ <b data-keylabel="Tab">Tab</b> để xem hạng. Kỹ năng và flash bị tắt.</p>
+<p id="dmHelp"><strong>Deathmatch online</strong> · 2–8 người chơi tự do. Trận bắt đầu khi đủ 2 người. Ai hạ 40 mạng trước hoặc dẫn đầu sau 9 phút sẽ thắng. Nếu bằng điểm, người chết ít hơn xếp trên. Hồi sinh sau 1,5 giây. Nhặt dấu cộng xanh để hồi máu và giáp. Giữ <b data-keylabel="Tab">Tab</b> để xem hạng. Nhấn <b data-keylabel="KeyI">I</b> để chép link mời.</p>
 <div class="rows">
 <div>Di chuyển <span><b data-keylabel="KeyW">W</b> <b data-keylabel="KeyA">A</b> <b data-keylabel="KeyS">S</b> <b data-keylabel="KeyD">D</b></span></div><div>Bắn / ngắm <span>Chuột trái / phải</span></div>
-<div>Đi chậm / ngồi <span><b data-keylabel="ShiftLeft">Shift</b> / <b data-keylabel="ControlLeft">Ctrl</b></span></div><div>Nhảy <span><b data-keylabel="Space">Space</b></span></div>
+<div>Đi chậm / ngồi <span><b data-keylabel="ShiftLeft">Shift</b> / <b data-keylabel="ControlLeft">Ctrl</b></span></div><div>Nhảy <span><b data-keylabel="Space">Space</b><b id="wheelHint"></b></span></div>
 <div>Ném flash <span><b data-keylabel="KeyF">F</b></span></div><div>Xem vũ khí / chém mạnh <span><b data-keylabel="KeyY">Y</b> / Chuột phải</span></div>
-<div>Chọn vũ khí <span><b data-keylabel="KeyB">B</b></span></div><div>Nạp đạn <span><b data-keylabel="KeyR">R</b></span></div><div>Súng chính / Súng lục / Dao <span><b data-keylabel="Digit1">1</b> · <b data-keylabel="Digit2">2</b> · <b data-keylabel="Digit3">3</b></span></div><div>Đổi súng nhanh <span><b data-keylabel="KeyV">V</b> / lăn chuột</span></div>
+<div>Chọn vũ khí <span><b data-keylabel="KeyB">B</b></span></div><div>Nạp đạn <span><b data-keylabel="KeyR">R</b></span></div><div>Súng chính / Súng lục / Dao <span><b data-keylabel="Digit1">1</b> · <b data-keylabel="Digit2">2</b> · <b data-keylabel="Digit3">3</b></span></div><div>Đổi súng nhanh <span><b data-keylabel="KeyV">V</b></span></div>
 <div>Jett · Khói / Bật cao / Lướt / Phi dao <span><b data-keylabel="KeyC">C</b> <b data-keylabel="KeyQ">Q</b> <b data-keylabel="KeyE">E</b> <b data-keylabel="KeyX">X</b></span></div>
 <div>Giữ phím nhảy để lượn · Phóng hết dao <span>Chuột phải</span></div>
 <div>Neon · Tường / Choáng / Chạy / Tia điện <span><b data-keylabel="KeyC">C</b> <b data-keylabel="KeyQ">Q</b> <b data-keylabel="KeyE">E</b> <b data-keylabel="KeyX">X</b></span></div>
 <div>Neon · Trượt khi đang chạy <span>Chuột phải</span></div><div>FPS / Chuột / Tick <span><b data-keylabel="F3">F3</b></span></div>
-<div>Tạm dừng <span>Esc / <b data-keylabel="KeyP">P</b></span></div>
-</div><p class="tip">Đứng yên để bắn chính xác hơn. Một phát trúng đầu có thể hạ bot.</p>
+<div>Mở menu <span>Esc / <b data-keylabel="KeyP">P</b></span></div>
+</div><p class="tip">Đứng yên để bắn chính xác hơn. Giữ chuột phải để ngắm.</p>
 <details><summary>Nguồn model 3D</summary><div id="credits"></div></details></div>
-<div id="mapInfo" hidden><canvas width="500" height="500" id="plan"></canvas><p class="legend"><span>◆ &nbsp; Điểm xuất phát</span><span>◆ &nbsp; Bot</span></p></div>
+<div id="mapInfo" hidden><canvas width="500" height="500" id="plan"></canvas><p class="legend"><span>◆ &nbsp; Điểm xuất phát</span><span>◆ &nbsp; Điểm hồi sinh</span></p></div>
 <div id="stats" class="rows" hidden></div>
 <div id="viewmodel" hidden>
 <div class="vmRow" id="vmGuns" role="group" aria-label="Xem trước vũ khí">
@@ -191,7 +160,8 @@
 <button class="cta" id="vmDone">XONG</button>
 </div>
 <div id="keybinds" hidden>
-<div id="bindingInfo" role="status">Chọn một thao tác rồi nhấn phím mới hoặc nút chuột giữa, 4, 5. Phím trùng sẽ hoán đổi.</div>
+<div id="bindingInfo" role="status">Chọn một thao tác rồi nhấn phím mới (kể cả Alt) hoặc nút chuột giữa, 4, 5. Phím trùng sẽ hoán đổi.</div>
+<label for="wheelJump">Con lăn chuột</label><select id="wheelJump"><option value="both">Nhảy · cả hai chiều</option><option value="down">Nhảy · cuộn xuống</option><option value="up">Nhảy · cuộn lên</option><option value="swap">Đổi súng</option><option value="off">Tắt con lăn</option></select>
 <div id="bindingList"></div><button class="secondary" id="resetKeys">Khôi phục mặc định</button>
 <button class="cta" id="keysDone">XONG</button>
 </div>
@@ -202,7 +172,7 @@
 <label for="reduced">Hiệu ứng</label><select id="reduced"><option value="0">Đầy đủ</option><option value="1">Giảm chớp sáng và rung súng</option></select>
 <label>Độ nhạy chuột <output id="sensValue"></output></label><input id="sens" type="range" aria-label="Độ nhạy chuột" min="10" max="200" step="5">
 <label>Âm lượng <output id="volValue"></output></label><input id="vol" type="range" aria-label="Âm lượng" min="0" max="100" step="5">
-<label for="gaiaWindow">Chuỗi hạ gục Gaia</label><select id="gaiaWindow"><option value="5">Liên tiếp trong 5 giây</option><option value="0">Giữ chuỗi đến khi thua</option></select>
+<label for="gaiaWindow">Chuỗi hạ gục Gaia</label><select id="gaiaWindow"><option value="5">Liên tiếp trong 5 giây</option><option value="0">Giữ chuỗi đến khi chết</option></select>
 <div id="gaiaListen"><span>Nghe thử từng mạng</span><output id="gaiaState" aria-live="polite"></output></div>
 <div id="gaiaCues" role="group" aria-label="Nghe thử âm hạ gục Gaia"></div>
 <div id="gaiaFiles">
@@ -216,9 +186,12 @@
 <label for="reticle">Màu tâm ngắm</label><select id="reticle"><option value="#58ffe4">Xanh ngọc</option><option value="#ffffff">Trắng</option><option value="#ff514e">Đỏ</option><option value="#e8ff54">Vàng</option></select>
 </div>
 <div id="pause" hidden>
+<label for="invite">Mời bạn vào Deathmatch</label>
+<div class="copyLine"><input readonly id="invite" spellcheck="false" placeholder="Đang kết nối…"><button id="copyInvite">Sao chép</button></div>
+<p id="roomInfo"></p>
 <button class="cta" id="resume">TIẾP TỤC</button><button class="secondary" data-open="viewmodel">Vị trí và chuyển động vũ khí</button><button class="secondary" data-open="settings">Cài đặt</button><button class="secondary" data-open="keybinds">Phím tắt</button><button class="secondary" data-open="help">Điều khiển</button><button class="secondary" id="exit">Rời trận</button>
 </div>
-<div id="result" hidden><div class="outcome"></div><div class="dmTable" id="dmResults" hidden></div><div class="rows"></div><button id="replay" class="cta">CHƠI LẠI</button><button id="back" class="secondary">Về sảnh</button></div>
+<div id="result" hidden><div class="dmTable" id="dmResults"></div><div class="rows"></div><button id="replay" class="cta">CHƠI LẠI</button><button id="back" class="secondary">Về sảnh</button></div>
 </section></div>
 <div id="toast" hidden></div>
 <!--js--><!--license-->

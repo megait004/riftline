@@ -48,7 +48,7 @@ export function weaponPicker(restoreMouse, pause, savePrimary) {
   panel.onkeydown = (e) => {
     e.stopPropagation()
     if (
-      e.altKey ||
+      (e.altKey && !e.code.startsWith('Alt')) ||
       e.metaKey ||
       (e.code === 'Tab' && !['KeyB', 'Digit1', 'Digit2', 'Digit3'].includes(keyAction(e.code)))
     )

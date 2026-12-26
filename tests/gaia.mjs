@@ -63,23 +63,23 @@ try {
         const g = inspectMatch().game
         g.start()
         const hit = (i, gun = 0, kill = true, head = true) => {
-          const b = g.bots[i]
+          const b = g.rivals[i]
           b.hp = kill ? 0 : 65
           g.confirmHit(b, head, b.pos.clone(), gun)
         }
         hit(0, 0, false, false)
         hit(0, 1)
         const before = [g.gaiaCount, played.length]
-        g.round()
+        g.resetLife()
         for (let i = 0; i < 4; i++) hit(i, 0, true, i % 2 === 0)
-        g.round()
+        g.resetLife()
         for (let j = 0; j < 672; j++) g.move(1 / 128)
         for (let i = 0; i < 3; i++) hit(i)
         const streak = played.slice()
         const award = document.querySelector('#award').textContent
-        g.endRound(false)
+        g.dm.applyHit({ shooter: 1, target: 0, hp: 0, gun: 0, part: 'body', point: [0, 1, 19], kit: 0 })
         const lost = g.gaiaCount
-        g.round()
+        g.resetLife()
         g.options.gaiaWindow = 5
         hit(0)
         for (let j = 0; j < 639; j++) g.move(1 / 128)

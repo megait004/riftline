@@ -18,6 +18,8 @@ try {
   })
   await p.addInitScript(() => {
     window.requestAnimationFrame = () => 0
+    const timer = window.setInterval
+    window.setInterval = (f, ms, ...args) => (ms === 1000 / 128 ? 0 : timer(f, ms, ...args))
     HTMLCanvasElement.prototype.requestPointerLock = () => new Promise(() => {})
   })
   await p.goto(pathToFileURL(resolve('test-results/simulation.html')).href)
@@ -63,34 +65,35 @@ try {
   await image('relay')
   assert.ok(await run(() => g.power.zones.some((z) => z.kind === 'stun')))
   await run(() => {
-    g.round()
+    g.start()
     act('KeyX', 0.4)
-    g.bots[0].pos.set(0, 1.58, 12)
+    g.rivals[0].pos.set(0, 1.58, 12)
     g.shoot()
     tick(0.018)
   })
   await image('beam')
-  assert.ok(await run(() => g.bots[0].hp < 100 && g.power.ammo === 39))
+  assert.ok(await run(() => g.rivals[0].hp < 100 && g.power.ammo === 39))
   await run(() => {
     g.options.agent = 0
     g.start()
+    g.rivals[0].pos.set(0, 1.63, -9)
     act('KeyC', 0.72)
   })
   await image('cloud')
-  assert.ok(await run(() => g.power.blocks(g.p, g.bots[0].pos) && !g.bots[0].hasSight))
+  assert.ok(await run(() => g.power.blocks(g.p, g.rivals[0].pos)))
   await run(() => act('KeyQ', 0.29))
   assert.ok(await run(() => g.jump > 1))
   await run(() => {
-    g.round()
+    g.start()
     act('KeyX', 0.55)
   })
   await image('knives')
   assert.ok(
     await run(() => {
-      g.bots[0].pos.set(0, 1.58, 12)
+      g.rivals[0].pos.set(0, 1.58, 12)
       g.shoot()
       tick(0.27)
-      return g.bots[0].hp <= 0 && g.power.ammo === 5
+      return g.rivals[0].hp <= 0 && g.power.ammo === 5
     }),
   )
   assert.ok(
@@ -100,7 +103,7 @@ try {
     }),
   )
   await run(() => {
-    g.round()
+    g.start()
     g.warm = 60
     act('Digit3', 0.23)
   })
@@ -133,12 +136,12 @@ try {
   })
   assert.ok(maxSlip < 1e-6)
   await run(() => {
-    g.bots[0].pos.set(0, 1.58, 17.8)
+    g.rivals[0].pos.set(0, 1.58, 17.8)
     g.power.action('AltFire')
     tick(0.2)
   })
   await image('heavy')
-  assert.ok(await run(() => g.bots[0].hp <= 0 && !g.inspectKnife))
+  assert.ok(await run(() => g.rivals[0].hp <= 0 && !g.inspectKnife))
   assert.deepEqual(errors, [])
   console.log('PASS agent cards, abilities, occlusion, slide, electric beam, blades, Prime')
 } finally {

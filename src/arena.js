@@ -1,12 +1,6 @@
 import { Vector3, Box3, Ray } from 'three'
 export const clamp = (n, a, b) => Math.max(a, Math.min(b, n))
 export const spawn = [0, 19]
-export const nests = [
-  [0, -9],
-  [-15, -15],
-  [15, -14],
-  [4, -18],
-]
 export const blocks = []
 function add(x, z, w, d, h, kind, paint) {
   blocks.push({
@@ -137,68 +131,7 @@ const sight = new Vector3()
 export function visible(a, b) {
   sight.subVectors(b, a)
   const range = sight.length()
-  return obstacle(a, sight.normalize(), range) >= range - 0.001
-}
-// Shared 0.5 m walkable grid. A breadth-first distance field lets bots split up
-// around corners without pathfinding every frame.
-const W = 85,
-  H = 93,
-  N = W * H,
-  free = new Uint8Array(N),
-  queue = new Uint16Array(N)
-const X = (i) => (i % W) * 0.5 - 21,
-  Z = (i) => Math.floor(i / W) * 0.5 - 23
-const index = (x, z) => Math.round((x + 21) * 2) + Math.round((z + 23) * 2) * W
-for (let i = 0; i < N; i++)
-  free[i] = +!blocks.some(
-    ({ box: b }) =>
-      X(i) > b.min.x - 0.47 && X(i) < b.max.x + 0.47 && Z(i) > b.min.z - 0.47 && Z(i) < b.max.z + 0.47,
-  )
-const dirs = [1, -1, W, -W]
-function nearest(x, z) {
-  let i = index(x, z)
-  if (free[i]) return i
-  for (let k = 1; k <= 4; k++)
-    for (let a = -k; a <= k; a++) for (let b = -k; b <= k; b++) if (free[i + a + W * b]) return i + a + W * b
-  return index(0, 19)
-}
-export function field(x, z, previous) {
-  const at = nearest(x, z)
-  if (previous?.at === at) return previous
-  const dist = (previous?.dist ?? new Int16Array(N)).fill(30000)
-  let head = 0,
-    tail = 1
-  queue[0] = at
-  dist[at] = 0
-  while (head < tail) {
-    const i = queue[head++]
-    for (const d of dirs) {
-      const j = i + d
-      if (free[j] && dist[j] === 30000) {
-        queue[tail++] = j
-        dist[j] = dist[i] + 1
-      }
-    }
-  }
-  return { at, dist }
-}
-export function nextPoint(p, f) {
-  let i = nearest(p.x, p.z)
-  for (let steps = 0; steps < 3; steps++) {
-    let best = i,
-      score = 1e5
-    for (const d of dirs) {
-      const j = i + d
-      if (f.dist[j] >= f.dist[i]) continue
-      const t = (X(j) - X(f.at)) ** 2 + (Z(j) - Z(f.at)) ** 2
-      if (t < score) {
-        best = j
-        score = t
-      }
-    }
-    i = best
-  }
-  return [X(i), Z(i)]
+  return range < 0.001 || obstacle(a, sight.normalize(), range) >= range - 0.001
 }
 const charts = new WeakMap()
 function chart(canvas) {
@@ -234,7 +167,7 @@ function chart(canvas) {
   c.fillText('A', -8.1, 11.66)
   c.fillText('B', 9.1, 11.56)
 }
-export function drawMap(canvas, player, bots) {
+export function drawMap(canvas, player, rivals) {
   let layer = charts.get(canvas)
   if (!layer || layer.width !== canvas.width) {
     layer = canvas.cloneNode(false)
@@ -251,7 +184,7 @@ export function drawMap(canvas, player, bots) {
   c.fillStyle = '#ff5751'
   c.strokeStyle = '#ffcbc1'
   c.lineWidth = 0.2
-  for (const { x, z } of bots) {
+  for (const { x, z } of rivals) {
     c.save()
     c.translate(x, z)
     c.rotate(0.785)

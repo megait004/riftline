@@ -6,10 +6,11 @@ import { viewDefaults } from './viewmodel.js'
 import { modelCredits } from './imported.js'
 import { recorder } from './perf.js'
 import { mouseInput, frameMeter } from './mouse.js'
-import { lobby } from './lobby.js'
-import { STEP, HZ } from './duel.js'
+import { Room, invitation } from './lobby.js'
+import { STEP, HZ } from './replication.js'
 import { Match } from './combat.js'
-import { drawMap, nests, spawn, clamp } from './arena.js'
+import { points } from './deathmatch.js'
+import { drawMap, spawn, clamp } from './arena.js'
 import { fx, volume, fadeGaia } from './sound.js'
 
 const $ = (id) => document.getElementById(id)
@@ -22,7 +23,8 @@ const defaults = {
   raw: 1,
   vol: 65,
   gaiaWindow: 5,
-  difficulty: 1,
+  nickname: '',
+  wheelJump: 'both',
   quality: coarse ? 0 : 1,
   outline: 1,
   reticle: '#58ffe4',
@@ -43,16 +45,15 @@ function save(id, data) {
   } catch {}
 }
 const prefs = load('settings', defaults)
-let freeForAll = false
+let room
 const stats = load('stats', empty)
 const titles = {
-  lobby: 'Đấu online',
   settings: 'Cài đặt',
   keybinds: 'Phím tắt',
   viewmodel: 'Góc cầm vũ khí',
   help: 'Điều khiển',
   stats: 'Thống kê',
-  pause: 'Tạm dừng',
+  pause: 'Menu trận đấu',
   mapInfo: 'Cảng Mây',
   result: 'Kết quả',
 }
@@ -99,7 +100,26 @@ function toast(msg, time = 3400) {
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => ($('toast').hidden = true), time)
 }
-$('roomAgents').innerHTML = $('agents').innerHTML
+$('nickname').value = prefs.nickname
+function updateEntry() {
+  $('playLabel').textContent = invitation() ? 'VÀO PHÒNG' : 'GHÉP NHANH'
+  $('inviteNote').hidden = !invitation()
+}
+updateEntry()
+window.addEventListener('hashchange', updateEntry)
+function wheelHint() {
+  const hint = $('wheelHint')
+  if (hint)
+    hint.textContent =
+      { both: ' / cuộn chuột', up: ' / cuộn lên', down: ' / cuộn xuống' }[prefs.wheelJump] || ''
+}
+wheelHint()
+$('wheelJump').value = prefs.wheelJump
+$('wheelJump').onchange = () => {
+  prefs.wheelJump = $('wheelJump').value
+  wheelHint()
+  save('settings', prefs)
+}
 const settings = ['sens', 'vol', 'quality', 'reticle', 'outline', 'reduced', 'raw', 'gaiaWindow']
 function apply(init = false) {
   save('settings', prefs)
@@ -111,8 +131,6 @@ function apply(init = false) {
     .setAttribute('href', prefs.muted || !prefs.vol ? '#silent' : '#sound')
   for (const btn of document.querySelectorAll('[data-agent]'))
     btn.setAttribute('aria-pressed', +btn.dataset.agent === prefs.agent)
-  for (let [i, btn] of [...$('levels').children].entries())
-    btn.setAttribute('aria-pressed', i === prefs.difficulty)
   for (let id of settings) $(id).value = prefs[id]
   for (let id of ['sens', 'vol']) $(id + 'Value').textContent = prefs[id] + '%'
   if (game && game.optionsQuality !== prefs.quality) game.resize()
@@ -151,7 +169,7 @@ for (let i = 1; i <= 7; i++) {
   $('gaiaCues').append(button)
 }
 gaiaFiles(stopPreview)
-$('agents').onclick = $('roomAgents').onclick = (e) => {
+$('agents').onclick = (e) => {
   const card = e.target.closest('[data-agent]')
   if (!card) return
   prefs.agent = +card.dataset.agent
@@ -170,14 +188,6 @@ for (const m of modelCredits) {
   link.rel = license.rel = 'noopener noreferrer'
   row.append(link, license, ' · Đã tối ưu lưới, vật liệu và tư thế.')
   $('credits')?.append(row)
-}
-$('levels').onclick = (e) => {
-  const el = e.target.closest('button')
-  if (el) {
-    prefs.difficulty = +el.dataset.d
-    apply(true)
-    fx.click()
-  }
 }
 $('audio').onclick = () => {
   if (!prefs.vol) {
@@ -243,16 +253,6 @@ initKeys(prefs, () => save('settings', prefs))
 $('keysDone').onclick = close
 let keysBack
 let fittingBack
-function selectMode(dm) {
-  freeForAll = dm
-  $('roundMode').setAttribute('aria-pressed', !dm)
-  $('deathmatch').setAttribute('aria-pressed', dm)
-  $('playLabel').textContent = dm ? 'CHƠI DEATHMATCH' : 'ĐẤU VỚI BOT'
-  $('home').classList.toggle('ffa', dm)
-  fx.click()
-}
-$('roundMode').onclick = () => selectMode(false)
-$('deathmatch').onclick = () => selectMode(true)
 $('dmScore').onclick = () => {
   $('dmBoard').hidden = !$('dmBoard').hidden
 }
@@ -296,28 +296,16 @@ function show(id = '') {
     const data = [['Trận đã chơi', stats.played], ['Trận đã thắng', stats.won], ...combatRows(stats)]
     rows($('stats'), data)
   }
-  if (id === 'mapInfo')
-    drawMap(
-      $('plan'),
-      { x: spawn[0], z: spawn[1], yaw: 0 },
-      nests.map(([x, z]) => ({ x, z })),
-    )
+  if (id === 'mapInfo') drawMap($('plan'), { x: spawn[0], z: spawn[1], yaw: 0 }, points.slice(1))
   if (id === 'result') {
-    $('replay').textContent = game.duel ? 'TÁI ĐẤU' : 'CHƠI LẠI'
+    $('replay').textContent = 'GHÉP TRẬN MỚI'
     const dm = game.dm
-    $('dmResults').hidden = !dm
-    $('result').querySelector('.outcome').hidden = !!dm
-    if (dm) {
-      $('heading').textContent = dm.tied
-        ? 'Deathmatch · Đồng hạng'
-        : dm.won
-          ? 'Deathmatch · Chiến thắng'
-          : 'Deathmatch · Hạng ' + dm.place
-      dm.table($('dmResults'))
-    } else {
-      $('heading').textContent = game.wins === 5 ? 'Chiến thắng' : 'Thất bại'
-      $('result').querySelector('.outcome').innerHTML = game.wins + ' — <span>' + game.losses + '</span>'
-    }
+    $('heading').textContent = dm.tied
+      ? 'Deathmatch · Đồng hạng'
+      : dm.won
+        ? 'Deathmatch · Chiến thắng'
+        : 'Deathmatch · Hạng ' + dm.place
+    dm.table($('dmResults'))
     rows($('result').querySelector('.rows'), combatRows(game.stats))
   }
   document.querySelector('.panel').scrollTop = 0
@@ -325,7 +313,7 @@ function show(id = '') {
 function close() {
   if (dialog === 'keybinds') return show(keysBack)
   if (dialog === 'viewmodel') return show(fittingBack)
-  if (dialog === 'result' || dialog === 'lobby') return home()
+  if (dialog === 'result') return home()
   if (dialog === 'pause') return resume()
   show(phase === 'pause' ? 'pause' : '')
 }
@@ -342,8 +330,14 @@ function unlock() {
 function home() {
   phase = 'home'
   clearInterval(pump)
-  rooms.leave()
-  if (game) game.duel = null
+  room?.close()
+  room = null
+  if (game?.dm) {
+    game.dm.hide()
+    game.dm = null
+  }
+  if (invitation()) history.replaceState(null, '', location.pathname + location.search)
+  updateEntry()
   unlock()
   nav(false)
   show()
@@ -352,10 +346,11 @@ function home() {
 function finish() {
   clearInterval(pump)
   phase = 'done'
+  room?.close()
   unlock()
   show('result')
   stats.played++
-  if (game.dm ? game.dm.won : game.wins === 5) stats.won++
+  if (game.dm.won) stats.won++
   for (let k of Object.keys(game.stats)) stats[k] += game.stats[k]
   save('stats', stats)
 }
@@ -372,17 +367,27 @@ function resume(startedAt) {
   meter.reset()
   last = performance.now()
   resetTimer()
-  if (game.duel) {
-    game.duel.emit('hold', { value: false })
-    pump = setInterval(() => advance(performance.now()), 1000 / HZ)
-  }
+  pump = setInterval(() => advance(performance.now()), 1000 / HZ)
 }
-function start(duel = null) {
+function start(mode = invitation() ? 'join' : 'quick') {
+  if (!__RIFT_TEST__ && location.protocol === 'file:') {
+    location.assign('https://riftline-duel-7f42.code0411.workers.dev/' + location.hash)
+    return
+  }
   try {
+    prefs.nickname = $('nickname').value.trim().slice(0, 16)
     apply(true)
     const startedAt = performance.now()
     ensureGame()
-    game.start(duel, freeForAll && !duel)
+    room?.close()
+    $('copyInvite').disabled = true
+    $('invite').value = ''
+    room = new Room(mode, toast, (message) => {
+      if (game?.dm?.finished) return
+      home()
+      toast(message, 6000)
+    })
+    game.start(room)
     resume(startedAt)
   } catch (err) {
     console.error(err)
@@ -397,15 +402,20 @@ function pause() {
   if (phase !== 'live') return
   $('dmBoard').hidden = true
   phase = 'pause'
-  clearInterval(pump)
-  game.duel?.emit('hold', { value: true })
+  $('roomInfo').textContent = room?.host
+    ? 'Bạn là chủ phòng. Rời trận sẽ đóng phòng.'
+    : 'Trận đấu vẫn chạy khi mở menu.'
   game.clearControls()
   clearTouch()
   unlock()
   show('pause')
 }
 $('start').onclick = () => start()
-$('replay').onclick = () => start(game.duel)
+$('online').onclick = () => start('create')
+$('copyInvite').onclick = () => room?.copy()
+$('invite').onclick = () => $('invite').select()
+$('replay').onclick = () => start('quick')
+window.addEventListener('pagehide', () => room?.close())
 $('resume').onclick = resume
 $('hold').onclick = pause
 $('exit').onclick = $('back').onclick = home
@@ -436,21 +446,17 @@ window.addEventListener('keydown', (e) => {
     if (e.repeat) return
     if (e.code === 'Enter' && dialog === 'result') {
       e.preventDefault()
-      start(game.duel)
+      start('quick')
     } else if (e.code === 'Escape' && dialog) close()
     else if (keyAction(e.code) === 'KeyP' && dialog === 'pause') resume()
-    else if (
-      e.code === 'Enter' &&
-      phase === 'home' &&
-      !dialog &&
-      (!e.target.closest('button') || e.target.closest('[data-d]'))
-    ) {
+    else if (e.code === 'Enter' && phase === 'home' && !dialog && !e.target.closest('button')) {
       e.preventDefault()
       start()
     }
     return
   }
-  if (e.metaKey || e.altKey || e.code === 'F11' || e.code === 'F12') return
+  if (e.metaKey || e.code === 'F11' || e.code === 'F12' || (e.altKey && ['Tab', 'F4'].includes(e.code)))
+    return
   e.preventDefault()
   if (e.repeat) return
   if (e.code === 'Escape') return pause()
@@ -462,6 +468,7 @@ function triggerKey(key) {
     $('dmBoard').hidden = false
     return
   }
+  if (key === 'KeyI') return room?.copy()
   if (key === 'KeyB') return openArsenal()
   if (key === 'F3') return meter.toggle()
   if (key === 'KeyP') return pause()
@@ -472,10 +479,13 @@ function releaseKey(key) {
   if (key === 'Tab') $('dmBoard').hidden = true
   if (key) game?.keys.delete(key)
 }
-window.addEventListener('keyup', (e) => releaseKey(keyAction(e.code)))
+window.addEventListener('keyup', (e) => {
+  if (phase === 'live' && e.code.startsWith('Alt')) e.preventDefault()
+  releaseKey(keyAction(e.code))
+})
 gl.addEventListener('contextmenu', (e) => e.preventDefault())
 function startFiring() {
-  if (game.duel?.blocked || !game.hp) return
+  if (game.dm?.blocked || !game.hp) return
   game.fire = true
   if (game.end || game.reload || game.swap || game.dash || game.nade.motion) return
   if (game.shotDelay > 0 && game.shotDelay <= 0.041) game.buffered = true
@@ -491,7 +501,7 @@ gl.addEventListener('mousedown', (e) => {
     e.preventDefault()
     return triggerKey(keyAction('Mouse' + e.button))
   }
-  if (e.button === 2 && !game.end && !game.duel?.blocked && !game.power.action('AltFire')) game.zoom = true
+  if (e.button === 2 && !game.end && !game.dm?.blocked && !game.power.action('AltFire')) game.zoom = true
   if (e.button === 0) {
     mouse.retry()
     perf.fire(e.timeStamp)
@@ -505,9 +515,17 @@ window.addEventListener('mouseup', (e) => {
     if (e.button === 0) game.fire = false
   }
 })
-gl.addEventListener('wheel', (e) => {
-  if (phase === 'live' && !arsenal.visible && !game.swap) game.action('KeyV')
-})
+gl.addEventListener(
+  'wheel',
+  (e) => {
+    if (phase !== 'live' || arsenal.visible || !e.deltaY) return
+    e.preventDefault()
+    const dir = e.deltaY < 0 ? 'up' : 'down'
+    if (prefs.wheelJump === 'both' || prefs.wheelJump === dir) game.action('Space')
+    else if (prefs.wheelJump === 'swap' && !game.swap) game.action('KeyV')
+  },
+  { passive: false },
+)
 // Independent touch pointers allow simultaneous walking, aiming and firing.
 const pointers = new Map()
 function clearTouch() {
@@ -562,7 +580,7 @@ document.addEventListener('pointercancel', touchEnd)
 // simulation moving between renders on displays below 128 Hz. Both entry
 // points consume the same elapsed time, so a frame cannot double-step.
 let pump, accumulator, tickCount, sampledAt
-const rooms = lobby({ show, enter: start, home })
+
 function resetTimer() {
   clearInterval(pump)
   accumulator = tickCount = 0
@@ -570,19 +588,19 @@ function resetTimer() {
   $('tps').textContent = '…'
 }
 function advance(now) {
-  if (phase !== 'live' || now <= last) return
+  if (!['live', 'pause'].includes(phase) || now <= last) return
   const dt = now - last
   accumulator += Math.min(dt, 250) / 1000
   const before = tickCount
   last = now
-  while (accumulator >= STEP && phase === 'live') {
+  while (accumulator >= STEP && (phase === 'live' || phase === 'pause')) {
     game.update(STEP)
     accumulator -= STEP
     tickCount++
     meter.tick()
   }
   if (before !== tickCount) perf.step(tickCount - before, performance.now() - now, Math.max(0, dt - 250))
-  if (game.duel && now - sampledAt >= 1000) {
+  if (game.dm && now - sampledAt >= 1000) {
     $('tps').textContent = Math.round((tickCount * 1000) / (now - sampledAt))
     tickCount = 0
     sampledAt = now
@@ -605,3 +623,18 @@ function frame() {
 }
 apply()
 requestAnimationFrame(frame)
+// The user's first live turn shouldn't pay for the map, models and first-use shaders.
+if (location.protocol !== 'file:' && 'requestIdleCallback' in window) {
+  requestIdleCallback(() => {
+    if (phase !== 'home' || dialog || game) return
+    try {
+      ensureGame()
+      game.prepare()
+      requestIdleCallback(() => {
+        if (phase === 'home' && !dialog && !game.ready) game.warmup()
+      })
+    } catch (e) {
+      console.warn('Không thể chuẩn bị trước WebGL.', e)
+    }
+  })
+}

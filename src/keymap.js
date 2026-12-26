@@ -34,12 +34,17 @@ const groups = [
       KeyX: 'Chiêu cuối',
     },
   ],
-  ['Giao diện', { Tab: 'Bảng hạng Deathmatch', KeyP: 'Tạm dừng', F3: 'Chỉ số hiệu năng' }],
+  [
+    'Giao diện',
+    { Tab: 'Bảng hạng Deathmatch', KeyI: 'Sao chép link mời', KeyP: 'Mở menu', F3: 'Chỉ số hiệu năng' },
+  ],
 ]
 const actions = Object.assign({}, ...groups.map(([, list]) => list))
 const allowed =
-  /^(?:Key[A-Z]|Digit[0-9]|Numpad[0-9]|F(?:[1-9]|10)|ShiftLeft|ControlLeft|Tab|Space|Arrow(?:Up|Down|Left|Right)|Home|End|PageUp|PageDown|Insert|Delete|Backquote|Backspace|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash|Mouse[134])$/
+  /^(?:Key[A-Z]|Digit[0-9]|Numpad[0-9]|F(?:[1-9]|10)|ShiftLeft|ControlLeft|AltLeft|AltRight|Tab|Space|Arrow(?:Up|Down|Left|Right)|Home|End|PageUp|PageDown|Insert|Delete|Backquote|Backspace|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash|Mouse[134])$/
 const names = {
+  AltLeft: 'Alt trái',
+  AltRight: 'Alt phải',
   ShiftLeft: 'Shift',
   ControlLeft: 'Ctrl',
   ArrowUp: '↑',
@@ -132,7 +137,7 @@ export function initKeys(prefs, save) {
     e.preventDefault()
     if (e.repeat) return
     if (code === 'Escape') return cancelBinding()
-    if (!allowed.test(code) || e.altKey || e.metaKey) {
+    if (!allowed.test(code) || (e.altKey && !code.startsWith('Alt')) || e.metaKey) {
       $('bindingInfo').textContent = 'Phím này được dành riêng. Hãy chọn phím khác.'
       return
     }
@@ -157,6 +162,8 @@ export function initKeys(prefs, save) {
   )
   $('resetKeys').onclick = () => {
     codes = { ...defaults }
+    $('wheelJump').value = 'both'
+    $('wheelJump').onchange()
     commit('Đã khôi phục phím mặc định.')
   }
   refresh()

@@ -18,6 +18,8 @@ try {
   })
   await page.addInitScript(() => {
     window.requestAnimationFrame = () => 0
+    const timer = window.setInterval
+    window.setInterval = (f, ms, ...args) => (ms === 1000 / 128 ? 0 : timer(f, ms, ...args))
     // Deterministic aim for scripted shots, independent of host cursor movement.
     HTMLCanvasElement.prototype.requestPointerLock = () => new Promise(() => {})
   })
@@ -31,7 +33,8 @@ try {
       for (let i = 0; i < n; i++) g.update(1 / 60)
       g.render()
     }
-    g.bots[0].m.root.position.z = g.bots[0].pos.z = 14
+    g.rivals[0].pos.set(0, 1.63, 14)
+    g.rivals[0].m.root.position.set(0, 0, 14)
     g.render()
   })
   await image('detail')
@@ -70,45 +73,6 @@ try {
       i ? [12, 31] : [25, 70],
     )
   }
-  const flash = await page.evaluate(() => {
-    const g = window.inspectMatch().game
-    const random = Math.random
-    const results = []
-    for (const roll of [0, 0.999]) {
-      g.start()
-      const b = g.bots[0]
-      b.pos.z = -4
-      Math.random = () => roll
-      g.action('KeyF')
-      g.action('KeyF')
-      window.tick(60)
-      results.push([
-        g.nade.charges,
-        b.blinded > 0,
-        !!b.turning,
-        b.hasSight,
-        Math.cos(b.m.root.rotation.y) < 0,
-        b.m.dazed.visible,
-      ])
-      window.tick(240)
-      if (b.blinded || b.turning) throw Error('No recovery')
-    }
-    Math.random = random
-    g.start()
-    const b = g.bots[0]
-    b.pos.set(-8, 1.58, 7)
-    g.nade.shell.position.set(-8, 1.58, 14)
-    g.nade.pop()
-    results.push([g.nade.charges, b.blinded])
-    g.start()
-    return results
-  })
-  console.log('Bot reaction', flash)
-  assert.deepEqual(flash, [
-    [1, false, true, false, true, false],
-    [1, true, false, false, false, true],
-    [2, 0],
-  ])
   const utility = await page.evaluate(() => {
     const g = window.inspectMatch().game
     g.start()
@@ -120,7 +84,7 @@ try {
     g.action('KeyF')
     window.tick(115)
     const empty = !g.nade.cast() && g.nade.charges === 0
-    g.round()
+    g.start()
     g.ammo[0].mag = 10
     g.action('KeyR')
     window.tick(18)
@@ -134,6 +98,7 @@ try {
   assert.deepEqual(utility, { bounced: true, empty: true, locked: true, cancelled: true })
   const feedback = await page.evaluate(() => {
     const g = window.inspectMatch().game
+    g.rivals[0].pos.set(0, 1.63, 12)
     g.shoot()
     window.tick(1)
     const visible = g.models[0].flash.visible
@@ -158,19 +123,21 @@ try {
   assert.deepEqual(
     await page.evaluate(() => {
       const g = window.inspectMatch().game
-      const b = g.bots[0]
+      const b = g.rivals[0]
       const cut = (z) => {
         b.pos.set(0, 1.58, z)
         g.shotDelay = 0
         g.shoot()
         return b.hp
       }
-      const values = [cut(13), cut(17.6)]
-      window.tick(7)
+      const values = [cut(13)]
+      window.tick(63)
+      values.push(cut(17.6))
+      window.tick(63)
       values.push(cut(17.6))
       return values
     }),
-    [100, 25, -50],
+    [100, 25, 0],
   )
   await image('swipe')
   await page.evaluate(() => {
@@ -203,7 +170,7 @@ try {
   console.log('FPS vs ms to last round', rate)
   for (const [fps, ms] of rate) assert.ok(ms >= 2496 && ms < 2497 + 1000 / fps)
   assert.deepEqual(errors, [])
-  console.log('PASS reload, dodge, blind, cover, recovery, muzzle flash, impact.')
+  console.log('PASS reload, grenade, recovery, muzzle flash, impact.')
 } finally {
   await browser.close()
 }

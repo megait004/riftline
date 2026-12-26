@@ -149,11 +149,11 @@ export class Effects {
       e.v.normalize().multiplyScalar(1.85 + Math.random() * (count > 10 ? 5.9 : 3.6))
     }
   }
-  contact(pos, bot, head, dead) {
+  contact(pos, rival, head, dead) {
     this.spark(pos, head ? 0xffc03c : 0xff542c, dead ? 23 : 10)
     // Keep the confirmation attached to the local point on the moving target.
-    this.follow = bot.body
-    this.local = bot.body.worldToLocal(pos.clone())
+    this.follow = rival.body
+    this.local = rival.body.worldToLocal(pos.clone())
     this.glowTime = 0.155
     this.hitGlow.material.color.set(head ? 0xffb22d : 0xff4933)
     this.hitGlow.visible = true

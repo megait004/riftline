@@ -16,6 +16,8 @@ try {
   })
   await page.addInitScript(() => {
     window.requestAnimationFrame = () => 0
+    const timer = window.setInterval
+    window.setInterval = (f, ms, ...args) => (ms === 1000 / 128 ? 0 : timer(f, ms, ...args))
     HTMLCanvasElement.prototype.requestPointerLock = () => new Promise(() => {})
   })
   await page.goto(pathToFileURL(resolve('test-results/simulation.html')).href)
@@ -24,7 +26,7 @@ try {
   await page.evaluate(async () => {
     await document.fonts.ready
     const g = window.inspectMatch().game
-    for (const [i, b] of g.bots.entries()) {
+    for (const [i, b] of g.rivals.entries()) {
       b.m.root.visible = i < 2
       b.m.root.position.set(i ? 0.58 : -0.58, 0, 16.75)
       b.m.root.rotation.y = i ? -0.5 : 0.43
@@ -37,8 +39,8 @@ try {
   const result = await page.evaluate(() => {
     const g = window.inspectMatch().game
     const gl = g.renderer.getContext()
-    const a = g.bots[0],
-      b = g.bots[1]
+    const a = g.rivals[0],
+      b = g.rivals[1]
     const setting = document.getElementById('outline')
     function draw(style) {
       if (style != null) {

@@ -109,7 +109,6 @@ export function recorder(mouse, coarse) {
     startTime = 0,
     source = '',
     raw = false,
-    dm = false,
     online = false
   const canObserve =
     typeof PerformanceObserver !== 'undefined' && PerformanceObserver.supportedEntryTypes.includes('longtask')
@@ -196,7 +195,7 @@ export function recorder(mouse, coarse) {
       game: 'RIFTLINE',
       version: 3,
       audio,
-      mode: online ? 'p2p' : dm ? 'deathmatch' : 'bots',
+      mode: 'deathmatch-online',
       device: { ...device, viewport: device.viewport.slice() },
       renderScale: metric('scale'),
       launchMs: launch,
@@ -291,8 +290,7 @@ export function recorder(mouse, coarse) {
     start(game, ms) {
       launch = round(ms)
       reset()
-      dm = !!game.dm
-      online = !!game.duel
+      online = !!game.dm
     },
     resume(game) {
       const r = game.renderer,
@@ -378,7 +376,7 @@ export function recorder(mouse, coarse) {
       backlog?.mark(row)
       const t = now(),
         r = game.renderer.info.render,
-        d = game.duel
+        d = game.dm
       const res = game.resolution
       row.scale = res.scale
       if (device.scale !== row.scale) {
@@ -417,13 +415,13 @@ export function recorder(mouse, coarse) {
                 ? 'moving'
                 : 'idle'
       if (d) {
-        row.received = d.peer.received
-        row.sent = d.peer.sent
-        row.skipped = d.peer.skipped
+        row.received = d.metrics.received
+        row.sent = d.metrics.sent
+        row.skipped = d.metrics.skipped
       }
-      row.ping = d?.peer.rtt ?? null
-      row.gap = d?.frames.length ? d.frames.at(-1)[1] - d.shown : null
-      row.buffered = d ? d.peer.fast.bufferedAmount + d.peer.ctrl.bufferedAmount : null
+      row.ping = d?.metrics.rtt ?? null
+      row.gap = d?.gap ?? null
+      row.buffered = d ? d.metrics.buffered : null
       sim = ticks = events = clamped = 0
       latest = dispatch = click = -1
     },

@@ -55,7 +55,7 @@ try {
       },
       [sampleRate, shot.length],
     )
-    await page.goto(process.env.INPUT_URL || pathToFileURL(resolve('Riftline.html')).href)
+    await page.goto(process.env.INPUT_URL || pathToFileURL(resolve('test-results/simulation.html')).href)
     await page.click('#start')
     await page.waitForTimeout(550)
     await page.mouse.click(940, 462)

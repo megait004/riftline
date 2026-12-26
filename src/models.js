@@ -11,7 +11,7 @@ const suit = 0x282d41,
   trim = 0x91233e
 const light = mat(0xffc96e, true),
   edge = mat(0xff3851, true)
-export function robot(parent, index, border) {
+export function avatar(parent, index, border) {
   const root = group(parent),
     rig = group(root),
     body = group(rig, 0, 0.943, 0)

@@ -35,6 +35,8 @@ try {
   await page.click('#close')
   await page.addInitScript(() => {
     window.requestAnimationFrame = () => 0
+    const timer = window.setInterval
+    window.setInterval = (f, ms, ...args) => (ms === 1000 / 128 ? 0 : timer(f, ms, ...args))
   })
   await page.reload()
   await run(() => document.getElementById('start').click())
@@ -160,8 +162,6 @@ try {
     const wall = g.speed < 0.01 && g.p.z < 23
     g.start()
     g.options.reduced = 1
-    const log = []
-    g.duel = { emit: (name, msg) => log.push([name, msg.hit]) }
     g.incoming = new g.nade.constructor(g)
     g.incoming.shell.position.set(0, 1.63, 13)
     g.incoming.pop()
@@ -172,8 +172,7 @@ try {
     g.nade.shell.position.set(0, 1.63, 13)
     g.nade.pop()
     const self = g.blind > 1
-    g.duel = null
-    return { centered, reload, wall, dim, self, log }
+    return { centered, reload, wall, dim, self }
   })
   assert.deepEqual(checks, {
     centered: true,
@@ -181,7 +180,6 @@ try {
     wall: true,
     dim: true,
     self: true,
-    log: [['flashed', true]],
   })
   assert.deepEqual(errors, [])
   console.log('PASS viewmodel, inspect, movement, ADS, self and incoming flash')

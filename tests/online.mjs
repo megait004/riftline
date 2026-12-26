@@ -1,0 +1,175 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+
+const base = process.env.DUEL_URL || 'http://127.0.0.1:8793/'
+const local = !process.env.DUEL_URL
+const quick = process.argv.includes('--quick')
+const browsers = [],
+  pages = [],
+  errors = []
+async function open(n, url) {
+  const b = await chromium.launch({
+    channel: 'chrome',
+    args: [
+      '--disable-background-timer-throttling',
+      '--disable-renderer-backgrounding',
+      '--enable-unsafe-swiftshader',
+    ],
+  })
+  browsers.push(b)
+  const p = await b.newPage({ viewport: { width: 960, height: 540 } })
+  pages.push(p)
+  p.setDefaultTimeout(10500)
+  p.on('pageerror', (e) => {
+    console.error(n, e.message)
+    errors.push(e.message)
+  })
+  p.on('console', (m) => {
+    if (m.type() === 'error') console.error(n, m.text().slice(0, 160))
+  })
+  await p.addInitScript(() => {
+    localStorage.setItem('riftline.settings', JSON.stringify({ quality: 0, muted: true }))
+    window.links = []
+    const Native = window.RTCPeerConnection
+    window.RTCPeerConnection = class extends Native {
+      constructor(...a) {
+        super(...a)
+        links.push(this)
+      }
+    }
+    HTMLCanvasElement.prototype.requestPointerLock = () => new Promise(() => {})
+  })
+  await p.goto(url)
+  await p.waitForSelector('#start')
+  await p.fill('#nickname', 'Rider ' + n)
+  if (n === 1) {
+    await p.screenshot({ path: 'test-results/online-home.png' })
+    await p.click('[data-open="settings"]:visible')
+    await p.click('#settings [data-open="keybinds"]')
+    await p.click('[data-bind=KeyE]')
+    await p.keyboard.press('Alt')
+    assert.equal(await p.textContent('[data-bind=KeyE]'), 'Alt trái')
+    await p.click('#keysDone')
+    await p.click('#close')
+  }
+  await p.click(n === 1 && !quick ? '#online' : '#start')
+  await p.waitForSelector('#hud')
+  await p.waitForFunction(() => document.getElementById('invite').value.includes('#join='))
+  return p
+}
+async function size(p, n) {
+  await p.waitForFunction((n) => document.getElementById('dmSize').textContent === String(n), n, {
+    timeout: 23000,
+  })
+}
+async function report(p) {
+  return p.evaluate(() => ({
+    state: window.inspectMatch?.().phase,
+    links: links.map((pc) => pc.connectionState),
+    status: document.getElementById('countIn').textContent,
+    toast: document.getElementById('toast').textContent,
+    scoreboard: document.getElementById('dmTable').textContent,
+    ticks: document.getElementById('tps').textContent,
+    metrics: window.devMode?.().net,
+  }))
+}
+try {
+  const host = await open(1, base)
+  await size(host, 1)
+  const invite = await host.inputValue('#invite')
+  await host.screenshot({ path: 'test-results/online-wait.png' })
+  const guest = await open(2, quick ? base : invite)
+  await Promise.all(pages.map((p) => size(p, 2)))
+  await host.waitForFunction(() => !document.getElementById('countIn').textContent)
+  console.log('Two real peers connected')
+  await host.keyboard.press('Alt')
+  await host.waitForFunction(() => +document.getElementById('cooldown').textContent > 0)
+  if (local) {
+    await host.waitForTimeout(230)
+    for (const dy of [80, -80]) {
+      await host.mouse.move(480, 270)
+      await host.mouse.wheel(0, dy)
+      await host.waitForFunction(() => inspectMatch().game.jump > 0.08)
+      await host.waitForFunction(() => !inspectMatch().game.jump)
+      assert.equal(await host.textContent('#gun'), 'GAIA')
+    }
+    console.log('PASS Alt dash and scroll jump')
+  }
+  const third = await open(3, quick ? base : invite)
+  await Promise.all(pages.map((p) => size(p, 3)))
+  await Promise.all(
+    pages.map((p) =>
+      p.waitForFunction(() => links.filter((x) => x.connectionState === 'connected').length === 2),
+    ),
+  )
+  if (local)
+    await guest.waitForFunction(() => inspectMatch().game.rivals.every((r) => !r.relayed && r.received > 0))
+  await third.keyboard.down('Tab')
+  await third.screenshot({ path: 'test-results/online-three.png' })
+  await third.keyboard.up('Tab')
+  await guest.keyboard.press('b')
+  await guest.click('[data-slot="3"]')
+  await guest.waitForFunction(() => document.getElementById('gun').textContent === 'OPERATOR')
+  await guest.waitForTimeout(650)
+  for (const p of pages) {
+    const r = await report(p)
+    console.log(JSON.stringify(r))
+    assert.equal(r.links.filter((x) => x === 'connected').length, 2)
+    assert.ok(r.metrics.positionsIn > 0 && r.metrics.positionsOut > 0)
+  }
+  if (local) {
+    await third.waitForFunction(() => inspectMatch().game.rivals.some((other) => other.m.sniper.visible))
+    for (const [i, p] of pages.entries())
+      await p.evaluate((i) => {
+        const g = inspectMatch().game
+        g.p.set(i === 0 ? -9 : 0, 1.63, i === 1 ? 18 : i === 2 ? 9 : 16)
+        g.yaw = 0
+        g.pitch = -0.051
+        g.zoom = i === 1
+        g.syncCamera()
+      }, i)
+    await guest.waitForFunction(() => inspectMatch().game.aim > 0.99)
+    await guest.waitForTimeout(500)
+    await guest.evaluate(() => inspectMatch().game.shoot())
+    await third.waitForFunction(() => inspectMatch().game.dm.me.deaths === 1)
+    await guest.waitForFunction(() => inspectMatch().game.dm.me.kills === 1)
+    await host.waitForFunction(() => inspectMatch().game.dm.standings[0].kills === 1)
+    await third.waitForFunction(() => inspectMatch().game.hp === 100)
+    console.log('PASS guest vs guest shot, scores and respawn')
+    for (const [i, p] of pages.entries())
+      await p.evaluate((i) => {
+        const g = inspectMatch().game
+        g.p.set(i === 2 ? -9 : 0, 1.63, i === 0 ? 18 : i === 1 ? 9 : 16)
+        g.yaw = 0
+        g.pitch = 0
+        g.syncCamera()
+      }, i)
+    await host.waitForTimeout(500)
+    await host.evaluate(() => inspectMatch().game.shoot())
+    await guest.waitForFunction(() => inspectMatch().game.dm.me.deaths === 1)
+    await host.waitForFunction(() => inspectMatch().game.dm.me.kills === 1)
+    console.log('PASS host stationary shot')
+  }
+  await third.close()
+  await Promise.all([size(host, 2), size(guest, 2)])
+  await host.keyboard.press('p')
+  await host.waitForSelector('#pause')
+  const before = await guest.textContent('#clock')
+  await guest.waitForFunction((t) => document.getElementById('clock').textContent !== t, before)
+  await host.click('#resume')
+  if (local) {
+    await host.evaluate(() => {
+      inspectMatch().game.time = 0.1
+    })
+    await Promise.all([host, guest].map((p) => p.waitForSelector('#result')))
+  }
+  assert.deepEqual(errors, [])
+  console.log('PASS online Deathmatch', quick ? 'quick' : 'private')
+} finally {
+  for (const [i, p] of pages.entries())
+    if (!p.isClosed()) {
+      console.log(i, JSON.stringify(await report(p).catch(() => null)).slice(0, 280))
+      await p.screenshot({ path: 'test-results/network-' + i + '.png' }).catch(() => {})
+    }
+  for (const b of browsers) await b.close()
+}
