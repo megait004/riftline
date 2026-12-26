@@ -35,6 +35,7 @@ try {
     panel: !document.getElementById('range').hidden,
     board: getComputedStyle(document.getElementById('dmScore')).display,
     ammo: [g.ammo[0].mag, g.ammo[0].reserve],
+    metrics: [g.dm.metrics.received, g.dm.metrics.rtt],
   }))
   assert.deepEqual(boot, {
     mode: true,
@@ -43,6 +44,7 @@ try {
     panel: true,
     board: 'none',
     ammo: [25, 50],
+    metrics: [0, 0],
   })
 
   const hits = await run(() => {

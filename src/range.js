@@ -35,6 +35,7 @@ export class Range {
       vz: 0,
     }
     this.stats = { hits: 0, head: 0, streak: 0, best: 0 }
+    this.metrics = { received: 0, sent: 0, skipped: 0, buffered: 0, rtt: 0 }
     this.marks = []
     game.prepare()
     // The range owns the arena: a previous match or the test fixture may have
