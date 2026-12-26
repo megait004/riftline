@@ -1,0 +1,24 @@
+{
+  "name": "riftline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build.mjs",
+    "deploy": "bun run build && bunx wrangler@4 deploy",
+    "bench": "bun build.mjs --test && bun tests/bench.mjs",
+    "test:operator": "bun build.mjs --test && bun tests/operator.mjs && bun tests/duel.mjs --simulation",
+    "test:p2p": "bun run build && bun tests/duel.mjs --manual",
+    "test": "bun run build && bun tests/resolution.mjs && bun tests/audio.mjs && bun tests/play.mjs && bun build.mjs --test && bun tests/gaia.mjs && bun tests/gaia-files.mjs && bun tests/powers.mjs && bun tests/input.mjs && bun tests/turn.mjs && bun tests/perf.mjs && bun tests/simulation.mjs && bun tests/feedback.mjs && bun tests/outline.mjs && bun tests/handling.mjs && bun tests/inspect-sound.mjs && bun tests/arsenal.mjs && bun tests/operator.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "@fontsource/barlow-condensed": "5.2.6",
+    "@fontsource/be-vietnam-pro": "5.2.6"
+  },
+  "devDependencies": {
+    "meshoptimizer": "^1.3.0",
+    "playwright": "1.60.0",
+    "sharp": "^0.35.6"
+  }
+}

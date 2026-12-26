@@ -1,0 +1,70 @@
+import { OP } from './operator.js'
+import { MathUtils } from 'three'
+const { lerp, smootherstep } = MathUtils
+export const inspectDuration = [3.4, 2.65, 0, 3.65]
+export const viewDefaults = { vmFov: 58, vmX: 0, vmY: 0, vmZ: 0, vmSway: 100, vmBob: 100 }
+export const viewPresets = {
+  standard: viewDefaults,
+  compact: { vmFov: 67, vmX: -3, vmY: -2, vmZ: -4, vmSway: 55, vmBob: 45 },
+  close: { vmFov: 55, vmX: 1, vmY: 2, vmZ: 3, vmSway: 120, vmBob: 110 },
+}
+
+export function settleSway(g, dt) {
+  // Two stages keep the camera immediate and smooth only the trailing hands.
+  const follow = 1 - Math.exp(-dt * 32)
+  const decay = Math.exp(-dt * 11)
+  g.swayX += (g.turnX - g.swayX) * follow
+  g.swayY += (g.turnY - g.swayY) * follow
+  g.turnX *= decay
+  g.turnY *= decay
+}
+
+export function setViewFov(g, hip) {
+  const fov = lerp(58, g.options.vmFov, hip)
+  if (g.hands.fov !== fov) {
+    g.hands.fov = fov
+    g.hands.updateProjectionMatrix()
+  }
+}
+
+export function gunMotion(g, root, hip, weight) {
+  const prefs = g.options
+  const swing = (hip * weight * prefs.vmSway) / 100
+  const bob = (hip * weight * prefs.vmBob) / 100
+  const stride = g.stride * bob
+  const side = Math.sin(g.walkTime) * stride
+  const rise = Math.cos(2 * g.walkTime) * stride
+  const sx = g.swayX * swing,
+    sy = g.swayY * swing
+  const compact = Math.min(1, g.camera.aspect)
+  const pos = root.position,
+    rot = root.rotation
+  pos.x += (hip * prefs.vmX * 0.01 + side * 0.014 - g.lean * 0.012 * bob - sx) * compact
+  pos.y += hip * prefs.vmY * 0.01 + rise * 0.009 + sy - g.land * 0.029 * bob - g.vy * 0.002 * bob
+  pos.z += hip * prefs.vmZ * 0.01 + Math.sin(2 * g.walkTime) * 0.008 * stride
+  rot.x += sy * 1.34 + rise * 0.012 - g.land * 0.035 * bob
+  rot.y += sx * 1.55 - side * 0.012
+  rot.z += sx * 1.85 - g.lean * 0.065 * bob + side * 0.028
+}
+
+// Raise, show the broad side, roll the sights toward the eye, and settle.
+// The off hand is solved from the new grip pose after this transform.
+export function inspectGun(g, root) {
+  if (!g.inspectGun) return
+  const pistol = g.gun === 1,
+    sniper = g.gun === OP
+  const t = 1 - g.inspectGun / inspectDuration[g.gun]
+  const lift = smootherstep(t, 0, 0.22) - smootherstep(t, 0.79, 1)
+  const turn = smootherstep(t, 0.36, 0.6) - smootherstep(t, 0.72, 0.97)
+  const dip = smootherstep(t, 0, 0.045) - smootherstep(t, 0.045, 0.15)
+  const arc = Math.sin(t * Math.PI)
+  const compact = Math.min(1, g.camera.aspect / 1.35)
+  const p = root.position,
+    r = root.rotation
+  p.x = lerp(p.x, (sniper ? 0.192 : pistol ? 0.084 : 0.1) * compact, lift) - turn * 0.062
+  p.y = lerp(p.y, -0.06, lift) - dip * 0.022 + 0.016 * arc
+  p.z = lerp(p.z, sniper ? -0.88 : pistol ? -0.397 : -0.665, lift) - turn * 0.052
+  r.x += lift * (pistol ? 0.37 : 0.23) + turn * 0.14 - dip * 0.09
+  r.y += lift * (sniper ? 1.29 : pistol ? 0.91 : 1.15) * compact - turn * 0.72
+  r.z += -lift * 0.47 + turn * 1.26 + 0.065 * Math.sin(t * 11) * arc
+}

@@ -1,0 +1,40 @@
+import { walk, clamp } from './arena.js'
+
+// Fixed-step ground friction and acceleration. Reverse input actively brakes;
+// letting go coasts briefly. Air control cannot erase takeoff momentum.
+export function movePlayer(g, wish, limit, dt) {
+  if (dt <= 0) return
+  const v = g.velocity
+  const x = g.p.x,
+    z = g.p.z
+  if (g.dash) {
+    const step = Math.min(g.dash, dt) * (g.agent ? 16 : 32)
+    walk(g.p, g.dir.x * step, g.dir.z * step)
+    g.dash = Math.max(0, g.dash - dt)
+    v.set(0, 0, 0)
+  } else {
+    const air = g.jump > 0 || g.vy > 0
+    const speed = v.length()
+    if (!air && speed > 0) {
+      const drag = Math.max(3.2, speed) * 10.5 * dt
+      v.multiplyScalar(Math.max(0, speed - drag) / speed)
+    }
+    const cap = Math.max(limit, v.length())
+    const target = wish.length() * limit
+    if (target > 0) {
+      wish.normalize()
+      const remaining = target - v.dot(wish)
+      const accel = air ? 7 : 84 * Math.max(1, limit / 5.65)
+      if (remaining > 0) v.addScaledVector(wish, Math.min(remaining, accel * dt))
+      v.clampLength(0, cap)
+    }
+    walk(g.p, v.x * dt, v.z * dt)
+    // Keep the tangent component when sliding against a wall.
+    v.set((g.p.x - x) / dt, 0, (g.p.z - z) / dt)
+  }
+  g.speed = v.length()
+  const strafe = (v.x * Math.cos(g.yaw) - v.z * Math.sin(g.yaw)) / 5.65
+  g.lean += (clamp(strafe, -1, 1) - g.lean) * (1 - Math.exp(-15 * dt))
+  const stride = g.jump || g.vy > 0 ? 0 : Math.min(1.35, g.speed / 5.65)
+  g.stride += (stride - g.stride) * (1 - Math.exp(-18 * dt))
+}

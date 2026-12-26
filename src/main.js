@@ -1,0 +1,551 @@
+import { weaponPicker } from './arsenal.js'
+import { gaiaFiles } from './gaia-files.js'
+import { fitting } from './fitting.js'
+import { viewDefaults } from './viewmodel.js'
+import { modelCredits } from './imported.js'
+import { recorder } from './perf.js'
+import { mouseInput, frameMeter } from './mouse.js'
+import { lobby } from './lobby.js'
+import { STEP, HZ } from './duel.js'
+import { Match } from './combat.js'
+import { drawMap, nests, spawn, clamp } from './arena.js'
+import { fx, volume, fadeGaia } from './sound.js'
+
+const $ = (id) => document.getElementById(id)
+const coarse = matchMedia('(pointer:coarse)').matches
+const defaults = {
+  ...viewDefaults,
+  agent: 0,
+  sens: 100,
+  raw: 1,
+  vol: 65,
+  gaiaWindow: 5,
+  difficulty: 1,
+  quality: coarse ? 0 : 1,
+  outline: 1,
+  reticle: '#58ffe4',
+  reduced: +matchMedia('(prefers-reduced-motion:reduce)').matches,
+  muted: false,
+}
+const empty = { played: 0, won: 0, kills: 0, head: 0, shots: 0, hits: 0 }
+function load(id, fallback) {
+  try {
+    return { ...fallback, ...JSON.parse(localStorage.getItem('riftline.' + id)) }
+  } catch {
+    return { ...fallback }
+  }
+}
+function save(id, data) {
+  try {
+    localStorage.setItem('riftline.' + id, JSON.stringify(data))
+  } catch {}
+}
+const prefs = load('settings', defaults)
+const stats = load('stats', empty)
+const titles = {
+  lobby: 'Đấu online',
+  settings: 'Cài đặt',
+  viewmodel: 'Góc cầm vũ khí',
+  help: 'Điều khiển',
+  stats: 'Thống kê',
+  pause: 'Tạm dừng',
+  mapInfo: 'Cảng Mây',
+  result: 'Kết quả',
+}
+const gl = $('gl')
+let game,
+  phase = 'home',
+  dialog = '',
+  last = 0,
+  toastTimer
+const arsenal = weaponPicker(() => {
+  if (phase === 'live' && !coarse) mouse.request()
+}, pause)
+function openArsenal() {
+  if (phase !== 'live' || arsenal.visible || !game.canEquip()) return
+  game.clearControls()
+  clearTouch()
+  mouse.release()
+  arsenal.open(game)
+}
+$('openArsenal').onclick = openArsenal
+const mouse = mouseInput(
+  gl,
+  prefs,
+  () => phase === 'live' && !coarse && !arsenal.visible,
+  (x, y, t) => {
+    if (game.end) return
+    game.look(x, y)
+    meter.record(t)
+    perf.input(t, x, y)
+  },
+  pause,
+  () => toast('Chưa khóa được chuột. Kéo chuột để xoay, bấm để bắn. Nhấn P để tạm dừng.', 4500),
+)
+const meter = frameMeter($('perf'), mouse)
+const perf = recorder(mouse, coarse)
+function toast(msg, time = 3400) {
+  $('toast').hidden = false
+  $('toast').textContent = msg
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => ($('toast').hidden = true), time)
+}
+$('roomAgents').innerHTML = $('agents').innerHTML
+const settings = ['sens', 'vol', 'quality', 'reticle', 'outline', 'reduced', 'raw', 'gaiaWindow']
+function apply(init = false) {
+  save('settings', prefs)
+  document.documentElement.style.setProperty('--aim', prefs.reticle)
+  volume(prefs.muted ? 0 : prefs.vol, init)
+  $('audio').title = prefs.muted || !prefs.vol ? 'Bật âm thanh' : 'Tắt âm thanh'
+  $('audio')
+    .querySelector('use')
+    .setAttribute('href', prefs.muted || !prefs.vol ? '#silent' : '#sound')
+  for (const btn of document.querySelectorAll('[data-agent]'))
+    btn.setAttribute('aria-pressed', +btn.dataset.agent === prefs.agent)
+  for (let [i, btn] of [...$('levels').children].entries())
+    btn.setAttribute('aria-pressed', i === prefs.difficulty)
+  for (let id of settings) $(id).value = prefs[id]
+  for (let id of ['sens', 'vol']) $(id + 'Value').textContent = prefs[id] + '%'
+  if (game && game.optionsQuality !== prefs.quality) game.resize()
+}
+for (let id of settings)
+  $(id).oninput = () => {
+    prefs[id] = id === 'reticle' ? $(id).value : +$(id).value
+    if (id === 'vol') prefs.muted = false
+    apply(true)
+  }
+$('vol').onchange = () => fx.click()
+let previewTimer
+function stopPreview() {
+  clearTimeout(previewTimer)
+  fadeGaia()
+  $('gaiaState').textContent = ''
+  $('gaiaCues').querySelector('.playing')?.classList.remove('playing')
+}
+for (let i = 1; i <= 7; i++) {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.textContent = i
+  button.setAttribute('aria-label', 'Nghe âm Gaia mạng thứ ' + i)
+  button.onclick = () => {
+    stopPreview()
+    volume(prefs.muted ? 0 : prefs.vol, true)
+    const length = fx.gaiaKill(i)
+    if (!length) {
+      $('gaiaState').textContent = prefs.muted || !prefs.vol ? 'Đang tắt tiếng' : 'Không có âm thanh'
+      return
+    }
+    button.classList.add('playing')
+    $('gaiaState').textContent = i <= 5 ? 'Gaia ×' + i : 'Overkill ×' + (i - 5)
+    previewTimer = setTimeout(stopPreview, 1000 * length + 60)
+  }
+  $('gaiaCues').append(button)
+}
+gaiaFiles(stopPreview)
+$('agents').onclick = $('roomAgents').onclick = (e) => {
+  const card = e.target.closest('[data-agent]')
+  if (!card) return
+  prefs.agent = +card.dataset.agent
+  apply(true)
+  fx.click()
+}
+for (const m of modelCredits) {
+  const row = document.createElement('div'),
+    link = document.createElement('a'),
+    license = document.createElement('a')
+  link.href = m.source
+  link.textContent = m.title + ' · ' + m.author.split(' (')[0]
+  license.href = 'https://creativecommons.org/licenses/by/4.0/'
+  license.textContent = 'CC BY 4.0'
+  link.target = license.target = '_blank'
+  link.rel = license.rel = 'noopener noreferrer'
+  row.append(link, license, ' · Đã tối ưu lưới, vật liệu và tư thế.')
+  $('credits')?.append(row)
+}
+$('levels').onclick = (e) => {
+  const el = e.target.closest('button')
+  if (el) {
+    prefs.difficulty = +el.dataset.d
+    apply(true)
+    fx.click()
+  }
+}
+$('audio').onclick = () => {
+  if (!prefs.vol) {
+    prefs.vol = 65
+    prefs.muted = false
+  } else prefs.muted = !prefs.muted
+  apply(true)
+  fx.click()
+}
+$('full').onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {
+    toast('Trình duyệt chưa cho phép toàn màn hình. Thử phím F11.')
+  }
+}
+document.onfullscreenchange = () => {
+  $('full')
+    .querySelector('use')
+    .setAttribute('href', document.fullscreenElement ? '#shrink' : '#expand')
+  $('full').title = document.fullscreenElement ? 'Thoát toàn màn hình' : 'Toàn màn hình'
+}
+for (let i = 0; i < 54; i++) {
+  const el = document.createElement('i'),
+    size = Math.random() * 2.2 + 0.8
+  el.style.cssText =
+    'width:' +
+    size +
+    'px;height:' +
+    size +
+    'px;left:' +
+    Math.random() * 96 +
+    '%;animation-duration:' +
+    (Math.random() * 15 + 11) +
+    's;animation-delay:-' +
+    Math.random() * 22 +
+    's'
+  document.querySelector('.dust').append(el)
+}
+if (coarse) {
+  $('help').querySelector('.rows').innerHTML =
+    '<div>Di chuyển<span>Cần trái</span></div><div>Xoay và ngắm<span>Vuốt bên phải</span></div><div>Bắn liên tục<span>Giữ BẮN</span></div><div>Lướt / Nhảy<span>» / ↑</span></div><div>Ném flash<span>F</span></div><div>Kỹ năng<span>C / Q / E / X</span></div><div>Chọn / Xem vũ khí<span>Vũ khí / Y</span></div><div>Nạp / Đổi súng<span>R / ⇄</span></div>'
+}
+function rows(el, data) {
+  el.replaceChildren()
+  for (let [k, v] of data) {
+    const row = document.createElement('div'),
+      span = document.createElement('span')
+    row.textContent = k
+    span.textContent = v
+    row.append(span)
+    el.append(row)
+  }
+}
+const combatRows = (s) => [
+  ['Số lần hạ gục', s.kills],
+  ['Hạ bằng phát trúng đầu', s.head],
+  ['Độ chính xác', Math.round((100 * s.hits) / (s.shots || 1)) + '%'],
+]
+const fittingRoom = fitting(prefs, () => save('settings', prefs), close)
+let fittingBack
+function ensureGame() {
+  if (!game) {
+    game = new Match(prefs, finish)
+    perf.connect(game)
+  }
+}
+function show(id = '') {
+  if (dialog === 'viewmodel') {
+    fittingRoom.stop()
+    $('veil').classList.remove('fitting')
+    if (phase === 'home') nav(false)
+    else if (phase === 'pause') game.render()
+  }
+  if (id === 'viewmodel') {
+    fittingBack = dialog
+    ensureGame()
+    if (phase === 'home') {
+      game.start()
+      nav(true)
+      $('hud').hidden = $('hold').hidden = true
+    }
+    fittingRoom.open(game)
+    $('veil').classList.add('fitting')
+    fittingRoom.draw(performance.now())
+  }
+  if (dialog === 'settings') stopPreview()
+  if (dialog) $(dialog).hidden = true
+  dialog = id
+  $('veil').hidden = !dialog
+  $('home').inert = $('actions').inert = !!dialog
+  if (!id) return
+  $(id).hidden = false
+  $('close').hidden = id === 'result'
+  $('heading').textContent = titles[id]
+  if (id === 'stats') {
+    const data = [['Trận đã chơi', stats.played], ['Trận đã thắng', stats.won], ...combatRows(stats)]
+    rows($('stats'), data)
+  }
+  if (id === 'mapInfo')
+    drawMap(
+      $('plan'),
+      { x: spawn[0], z: spawn[1], yaw: 0 },
+      nests.map(([x, z]) => ({ x, z })),
+    )
+  if (id === 'result') {
+    $('replay').textContent = game.duel ? 'TÁI ĐẤU' : 'CHƠI LẠI'
+    $('heading').textContent = game.wins === 5 ? 'Chiến thắng' : 'Thất bại'
+    $('result').querySelector('.outcome').innerHTML = game.wins + ' — <span>' + game.losses + '</span>'
+    rows($('result').querySelector('.rows'), combatRows(game.stats))
+  }
+  document.querySelector('.panel').scrollTop = 0
+}
+function close() {
+  if (dialog === 'viewmodel') return show(fittingBack)
+  if (dialog === 'result' || dialog === 'lobby') return home()
+  if (dialog === 'pause') return resume()
+  show(phase === 'pause' ? 'pause' : '')
+}
+function nav(active) {
+  $('home').hidden = $('actions').hidden = active
+  gl.hidden = $('hud').hidden = $('hold').hidden = !active
+}
+function unlock() {
+  arsenal.close(false)
+  fx.stopInspect()
+  perf.pause()
+  mouse.release()
+}
+function home() {
+  phase = 'home'
+  clearInterval(pump)
+  rooms.leave()
+  if (game) game.duel = null
+  unlock()
+  nav(false)
+  show()
+  $('toast').hidden = true
+}
+function finish() {
+  clearInterval(pump)
+  phase = 'done'
+  unlock()
+  show('result')
+  stats.played++
+  if (game.wins === 5) stats.won++
+  for (let k of Object.keys(game.stats)) stats[k] += game.stats[k]
+  save('stats', stats)
+}
+function resume(startedAt) {
+  show()
+  phase = 'live'
+  nav(true)
+  game.clearControls()
+  volume(prefs.muted ? 0 : prefs.vol, true)
+  if (!coarse) mouse.request()
+  game.render()
+  if (typeof startedAt === 'number') perf.start(game, performance.now() - startedAt)
+  perf.resume(game)
+  meter.reset()
+  last = performance.now()
+  resetTimer()
+  if (game.duel) {
+    game.duel.emit('hold', { value: false })
+    pump = setInterval(() => advance(performance.now()), 1000 / HZ)
+  }
+}
+function start(duel = null) {
+  try {
+    apply(true)
+    const startedAt = performance.now()
+    ensureGame()
+    game.start(duel)
+    resume(startedAt)
+  } catch (err) {
+    console.error(err)
+    home()
+    toast(
+      'Không khởi động được đồ họa 3D. Hãy bật WebGL 2 và tăng tốc phần cứng trên Chrome hoặc Edge.',
+      7500,
+    )
+  }
+}
+function pause() {
+  if (phase !== 'live') return
+  phase = 'pause'
+  clearInterval(pump)
+  game.duel?.emit('hold', { value: true })
+  game.clearControls()
+  clearTouch()
+  unlock()
+  show('pause')
+}
+$('start').onclick = () => start()
+$('replay').onclick = () => start(game.duel)
+$('resume').onclick = resume
+$('hold').onclick = pause
+$('exit').onclick = $('back').onclick = home
+$('close').onclick = close
+$('veil').onclick = (e) => {
+  if (e.target === $('veil')) close()
+}
+for (let btn of document.querySelectorAll('[data-open]'))
+  btn.onclick = () => {
+    apply(true)
+    fx.click()
+    show(btn.dataset.open)
+  }
+window.addEventListener('blur', pause)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pause()
+})
+window.addEventListener('resize', () => {
+  if (game) {
+    game.resize()
+    if (dialog === 'viewmodel') fittingRoom.draw(performance.now(), true)
+    else if (phase === 'pause') game.render()
+    if (phase === 'live') perf.resume(game)
+  }
+})
+window.addEventListener('keydown', (e) => {
+  if (phase !== 'live') {
+    if (e.repeat) return
+    if (e.code === 'Enter' && dialog === 'result') {
+      e.preventDefault()
+      start(game.duel)
+    } else if (e.code === 'Escape' && dialog) close()
+    else if (e.code === 'KeyP' && dialog === 'pause') resume()
+    else if (
+      e.code === 'Enter' &&
+      phase === 'home' &&
+      !dialog &&
+      (!e.target.closest('button') || e.target.closest('[data-d]'))
+    ) {
+      e.preventDefault()
+      start()
+    }
+    return
+  }
+  if (e.metaKey || e.altKey || e.code === 'F11' || e.code === 'F12') return
+  e.preventDefault()
+  if (e.repeat) return
+  if (e.code === 'KeyB') return openArsenal()
+  if (e.code === 'F3') return meter.toggle()
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    pause()
+    return
+  }
+  game.keys.add(e.code)
+  game.action(e.code)
+})
+window.addEventListener('keyup', (e) => game?.keys.delete(e.code))
+gl.addEventListener('contextmenu', (e) => e.preventDefault())
+function startFiring() {
+  if (game.duel?.blocked) return
+  game.fire = true
+  if (game.end || game.reload || game.swap || game.dash || game.nade.motion) return
+  if (game.shotDelay > 0 && game.shotDelay <= 0.041) game.buffered = true
+  if (!game.shotDelay) {
+    game.syncCamera()
+    game.buffered = false
+    game.shoot()
+  }
+}
+gl.addEventListener('mousedown', (e) => {
+  if (phase !== 'live' || coarse || arsenal.visible) return
+  if (e.button === 2 && !game.end && !game.duel?.blocked && !game.power.action('AltFire')) game.zoom = true
+  if (e.button === 0) {
+    mouse.retry()
+    perf.fire(e.timeStamp)
+    startFiring()
+  }
+})
+window.addEventListener('mouseup', (e) => {
+  if (game) {
+    if (e.button === 2) game.zoom = false
+    if (e.button === 0) game.fire = false
+  }
+})
+gl.addEventListener('wheel', (e) => {
+  if (phase === 'live' && !arsenal.visible && !game.swap) game.action('KeyV')
+})
+// Independent touch pointers allow simultaneous walking, aiming and firing.
+const pointers = new Map()
+function clearTouch() {
+  pointers.clear()
+  $('stick').firstElementChild.style.transform = ''
+}
+document.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch' || phase !== 'live' || arsenal.visible) return
+  const el = e.target.closest('[data-key],#stick,#gl')
+  if (!el) return
+  const action = el.dataset.key || el.id
+  el.setPointerCapture(e.pointerId)
+  pointers.set(e.pointerId, { action, x: e.clientX, y: e.clientY })
+  if (action === 'shoot') startFiring()
+  else if (action === 'ads') {
+    if (!game.power.action('AltFire')) game.zoom = !game.zoom
+  } else {
+    if (action === 'Space') game.keys.add(action)
+    game.action(action)
+  }
+})
+document.addEventListener('pointermove', (e) => {
+  const p = pointers.get(e.pointerId)
+  if (!p || phase !== 'live') return
+  if (p.action === 'stick') {
+    const { x, y, width: w } = $('stick').getBoundingClientRect()
+    let dx = e.clientX - x - w / 2,
+      dy = e.clientY - y - w / 2,
+      n = Math.max(32, Math.hypot(dx, dy))
+    game.stick = { x: dx / n, y: dy / n }
+    $('stick').firstElementChild.style.transform =
+      'translate(' + (32 * dx) / n + 'px,' + (32 * dy) / n + 'px)'
+  } else if (p.action === 'gl' || p.action === 'shoot')
+    game.look((e.clientX - p.x) * 2.3, (e.clientY - p.y) * 2.3)
+  p.x = e.clientX
+  p.y = e.clientY
+})
+function touchEnd(e) {
+  const p = pointers.get(e.pointerId)
+  if (!p) return
+  if (p.action === 'stick') {
+    game.stick = { x: 0, y: 0 }
+    $('stick').firstElementChild.style.transform = ''
+  }
+  if (p.action === 'shoot') game.fire = false
+  if (p.action === 'Space') game.keys.delete('Space')
+  pointers.delete(e.pointerId)
+}
+document.addEventListener('pointerup', touchEnd)
+document.addEventListener('pointercancel', touchEnd)
+// A fixed 7.8125 ms quantum for physics and networking. The timer keeps
+// simulation moving between renders on displays below 128 Hz. Both entry
+// points consume the same elapsed time, so a frame cannot double-step.
+let pump, accumulator, tickCount, sampledAt
+const rooms = lobby({ show, enter: start, home })
+function resetTimer() {
+  clearInterval(pump)
+  accumulator = tickCount = 0
+  sampledAt = last
+  $('tps').textContent = '…'
+}
+function advance(now) {
+  if (phase !== 'live' || now <= last) return
+  const dt = now - last
+  accumulator += Math.min(dt, 250) / 1000
+  const before = tickCount
+  last = now
+  while (accumulator >= STEP && phase === 'live') {
+    game.update(STEP)
+    accumulator -= STEP
+    tickCount++
+    meter.tick()
+  }
+  if (before !== tickCount) perf.step(tickCount - before, performance.now() - now, Math.max(0, dt - 250))
+  if (game.duel && now - sampledAt >= 1000) {
+    $('tps').textContent = Math.round((tickCount * 1000) / (now - sampledAt))
+    tickCount = 0
+    sampledAt = now
+  }
+}
+function frame() {
+  requestAnimationFrame(frame)
+  if (dialog === 'viewmodel') return fittingRoom.draw(performance.now())
+  if (phase !== 'live') return
+  const t = performance.now()
+  perf.poll()
+  advance(t)
+  if (phase !== 'live') return
+  if (arsenal.visible) arsenal.update()
+  perf.begin(t)
+  if (!game.end) game.syncCamera()
+  game.render(perf)
+  perf.finish(game)
+  meter.frame()
+}
+apply()
+requestAnimationFrame(frame)

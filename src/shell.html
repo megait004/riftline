@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>RIFTLINE • Cảng Mây</title><link rel="icon" href="data:,"><!--style--></head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z M16 8Q20 12 16 16 M19 5Q26 12 19 19"/></symbol>
+<symbol id="silent" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z M16 9L22 15 M16 15L22 9"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4H9 M15 4H20V9 M20 15V20H15 M9 20H4V15"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4V9H4 M20 9H15V4 M15 20V15H20 M4 15H9V20"/></symbol>
+<symbol id="cog" viewBox="0 0 24 24"><path d="M10 2H14L15 5L17 6L20 5.8L22 9L20 11V13L22 15L20 18.2L17 18L15 19L14 22H10L9 19L7 18L4 18.2L2 15L4 13V11L2 9L4 5.8L7 6L9 5Z"/><circle cx="12" cy="12" r="3.4"/></symbol>
+<symbol id="bot" viewBox="0 0 24 24"><path d="M4 11L6 6H18L20 11V18L17 20H7L4 18Z M12 6V2 M10 2H14 M1 12V16 M23 12V16 M7 12L10 13 M14 13L17 12 M10 17H14"/></symbol>
+<symbol id="win" viewBox="0 0 24 24"><path d="M6 4H18V9Q18 15 12 16Q6 15 6 9Z M6 6H2Q2 12 7 12 M18 6H22Q22 12 17 12 M12 16V20 M7 21H17"/></symbol>
+<symbol id="board" viewBox="0 0 24 24"><path d="M1 5H23V19H1Z M4 9H6 M9 9H11 M14 9H16 M18 9H20 M4 12H6 M9 12H11 M14 12H16 M18 12H20 M7 15H17"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M4 20V12H7V20Z M11 20V7H14V20Z M18 20V3H21V20Z"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 22Q4 14 4 10a8 8 0 1 1 16 0Q20 14 12 22Z"/><circle cx="12" cy="10" r="3"/></symbol>
+<symbol id="bolt" viewBox="0 0 24 24"><path d="M2 19L10 12 6 5H11L15 12 7 19Z M12 19L18 12 14 5H18L22 12 16 19Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1V7M12 17V23M1 12H7M17 12H23"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M4 4L20 20 M20 4L4 20"/></symbol>
+<symbol id="return" viewBox="0 0 24 24"><path d="M21 5V15H4L10 9M4 15L10 21"/></symbol>
+<symbol id="armor" viewBox="0 0 24 24"><path d="M4 5L12 2L20 5V13L12 22L4 13Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="life" viewBox="0 0 24 24"><path d="M9 2H15V9H22V15H15V22H9V15H2V9H9Z" fill="currentColor" stroke="none"/></symbol>
+</defs></svg>
+<canvas id="gl" hidden></canvas>
+<section id="home">
+<div class="back"></div><div class="dust"></div>
+<div class="brand"><svg viewBox="0 0 57 48" fill="currentColor"><path d="M0 44L20 4H40L34 15H26L11 44Z M20 28L43 10L37 22H55L20 48L29 30Z M45 4H57L50 16H39Z"/></svg><span>TACTICAL FPS</span></div>
+<main>
+<h1 aria-label="Riftline"><svg viewBox="0 0 521 106" fill="currentColor" role="img" aria-label="RIFTLINE"><g transform="translate(20 2) skewX(-11)" fill-rule="evenodd">
+<path d="M0 0H54L67 13V51L54 63L70 102H43L25 55V102H0V42H42V21H0Z"/>
+<path d="M75 0H100V102H75Z M109 0H171V22H134V40H163V62H134V102H109Z M178 0H247V22H225V102H200V22H178Z"/>
+<path d="M255 0H280V80H315L306 102H255Z M322 0H347V102H322Z M356 0H380L404 51V0H427V102H404L379 49V102H356Z M436 0H500V22H461V40H493V61H461V80H500L490 102H436Z"/>
+<path fill="#ff503e" d="M0 26H34L24 37H0Z M493 102L502 82V102Z"/>
+</g></svg></h1>
+<div class="mode"><svg class="i"><use href="#bot"/></svg>1 ĐẤU 4 BOT<b></b><svg class="i"><use href="#win"/></svg>THẮNG 5 VÒNG</div>
+<div class="setup">
+<div class="eyebrow">CHỌN ĐẶC VỤ<i></i></div>
+<div id="agents" role="group" aria-label="Chọn đặc vụ">
+<button data-agent="0"><img src="portrait-0" alt=""><span>JETT<small>Gió · Phi dao</small></span></button>
+<button data-agent="1"><img src="portrait-1" alt=""><span>NEON<small>Điện · Tốc độ</small></span></button>
+</div>
+<div class="eyebrow">ĐỘ KHÓ<i></i></div>
+<div id="levels" role="group" aria-label="Độ khó">
+<button data-d="0"><span class="bars"><i></i></span>Dễ</button>
+<button data-d="1" aria-pressed="true"><span class="bars"><i></i><i></i></span>Thường</button>
+<button data-d="2"><span class="bars"><i></i><i></i><i></i></span>Khó</button>
+</div>
+<button class="cta" id="start"><svg viewBox="0 0 22 24" width="22" height="24"><path d="M1 0L21 12L1 24Z" fill="currentColor"/></svg>ĐẤU VỚI BOT<kbd><svg class="i"><use href="#return"/></svg></kbd></button>
+<button id="online"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6.5q7 3 14 0M5 17.5q7-3 14 0"/></svg>ĐẤU ONLINE <b>1v1</b><span>128 TICK</span></button>
+</div>
+</main>
+<div class="links"><button data-open="help"><svg class="i"><use href="#board"/></svg>Điều khiển</button><b></b><button data-open="stats"><svg class="i"><use href="#chart"/></svg>Thống kê</button></div>
+<button class="map" data-open="mapInfo"><svg class="i"><use href="#pin"/></svg><span>BẢN ĐỒ<strong>CẢNG MÂY</strong></span></button>
+</section>
+<nav id="actions">
+<button id="audio" title="Tắt âm thanh"><svg class="i"><use href="#sound"/></svg></button>
+<button id="full" title="Toàn màn hình"><svg class="i"><use href="#expand"/></svg></button>
+<button data-open="settings" title="Cài đặt"><svg class="i"><use href="#cog"/></svg></button>
+</nav>
+<section id="hud" hidden>
+<output id="perf" hidden></output>
+<div id="scope" hidden aria-hidden="true">
+<svg viewBox="-400 -400 800 800" fill="none" stroke="#091119">
+<circle r="392" stroke-width="8"/><circle r="382" opacity=".6"/>
+<g stroke-width="1.6"><path d="M-398 0H-7M7 0H398M0-398V-7M0 7V398"/>
+<path id="marks" d="M40-4V4 M80-7V7 M120-4V4 M160-9V9 M200-4V4 M240-7V7 M280-4V4"/>
+<use href="#marks" transform="rotate(180)"/><use href="#marks" transform="rotate(90)"/><use href="#marks" transform="rotate(-90)"/>
+</g>
+<path stroke-width="6" d="M-398 0H-296M296 0H398M0 297V398"/>
+<circle r="366" stroke="#cff1ff" opacity=".35" stroke-dasharray="2 46"/>
+</svg></div>
+<div id="dazzle"></div><div id="netStats"><b>P2P</b> <span id="ping">…</span> · <span id="tps">128</span> TICK</div><div id="countIn"></div>
+<div id="wind"></div><div id="shock"></div><div id="agentSkill"></div><div id="vignette"></div><div id="aura"></div><div id="damage"></div>
+<canvas id="radar" width="400" height="400"></canvas>
+<div class="score"><div class="wing ally"><i></i></div><div id="blue">0</div><div id="clock">1:15</div><div id="red">0</div><div class="wing rivals" id="rivals"><i></i><i></i><i></i><i></i></div></div>
+<div class="round">VÒNG <span id="round">1</span> <span class="ticks">//</span> <svg class="i"><use href="#bot"/></svg> <span id="left">4</span></div>
+<div id="feed"></div>
+<div id="aim"><i></i><i></i><i></i><i></i></div>
+<div id="hit"></div><div id="dot"></div>
+<svg id="bearing" viewBox="0 0 100 100" fill="#ff412c"><path d="M23 12Q50 -4 77 12Q50 5 23 12Z M46 12H54L50 15Z"/></svg>
+<div id="ribbon" hidden><svg viewBox="0 0 110 110" fill="none">
+<g stroke="currentColor" transform="translate(55,55)">
+<circle r="38" fill="#091d2694" stroke-opacity=".53"/><circle r="33" stroke-width="2" stroke-dasharray="42 10"/>
+<path d="M-45 0L-40-4L-35 0L-40 4Z M45 0L40 -4L35 0L40 4Z M-4 -42L0 -48L4 -42L0 -38Z M-6 38L0 49L6 38" fill="currentColor"/>
+<g class="radiance"><circle r="45" stroke-width="3" stroke-dasharray="1 15"/><circle r="41" stroke-dasharray="33 53"/></g>
+</g>
+<path d="M29 34L53 48L48 54L36 49ZM81 34L57 48L62 54L74 49ZM32 54L46 59L52 66L41 62ZM78 54L64 59L58 66L69 62Z" fill="currentColor"/>
+<path d="M55 42L61 55L55 76L49 55Z" fill="white"/></svg>
+<b id="award"></b></div>
+<div id="loading" hidden></div>
+<div id="flashMessage"></div><div id="hint"></div>
+<div class="status"><svg class="i"><use href="#life"/></svg><span id="hp"></span><svg class="i"><use href="#armor"/></svg><span id="shield"></span><div><i id="lifeBar"></i></div></div>
+<button type="button" id="openArsenal" aria-label="Chọn vũ khí" aria-keyshortcuts="B"><kbd>B</kbd> Vũ khí</button>
+<div class="ammo"><span id="gun"></span><strong id="mag"></strong> <small id="reserve"></small><div class="clipTrack"><i id="clipLine"></i></div></div>
+<div class="dash" id="utility"><div><svg class="i" viewBox="0 0 24 24"><path d="M12 2v5m0 10v5M2 12h5m10 0h5M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/><circle cx="12" cy="12" r="2"/></svg><span id="nades">2</span></div><label>F</label></div>
+<div class="dash" id="rush"><div><svg class="i"><use href="#bolt"/></svg><span id="cooldown"></span></div><label>E</label></div>
+<div id="roundMsg" hidden><small></small><strong></strong><span></span></div>
+<div id="touch"><div id="stick"><i></i></div>
+<button data-key="shoot">BẮN</button><button data-key="ads"><svg class="i"><use href="#target"/></svg></button>
+<button data-key="Digit4" aria-label="Operator">OP</button><button data-key="Digit3" aria-label="Dao"><svg class="i" viewBox="0 0 24 24"><path d="M4 3l12 12-3 3C7 16 4 11 4 3ZM12 19l7-7m-3 4 5 5"/></svg></button><button data-key="KeyX">X</button><button data-key="KeyF">F</button><button data-key="Space">↑</button><button data-key="KeyE"><svg class="i"><use href="#bolt"/></svg></button><button data-key="KeyR">R</button><button data-key="KeyY" aria-label="Xem vũ khí">Y</button><button data-key="KeyC">C</button><button data-key="KeyQ">Q</button><button data-key="KeyV">⇄</button></div>
+</section>
+<button id="hold" hidden title="Tạm dừng">Ⅱ</button>
+<dialog id="arsenal" aria-labelledby="arsenalTitle">
+<div class="armoryBody">
+<header><h2 id="arsenalTitle">Chọn vũ khí</h2>
+<button type="button" id="closeArsenal" aria-label="Đóng bảng vũ khí"><svg class="i"><use href="#cross"/></svg></button></header>
+<div class="armoryGrid">
+<button class="weaponCard" type="button" data-slot="0" aria-keyshortcuts="1">
+<span class="weaponType"><kbd>1</kbd>Súng trường<span class="equipped">Đang cầm</span></span>
+<img alt="" src="weapon-0.webp" draggable="false">
+<span class="weaponName">GAIA<span class="weaponAmmo"></span></span>
+</button>
+<button class="weaponCard" type="button" data-slot="1" aria-keyshortcuts="2">
+<span class="weaponType"><kbd>2</kbd>Súng lục<span class="equipped">Đang cầm</span></span>
+<img alt="" src="weapon-1.webp" draggable="false">
+<span class="weaponName">LYNX-12<span class="weaponAmmo"></span></span>
+</button>
+<button class="weaponCard" type="button" data-slot="2" aria-keyshortcuts="3">
+<span class="weaponType"><kbd>3</kbd>Cận chiến<span class="equipped">Đang cầm</span></span>
+<img alt="" src="weapon-2.webp" draggable="false">
+<span class="weaponName">PRIME KARAMBIT<span class="weaponAmmo"></span></span>
+</button>
+<button class="weaponCard" type="button" data-slot="3" aria-keyshortcuts="4">
+<span class="weaponType"><kbd>4</kbd>Súng bắn tỉa<span class="equipped">Đang cầm</span></span>
+<img alt="" src="weapon-3.webp" draggable="false">
+<span class="weaponName">OPERATOR<span class="weaponAmmo"></span></span>
+</button>
+</div>
+<footer><span>Trận đấu vẫn tiếp diễn</span><span class="armoryKeys">Chọn <kbd>1–4</kbd> Đóng <kbd>B</kbd> / <kbd>Esc</kbd></span></footer>
+</div>
+</dialog>
+<div id="veil" hidden>
+<section class="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
+<button id="close" title="Đóng"><svg class="i"><use href="#cross"/></svg></button>
+<h2 id="heading"></h2>
+<div id="lobby" hidden>
+<div class="roomMap"><svg class="i"><use href="#pin"/></svg>CẢNG MÂY <b>1v1</b> THẮNG 5 VÒNG</div>
+<div id="roomAgents" role="group" aria-label="Chọn đặc vụ trước khi sẵn sàng"></div><p id="roomStatus" role="status"></p>
+<div id="options">
+<button class="cta" id="createRoom">TẠO PHÒNG</button>
+<button class="secondary" id="manual">Ghép trực tiếp bằng mã</button>
+</div>
+<div id="manualOptions" hidden>
+<button class="secondary" id="makeOffer">Tạo mã mời</button>
+<button class="secondary" id="useOffer">Tôi có mã mời</button>
+</div>
+<div id="sharing" hidden>
+<label id="shareTitle" for="invite"></label>
+<div class="copyLine"><input readonly id="invite" spellcheck="false"><button id="copyInvite">Sao chép</button></div>
+</div>
+<div id="pasting" hidden>
+<label id="pasteTitle" for="remoteCode">Dán mã của bạn chơi</label><input id="remoteCode" autocomplete="off" spellcheck="false" placeholder="RL1.…">
+<button id="acceptCode" class="secondary">Kết nối</button>
+</div>
+<button class="cta" id="joinRoom" hidden>VÀO PHÒNG</button>
+<button class="cta" id="ready" hidden>SẴN SÀNG</button>
+<p class="tip">WebRTC kết nối hai máy trực tiếp. Chỉ chia sẻ lời mời với người bạn tin tưởng vì hai bên có thể thấy địa chỉ IP của nhau.</p>
+</div>
+<div id="help" hidden>
+<p id="goalHelp">Hạ hết 4 bot trong 75 giây. Bên nào thắng 5 vòng trước sẽ thắng trận. Bạn có 2 flash mỗi vòng. Quay lưng hoặc nấp sau vật cản để tránh bị mù, kể cả khi tự ném flash. Bot cũng có thể né.</p>
+<div class="rows">
+<div>Di chuyển <span>W A S D</span></div><div>Bắn / ngắm <span>Chuột trái / phải</span></div>
+<div>Đi chậm / ngồi <span>Shift / Ctrl</span></div><div>Nhảy <span>Space</span></div>
+<div>Ném flash <span>F</span></div><div>Xem vũ khí / chém mạnh <span>Y / Chuột phải</span></div>
+<div>Chọn vũ khí <span>B</span></div><div>Nạp đạn <span>R</span></div><div>Gaia / Súng lục / Dao / OP <span>1 · 2 · 3 · 4</span></div><div>Đổi súng nhanh <span>V / lăn chuột</span></div>
+<div>Jett · Khói / Bật cao / Lướt / Phi dao <span>C Q E X</span></div>
+<div>Giữ Space để lượn · Phóng hết dao <span>Chuột phải</span></div>
+<div>Neon · Tường / Choáng / Chạy / Tia điện <span>C Q E X</span></div>
+<div>Neon · Trượt khi đang chạy <span>Chuột phải</span></div><div>FPS / Chuột / Tick <span>F3</span></div>
+<div>Tạm dừng <span>Esc / P</span></div>
+</div><p class="tip">Đứng yên để bắn chính xác hơn. Một phát trúng đầu có thể hạ bot.</p>
+<details><summary>Nguồn model 3D</summary><div id="credits"></div></details></div>
+<div id="mapInfo" hidden><canvas width="500" height="500" id="plan"></canvas><p class="legend"><span>◆ &nbsp; Điểm xuất phát</span><span>◆ &nbsp; Bot</span></p></div>
+<div id="stats" class="rows" hidden></div>
+<div id="viewmodel" hidden>
+<div class="vmRow" id="vmGuns" role="group" aria-label="Xem trước vũ khí">
+<button data-gun="0">Gaia</button><button data-gun="1">Súng lục</button><button data-gun="2">Dao</button><button data-gun="3">OP</button>
+</div>
+<div class="vmRow" id="vmPresets" role="group" aria-label="Kiểu cầm">
+<button data-vm="standard">Mặc định</button><button data-vm="compact">Gọn</button><button data-vm="close">Cận cảnh</button>
+</div>
+<div id="vmRanges"></div>
+<button class="secondary" id="vmMotion" aria-pressed="false">Thử chạy và lia súng</button>
+<button class="cta" id="vmDone">XONG</button>
+</div>
+<div id="settings" hidden>
+<button class="secondary" data-open="viewmodel">Vị trí và chuyển động vũ khí</button>
+<label class="mouseOpt" for="raw">Chuột</label><select class="mouseOpt" id="raw"><option value="1">Raw · Trực tiếp</option><option value="2">Raw · Theo khung hình</option><option value="0">Theo hệ điều hành</option></select>
+<label for="reduced">Hiệu ứng</label><select id="reduced"><option value="0">Đầy đủ</option><option value="1">Giảm chớp sáng và rung súng</option></select>
+<label>Độ nhạy chuột <output id="sensValue"></output></label><input id="sens" type="range" aria-label="Độ nhạy chuột" min="10" max="200" step="5">
+<label>Âm lượng <output id="volValue"></output></label><input id="vol" type="range" aria-label="Âm lượng" min="0" max="100" step="5">
+<label for="gaiaWindow">Chuỗi hạ gục Gaia</label><select id="gaiaWindow"><option value="5">Liên tiếp trong 5 giây</option><option value="0">Giữ chuỗi đến khi thua</option></select>
+<div id="gaiaListen"><span>Nghe thử từng mạng</span><output id="gaiaState" aria-live="polite"></output></div>
+<div id="gaiaCues" role="group" aria-label="Nghe thử âm hạ gục Gaia"></div>
+<div id="gaiaFiles">
+<input id="gaiaInput" type="file" multiple hidden accept="audio/*,.mp3,.wav,.ogg,.m4a">
+<button type="button" id="addGaia">Chọn file âm thanh</button>
+<button type="button" id="resetGaia" hidden>Khôi phục</button>
+</div>
+<small id="gaiaInfo" role="status"></small>
+<label for="quality">Đồ họa</label><select id="quality"><option value="0">Thấp</option><option value="3">Thi đấu · Ưu tiên FPS</option><option value="1">Cân bằng · Tự động</option><option value="2">Cao · Siêu lấy mẫu</option></select>
+<label for="outline">Viền đối thủ</label><select id="outline"><option value="1">Tím hồng</option><option value="2">Đỏ</option><option value="3">Vàng</option><option value="0">Tắt</option></select>
+<label for="reticle">Màu tâm ngắm</label><select id="reticle"><option value="#58ffe4">Xanh ngọc</option><option value="#ffffff">Trắng</option><option value="#ff514e">Đỏ</option><option value="#e8ff54">Vàng</option></select>
+</div>
+<div id="pause" hidden>
+<button class="cta" id="resume">TIẾP TỤC</button><button class="secondary" data-open="viewmodel">Vị trí và chuyển động vũ khí</button><button class="secondary" data-open="settings">Cài đặt</button><button class="secondary" data-open="help">Điều khiển</button><button class="secondary" id="exit">Rời trận</button>
+</div>
+<div id="result" hidden><div class="outcome"></div><div class="rows"></div><button id="replay" class="cta">CHƠI LẠI</button><button id="back" class="secondary">Về sảnh</button></div>
+</section></div>
+<div id="toast" hidden></div>
+<!--js--><!--license-->
+</body></html>

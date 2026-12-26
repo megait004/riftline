@@ -1,0 +1,67 @@
+# Đo FPS và tìm nguyên nhân khựng trong RIFTLINE
+
+## Lấy báo cáo trên máy đang chơi
+
+1. Mở [game](https://riftline-duel-7f42.code0411.workers.dev/) trong Chrome hoặc Edge. Chơi khoảng 15 giây, thử quay nhanh, bắn, đổi vũ khí và di chuyển như lúc bạn thấy trễ.
+2. Nhấn **P** ngay sau khi thấy khựng. Mở Console bằng **Ctrl + Shift + J**.
+3. Chạy lệnh sau và dán kết quả vào cuộc trò chuyện.
+
+```js
+copy(devMode())
+```
+
+[Tiện ích copy của Chrome DevTools](https://developer.chrome.com/docs/devtools/console/utilities#copy) sao chép báo cáo vào clipboard. Có thể xem trước bằng `devMode()` hoặc xóa mẫu bằng `devMode('reset')`. Nếu trình duyệt không có tiện ích copy, chạy `JSON.stringify(devMode())` rồi sao chép chuỗi trả về.
+
+[Trình đo](src/perf.js) giữ tối đa 2.048 khung trong 15 giây gần nhất trước khung cuối cùng. Tạm dừng giữ lại các mẫu. Vào trận mới, đổi độ phân giải, chế độ đồ họa hoặc tùy chọn chuột sẽ bắt đầu lại phép đo. Số liệu chỉ nằm trong bộ nhớ tab. Báo cáo không ghi IP, link mời, thông tin kết nối SDP hay quãng rê chuột cụ thể.
+
+## Cách đọc kết quả
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `frameMs` | Khoảng cách giữa hai lần trình duyệt gọi vẽ. Để đều 120 FPS, mỗi khung cần khoảng 8,33 ms. p95 là thời gian mà 95% số mẫu không vượt quá. |
+| `worstFrames` | Năm khung chậm nhất. Xem cả `previousCpuMs` vì khoảng cách dài có thể do việc ở khung trước. |
+| `mainThreadMs` | Tổng thời gian đo trong phần mô phỏng và hàm dựng hình. Phần việc khác của trình duyệt có thể nằm ngoài hai đoạn này. |
+| `simulationMs`, `ticksPerSecond` | Chi phí cập nhật game và số bước mô phỏng mỗi giây. `discardedSimulationMs` ghi thời gian bị cắt khi một khoảng trễ vượt giới hạn 250 ms. |
+| `hudMs`, `poseAndEffectsMs` | Cập nhật giao diện, tư thế tay súng và hiệu ứng. |
+| `worldSubmitMs`, `weaponSubmitMs` | Thời gian CPU gửi lệnh cho cảnh và vũ khí, gồm cả thời gian chờ trình điều khiển nếu có. |
+| `gpuMs` | Thời gian GPU cho hai lượt vẽ. [WebGL timer query](https://developer.mozilla.org/en-US/docs/Web/API/EXT_disjoint_timer_query) lấy mẫu khoảng 1/20 khung và [đọc kết quả khi sẵn sàng](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext/getQueryParameter). Giá trị null nghĩa là thiếu mẫu hợp lệ hoặc trình duyệt không hỗ trợ. |
+| `mouse` | Nguồn input, độ trễ đến callback và từ sự kiện chuột đến sau khi gửi lệnh vẽ. Số đo dừng trước lúc khung xuất hiện trên màn hình. |
+| `net` | Chỉ có trong 1v1. RTT, số gói vị trí nhận và gửi, hàng đợi và số lần bỏ qua gửi. Khoảng cách tick giữa vị trí mới nhất và vị trí đang nội suy có thể tăng khi mạng chập chờn. |
+| `longTasks` | Các tác vụ dài được trình duyệt ghi nhận nếu có hỗ trợ. Tối đa 64 mẫu gần nhất. |
+| `findings` | Các dấu hiệu cần kiểm tra thêm. Nên đối chiếu với thao tác gây khựng và số liệu của khung tương ứng. |
+
+Khi GPU mất nhiều thời gian, vào **Cài đặt → Đồ họa → Thi đấu**. Chế độ này giữ bóng cơ bản và giới hạn bề mặt 3D ở 86% độ phân giải theo mỗi chiều, tối đa 1,45 triệu pixel. Chế độ **Thấp** bỏ bản đồ bóng. **Cân bằng** giữ đổ bóng mềm và bỏ MSAA. **Cao** tăng độ phân giải dựng hình trong giới hạn 4,3 triệu pixel, phù hợp khi viền vật thể có răng cưa.
+
+## V3 và độ trễ khi quay chuột
+
+Trong báo cáo v2 ở 1920 × 919, game đạt 56,06 FPS và 127,94 tick/s. Thời gian trung vị từ dấu thời gian sự kiện đến hàm xử lý là 1,4 ms. Tính đến lúc gửi xong lệnh vẽ là 13,7 ms, p95 là 21,7 ms. GPU mất 13,78 ms ở trung vị của 23 mẫu, trong khi phần CPU đo được là 6,9 ms. Các giai đoạn có thể chạy chồng nhau. Không cộng các trung vị này để suy ra độ trễ toàn hệ thống.
+
+V3 giảm số lệnh vẽ bản đồ, giảm dao động vũ khí khi xoay và giữ hướng camera bám trực tiếp theo delta chuột. Ở Cân bằng và Thi đấu, khi có đủ mẫu GPU quá ngân sách liên tiếp, game giảm độ phân giải cảnh 3D rồi tăng lại khi tải giảm. Kích thước HUD và góc nhìn giữ nguyên. Trình duyệt thiếu bộ đếm GPU sẽ giữ mức cơ sở.
+
+- So sánh `mouse.movingFrameMs`, `mouse.fastTurnFrameMs` và `mouse.stillFrameMs` để phát hiện khựng riêng lúc xoay. Nhóm quay nhanh tính từ 20 đơn vị chuyển động cộng dồn mỗi khung.
+- `mouse.dispatchMs` đo từ sự kiện tới hàm xử lý. `mouse.handlerToFrameStartMs` đo từ hàm xử lý tới đầu khung. `mouse.fastTurnSubmitMs` đo từ sự kiện cuối đến lúc gửi xong lệnh vẽ ở nhóm quay nhanh.
+- [Chrome có thể gom sự kiện chuột theo khung hình](https://developer.chrome.com/blog/aligning-input-events/). Để đối chiếu, thử **Raw · Trực tiếp** với [pointerrawupdate](https://developer.mozilla.org/en-US/docs/Web/API/Element/pointerrawupdate_event) rồi **Raw · Theo khung hình** với mousemove. Chỉ đổi một tùy chọn mỗi lượt.
+- `gpuPendingNextFrame.busy` đếm số lần [kiểm tra WebGL không chờ](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext/clientWaitSync) mà GPU chưa xong khung trước. Đọc cùng `samples`, `gpuMs` và `renderScale`. Phép đo này không biết màn hình đã quét tới đâu.
+- `audio.sampleRateHz` cho biết tần số lấy mẫu thực tế. Bộ lọc giới hạn cả hai đầu quét theo [giới hạn tần số Web Audio](https://developer.mozilla.org/en-US/docs/Web/API/BiquadFilterNode/frequency).
+
+### Thử cùng góc nhìn ở v2 và v3
+
+Một lượt mỗi bản bằng Chrome tự động, 1920 × 919, 7 giây xoay camera, bắn và nạp đạn, âm thanh 8 kHz. Cả hai bản vẽ ở tỷ lệ 1 và chạy 128 tick/s. Kịch bản điều khiển camera bằng mã, không đo chuột vật lý.
+
+| Bản | FPS | Lệnh vẽ p50 | Tam giác p50 | GPU p50 | Khoảng khung p95 | Cảnh báo bộ lọc |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| v2 | 156,14 | 122 | 349.278 | 3,72 ms | 8,2 ms | 76 |
+| v3 | 165 | 95 | 308.840 | 3,22 ms | 6,3 ms | 0 |
+
+## So sánh ở lần tối ưu trước
+
+Dùng Chrome trên Windows, cửa sổ 1920 × 1080, thử xoay góc nhìn lặp lại trong đấu bot. Giữ độ phân giải 3D ở 1920 × 1080 cho cả hai bản. Mỗi lượt bỏ qua khoảng 0,8 giây đầu rồi đo khoảng 4,5 giây. Đo phát bắn đầu bằng cách phát sự kiện bấm chuột sau một lần vẽ và bấm giờ đến callback kế tiếp sau khi game gửi lệnh vẽ. Phép thử không đo cảm biến chuột hay thời gian quét màn hình.
+
+| Bản | FPS của ba lượt | FPS trung vị | Khoảng khung p95 | Phát bắn đầu | Tam giác/khung |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Trước | 82, 69, 80 | 80 | 17,8 ms | 61,9 ms | 332.062 |
+| Sau | 135, 135, 136 | 135 | 11,7 ms | 7,8 ms | 228.426 |
+
+Các cột tóm tắt lấy trung vị của ba lượt. Chia bản đồ theo ô giúp loại vật thể ngoài góc nhìn và tăng số lượt gọi vẽ trung vị từ 66 lên 78. Vẽ trời sau vật thể đặc giúp bỏ qua vùng đã bị che. Tạo sẵn shader và dữ liệu hiệu ứng khi vào trận giảm việc phát sinh trong phát súng đầu. Thời gian cập nhật HUD trung vị giảm từ 0,3 xuống 0,1 ms. Tốc độ thực tế vẫn phụ thuộc GPU, trình duyệt và màn hình.
+
+Chạy `bun run bench` để đo lại [kịch bản xoay camera](tests/bench.mjs) và `bun run test` để kiểm tra game cùng [báo cáo console](tests/perf.mjs). Trên PowerShell, đặt `$env:QUALITY='3'` trước khi đo để thử chế độ Thi đấu.

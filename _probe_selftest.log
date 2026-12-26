@@ -1,0 +1,11 @@
+
+=== MOUSE REPORT-RATE PROBE ===
+Starting in 3 seconds. Then SHAKE / CIRCLE the mouse fast for 5 seconds.
+(keep shaking until it prints the result)
+
+reports=552  rate=110 Hz  mean_gap=8.255 ms  median_gap=0.411 ms  p95_gap=16.141 ms  max_gap=32.10 ms
+gaps<=1.5ms: 276 (50.1%)   gaps>4ms: 275   gaps>8ms: 275   gaps>16ms: 48   total_pixels_moved=2208
+
+Interpretation:
+  ~1000 Hz, median gap ~1 ms, almost no gaps > 4 ms  -> mouse/USB path is HEALTHY
+  125 Hz (median gap ~8 ms) or many gaps > 8 ms      -> problem is the mouse report rate / USB hub

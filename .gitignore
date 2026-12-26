@@ -1,0 +1,6 @@
+node_modules/
+test-results/
+.playwright-cli/
+dist/
+.wrangler/
+valorant-demo.mp4
