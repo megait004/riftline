@@ -67,7 +67,7 @@
 <circle r="366" stroke="#cff1ff" opacity=".35" stroke-dasharray="2 46"/>
 </svg></div>
 <div id="dazzle"></div><div id="netStats"><b>RTC</b> <span id="ping">…</span> · <span id="tps">128</span> TICK</div><div id="countIn"></div>
-<div id="wind"></div><div id="shock"></div><div id="agentSkill"></div><div id="vignette"></div><div id="aura"></div><div id="damage"></div>
+<div id="wind"></div><div id="shock"></div><div id="agentSkill"></div><div id="skillGauge" hidden><i></i></div><div id="vignette"></div><div id="aura"></div><div id="damage"></div>
 <canvas id="radar" width="400" height="400"></canvas>
 <div class="score"><div class="wing ally"><span class="dmOnly">BẠN</span><i></i></div><div id="blue">0</div><div id="clock">9:00</div><div id="red">0</div><div class="wing rivals" id="rivals"><i></i><i></i><i></i><i></i><span class="dmOnly" id="dmLeader"></span></div></div>
 <button class="dmOnly" id="dmScore" aria-label="Bảng xếp hạng"><b id="dmRank"></b> / <span id="dmSize">1</span> <i></i> 40 MẠNG <kbd data-keylabel="Tab">Tab</kbd></button>
@@ -152,6 +152,7 @@
 <div>Neon · Trượt khi đang chạy <span>Chuột phải</span></div><div>FPS / Chuột / Tick <span><b data-keylabel="F3">F3</b></span></div>
 <div>Mở menu <span>Esc / <b data-keylabel="KeyP">P</b></span></div>
 </div><p class="tip">Đứng yên để bắn chính xác hơn. Giữ chuột phải để ngắm.</p>
+<details><summary>Thông số kỹ năng</summary><div id="skillGuide"></div></details>
 <details><summary>Nguồn model 3D</summary><div id="credits"></div></details></div>
 <div id="mapInfo" hidden><canvas width="500" height="500" id="plan"></canvas><p class="legend"><span>◆ &nbsp; Điểm xuất phát</span><span>◆ &nbsp; Điểm hồi sinh</span></p></div>
 <div id="stats" class="rows" hidden></div>

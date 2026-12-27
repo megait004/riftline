@@ -1,3 +1,4 @@
+import { abilityDamage, ultCost } from './abilities.js'
 import { V } from './mesh.js'
 import { elevation } from './arena.js'
 import { guns, shotSpec, damageAt } from './gun-stats.js'
@@ -15,6 +16,7 @@ export class Range {
   constructor(game) {
     this.game = game
     this.practice = true
+    game.power.stock.points = ultCost
     this.tick = 0
     this.finished = false
     this.me = {
@@ -114,8 +116,7 @@ export class Range {
     $('hud').classList.remove('practice')
     $('range').hidden = true
   }
-  shot(dir, part, end, gun) {
-    if (gun !== 0 && gun !== 1) return
+  shot(dir, part, end, gun, ads, burst = false) {
     const g = this.game
     if (!g.shotCount) this.marks.length = 0
     const spec = shotSpec(gun)
@@ -125,7 +126,14 @@ export class Range {
       if (this.marks.length < 40) this.marks.push(end.toArray())
       return
     }
-    const dmg = damageAt(spec, hit, closest, retained)
+    if ((gun === 2 || gun === 5) && closest > 2.18) return
+    const dmg = spec
+      ? damageAt(spec, hit, closest, retained)
+      : gun === 2
+        ? 75
+        : gun === 5
+          ? 100
+          : abilityDamage(gun, hit, closest, burst)
     const dealt = Math.min(dmg, target.hp)
     this.stats.hits++
     if (hit === 'head') this.stats.head++
@@ -146,6 +154,7 @@ export class Range {
     target.wait = respawn
     target.deaths++
     this.me.kills++
+    g.power.credit(true, gun, burst)
     publish('kill', {
       attacker: 0,
       victim: target.id,
@@ -203,7 +212,9 @@ export class Range {
     c.lineWidth = 1.2
     c.beginPath()
     rows.forEach(([x, y], i) =>
-      i ? c.lineTo(w / 2 + (x / scale) * r, w / 2 - (y / scale) * r) : c.moveTo(w / 2 + (x / scale) * r, w / 2 - (y / scale) * r),
+      i
+        ? c.lineTo(w / 2 + (x / scale) * r, w / 2 - (y / scale) * r)
+        : c.moveTo(w / 2 + (x / scale) * r, w / 2 - (y / scale) * r),
     )
     c.stroke()
     c.fillStyle = '#5bfae1'

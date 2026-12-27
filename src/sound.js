@@ -187,10 +187,15 @@ export const fx = {
     if (!ctx || !master.gain.value) return
     const s = enemy ? 0.46 / (1 + dist / 22) : 1
     const source = ctx.createBufferSource()
-    if (!pistol && !enemy) {
+    if (!pistol) {
       source.buffer = gaia
-      source.playbackRate.value = 0.994 + Math.random() * 0.012
-      source.connect(master)
+      if (enemy) {
+        const gain = ctx.createGain(),
+          stereo = ctx.createStereoPanner()
+        gain.gain.value = s
+        stereo.pan.value = pan
+        source.connect(gain).connect(stereo).connect(master)
+      } else source.connect(master)
       source.start()
       return
     }

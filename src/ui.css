@@ -2707,3 +2707,64 @@ body:has(#veil.fitting) #scope {
     font-size: 0.9em;
   }
 }
+#skillGuide h3 {
+  margin: 1em 0 0.36em;
+  font: 700 1.4em Display;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+#skillGuide strong {
+  color: var(--aqua);
+}
+#skillGuide p {
+  margin: 0.53em 0;
+}
+#skillGauge {
+  position: absolute;
+  width: min(16vw, 23vh);
+  height: 4px;
+  bottom: 10.6vh;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #062337c7;
+  box-shadow: 0 1px 4px #041b27a1;
+}
+#skillGauge i {
+  display: block;
+  width: var(--fill);
+  height: 100%;
+  background: linear-gradient(90deg, #42bfff, #83ffea);
+}
+#agentSkill .skill {
+  padding: 0.26em 0.55em 0.26em 0.28em;
+  border-left: 2px solid #61ffe1aa;
+  background: linear-gradient(95deg, #071e2bdf, #06162abd 85%, transparent);
+  min-width: 11em;
+}
+#agentSkill .spent {
+  opacity: 0.58;
+  border-color: #94a5b3;
+}
+#agentSkill .skill b {
+  min-width: 3em;
+  font-variant-numeric: tabular-nums;
+}
+#agentSkill .skill img {
+  width: 2em;
+  height: 2em;
+}
+#cooldown {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 500px), (max-height: 500px) {
+  #agentSkill .skill {
+    min-width: 0;
+  }
+  #agentSkill .skill span {
+    display: none;
+  }
+  #skillGauge {
+    bottom: 13vh;
+    width: 25vw;
+  }
+}

@@ -20,7 +20,7 @@ Game ưu tiên **Raw Input**. Nhấn **F3** trong trận để kiểm tra trạn
 
 [Xem động tác cầm súng, thay đạn và rút dao](Reload.webp). Bản đồ có bậc thang, sân cao và hai vòm cổng. Độ cao ảnh hưởng đến đường đạn và góc nhìn.
 
-Mỗi lần hồi sinh làm mới kỹ năng. Chuyển sang vũ khí thường sẽ kết thúc chiêu cuối.
+Mỗi lần hồi sinh làm mới các lượt kỹ năng cơ bản và di chuyển. Trong Deathmatch, hạ đối thủ hoặc bị hạ đều cộng một điểm chiêu cuối. Cần 8 điểm để bật X. Đổi sang súng rồi bấm X để dùng tiếp nếu còn dao hoặc thời gian. Khi khởi động và trong phòng luyện, X sẵn sàng từ đầu. Xem [bảng kỹ năng và cách đồng bộ](ABILITIES.md).
 
 [Tiếng bắn Gaia](Gaia.wav) · [Bảy âm báo hạ gục](Gaia-7K.wav) · [Xem phân tích chuyển động Prime Karambit](KARAMBIT.md)
 
@@ -32,7 +32,7 @@ Theo mặc định, mỗi mạng Gaia làm mới cửa sổ 5 giây tính theo t
 
 Trong **Cài đặt → Chuỗi hạ gục Gaia**, nhấn **Chọn file âm thanh** để nhập một hoặc nhiều hiệu ứng tự cung cấp. Đặt tên theo số mạng, chẳng hạn `2kill.mp3`, `3kill.wav` hoặc `gaia-4.ogg`. Chỉ các số có file mới được thay. Nhấn từng số để nghe thử. Âm riêng lưu cục bộ trong trình duyệt, không gửi cho đối thủ. Nút **Khôi phục** quay lại bộ âm đi kèm game.
 
-Mạng đầu dùng hiệu ứng từ tệp `gaias-vengeance-vandal-1kill.mp3` do người chơi cung cấp. Mạng 2–7 dùng các biến thể điều chỉnh tốc độ và tiếng vang từ mẫu này. [Công cụ nhập](import-gaia.mjs) nhận tệp `gaias-vengeance-vandal-1kill.mp3` đến `gaias-vengeance-vandal-7kill.mp3` và đổi sang PCM mono 24 kHz. Chạy `bun import-gaia.mjs "thư mục MP3"` trước khi dựng lại nếu có thêm mẫu. [Bộ phối](gaia-cues.mjs) ưu tiên bản thu có sẵn cho từng mức.
+Tiếng bắn và 7 âm hạ gục được tách từ video Gaia 7K do người chơi cung cấp. [Báo cáo](GAIA-7K.md) ghi mốc từng âm và cách ước tính độ giật. [Tệp CSV](Gaia-frames.csv) chứa toàn bộ 1.543 khung hình. Để nghe bộ mặc định nếu đã cài file cá nhân, dùng nút **Khôi phục**.
 
 ## Điều khiển
 
@@ -53,8 +53,8 @@ Mạng đầu dùng hiệu ứng từ tệp `gaias-vengeance-vandal-1kill.mp3` d
 | Shift / Ctrl | Đi chậm / ngồi |
 | C | Jett ném khói, Neon dựng hai vách điện. Cả hai che tầm nhìn |
 | Q | Jett bật cao, Neon ném cầu gây choáng ở hai điểm |
-| E | Jett lướt theo hướng di chuyển. Neon bật/tắt chạy nhanh, nhấn chuột phải khi đang chạy trên đất để trượt |
-| X | Jett có 5 phi dao, nhấn chuột phải phóng cả loạt. Neon dùng tia điện trong 12 giây, nhả nút bắn để hồi đạn |
+| E | Jett chuẩn bị trong 1 giây, nhấn lại trong 7,5 giây để lướt. Neon bật/tắt chạy nhanh, nhấn chuột phải khi đang chạy trên đất để trượt |
+| X | Jett có 5 phi dao, nhấn chuột phải phóng cả loạt. Neon dùng tia điện trong 10 giây, nhả nút bắn để hồi đạn |
 | Y | Xem súng trường, súng lục hoặc xoay dao |
 | Chuột phải khi cầm dao | Chém mạnh, gây 100 sát thương |
 | F | Ném flash |
@@ -108,9 +108,9 @@ Xem [phân tích SpikeAtlas, game feel và số đo trước/sau](GAME-FEEL.md).
 
 ## Đấu trường luyện và độ tụ
 
-Bấm **ĐẤU TRƯỜNG LUYỆN** ở sảnh để vào sân riêng: bốn bia đứng ở các điểm spawn thật, hạ rồi hồi sau nửa giây, đạn không giới hạn, không đồng hồ, không cần phòng. Góc trên phải vẽ lại **độ tụ** của loạt vừa bắn (tự co giãn theo cụm đạn) kèm số bắn/trúng/đầu/chuỗi.
+Chọn **ĐẤU TRƯỜNG LUYỆN** để thử súng và kỹ năng với bốn bia, đạn không giới hạn và không đồng hồ. Góc trên phải vẽ lại **độ tụ** của loạt vừa bắn (tự co giãn theo cụm đạn) kèm số bắn/trúng/đầu/chuỗi.
 
-Độ giật của súng là **bảng cố định theo từng viên** (`src/spray.js`), không còn ngẫu nhiên: GAIA dựng thẳng ba viên đầu rồi lắc phải – trái – phải – trái, Sheriff sáu viên. Hai loạt giống nhau cho cùng một dáng đạn nên kéo xuống bù giật là học được. Bảng này áp dụng cho cả deathmatch.
+Đường giật camera dùng [bảng cố định theo từng viên](src/spray.js). Với Gaia, tám viên đầu được ước tính từ chuyển động trong video, 17 viên sau là phần nối do RIFTLINE thiết kế. Độ tản đạn vẫn có thành phần ngẫu nhiên. Cả phòng luyện và Deathmatch dùng chung quy tắc này.
 
 ## Ghi phiên và phân tích
 

@@ -1,4 +1,4 @@
-import {jet,neon} from './abilities.js'
+import { jet, neon } from './abilities.js'
 import { guns, VANDAL } from './gun-stats.js'
 const runSpeed = guns[VANDAL].run
 import { walk, clamp } from './arena.js'
@@ -11,14 +11,14 @@ export function movePlayer(g, wish, limit, dt) {
   const x = g.p.x,
     z = g.p.z
   if (g.dash) {
-    const rate=g.agent ? neon.sprint.meters / neon.sprint.slide : jet.dash.meters / jet.dash.time
-    const step = Math.min(g.dash, dt)*rate*(g.power.shock?.5:1)
+    const rate = g.agent ? neon.sprint.meters / neon.sprint.slide : jet.dash.meters / jet.dash.time
+    const step = Math.min(g.dash, dt) * rate * (g.power.shock ? 0.5 : 1)
     walk(g.p, g.dir.x * step, g.dir.z * step)
     g.dash = Math.max(0, g.dash - dt)
     v.set(0, 0, 0)
   } else {
     const air = g.jump > 0 || g.vy > 0
-    if(air && g.power.sprinting)v.clampLength(0,limit)
+    if (air && g.power.sprinting) v.clampLength(0, limit)
     const speed = v.length()
     if (!air && speed > 0) {
       const drag = Math.max(3.2, speed) * 10.5 * dt

@@ -112,7 +112,7 @@ export class Match {
   warmup() {
     if (this.ready) return
     if (!this.power.zones.length) {
-      for (const kind of ['wall', 'smoke', 'orb', 'cloud','stun']) this.power.zone(kind, V(), 1)
+      for (const kind of ['wall', 'smoke', 'orb', 'cloud', 'stun']) this.power.zone(kind, V(), 1)
       this.power.reset()
     }
     // Exercise the actual color / texture / instancing variants once. A small
@@ -197,7 +197,7 @@ export class Match {
     this.dm = room ? new Deathmatch(this, room) : null
     this.hud(0)
   }
-  resetLife(keepWorld=false) {
+  resetLife(keepWorld = false) {
     this.cancelOperatorCycle()
     this.p.set(spawn[0], 1.63, spawn[1])
     this.clearControls()
@@ -327,7 +327,7 @@ export class Match {
       this.dm?.emit('reload', { gun: this.gun })
       fx.reload()
     }
-    if (key === 'Space') {
+    if (key === 'Space' && !this.power.ascent) {
       if (this.jump <= 0.001 && this.vy === 0) this.vy = 5.2
       else if (this.vy < 0) this.jumpBuffer = 0.09
     }
@@ -358,7 +358,7 @@ export class Match {
         this.dm?.emit('equip', { gun: i, quick })
         this.reload = 0
         this.swap = this.swapDuration
-        this.spread = 0
+        this.spread = this.shotCount = this.kick = this.kickSide = 0
         if (i === SHERIFF) this.zoom = false
         this.aim = 0
         this.shove = 0
@@ -426,6 +426,7 @@ export class Match {
         !this.reload &&
         !this.swap &&
         !this.dash &&
+        !this.power.cast &&
         !this.power.sprinting &&
         !this.nade.motion
       ),
@@ -433,18 +434,22 @@ export class Match {
     )
     const dir = this.direction(),
       speed =
-        (this.power.sprinting ? (this.jump||this.vy?guns[2].run:neon.sprint.speed) : movementSpeed(guns[this.gun], this.aim)) *
+        (this.power.sprinting
+          ? this.jump || this.vy
+            ? guns[2].run
+            : neon.sprint.speed
+          : movementSpeed(guns[this.gun], this.aim)) *
         (this.power.shock ? 0.44 : 1) *
         (quiet ? 0.54 : 1) *
         (1 - this.crouch * 0.51)
     movePlayer(this, dir, speed, dt)
-    if(this.power.ascent>0){
-      const t=this.power.ascent/jet.lift.time
-      this.power.ascent=Math.max(0,this.power.ascent-dt)
-      const u=this.power.ascent/jet.lift.time
-      this.jump+=jet.lift.height*(t*t-u*u)
-      this.vy=0
-    }else if (this.jump > 0 || this.vy > 0) {
+    if (this.power.ascent > 0) {
+      const t = this.power.ascent / jet.lift.time
+      this.power.ascent = Math.max(0, this.power.ascent - dt)
+      const u = this.power.ascent / jet.lift.time
+      this.jump += jet.lift.height * (t * t - u * u)
+      this.vy = 0
+    } else if (this.jump > 0 || this.vy > 0) {
       this.vy -= 14.7 * dt
       if (!this.agent && k.has('Space') && this.vy < -2.25) this.vy = -2.25
       this.jump = Math.max(0, this.jump + this.vy * dt)
@@ -485,7 +490,7 @@ export class Match {
       !this.shotDelay &&
       !this.reload &&
       !this.swap &&
-      (!this.dash||this.power.canSlideFire) &&
+      (!this.dash || this.power.canSlideFire) &&
       !this.nade.motion
     ) {
       this.buffered = false
@@ -583,14 +588,21 @@ export class Match {
     }
   }
   shoot() {
-    if (this.dm?.blocked || this.end || this.power.cast || this.hp <= 0 || (this.dash&&!this.power.canSlideFire)) return
+    if (
+      this.dm?.blocked ||
+      this.end ||
+      this.power.cast ||
+      this.hp <= 0 ||
+      (this.dash && !this.power.canSlideFire)
+    )
+      return
     this.cancelInspect()
     if (this.power.ult) return this.power.fire()
     if (this.swap || this.reload || this.shotDelay > 0 || (this.gun === OP && this.opDelay > 0)) return
-    if(this.agent&&this.boost){
-      this.boost=0
-      this.swap=this.swapDuration=guns[this.gun].equip[2]
-      this.buffered=true
+    if (this.agent && this.boost) {
+      this.boost = 0
+      this.swap = this.swapDuration = guns[this.gun].equip[2]
+      this.buffered = true
       return
     }
     const g = guns[this.gun],
@@ -666,12 +678,12 @@ export class Match {
       this.effects.spark(end, hard ? 0xffba44 : 0xb2a797, hard ? 10 : 6, normal)
       fx.glance(hard)
     }
-    const [side, up] = spray(this.gun, this.shotCount++)
+    const [side, up] = spray(this.gun, this.shotCount++, g.recoil, this.spread)
     const damp = (1 - this.aim * 0.18) * (1 - this.crouch * 0.34)
-    this.kick += g.recoil * up * damp * (1 + this.spread)
-    this.kickSide += g.recoil * side * damp * 2
+    this.kick += up * damp
+    this.kickSide += side * damp
     this.shove = 1
-    this.roll = Math.max(-1, Math.min(1, side * 1.6))
+    this.roll = Math.max(-1, Math.min(1, side * 80))
     this.spread = Math.min(1, this.spread + (this.gun === SHERIFF ? 0.5 : 0.25))
   }
   fall(b, dt) {
@@ -718,9 +730,22 @@ export class Match {
       charges(stock.c),
       charges(stock.q),
       this.agent
-        ? [Math.round(p.energy) + '%', p.energy < 10]
-        : [this.prime ? Math.ceil(this.prime) + 's' : this.window ? '✓' : '', !this.prime && !this.window && !!stock.needed],
-      p.ult ? [String(Math.floor(p.ammo)), false] : [stock.points + '/' + ultCost, stock.points < ultCost],
+        ? [Math.round(p.energy) + '%', p.energy < 10 && !p.ult]
+        : [
+            p.prime
+              ? p.prime.toFixed(1) + 's'
+              : p.window
+                ? p.window.toFixed(1) + 's'
+                : stock.needed
+                  ? 2 - stock.needed + '/2'
+                  : '✓',
+            !p.prime && !p.window && !!stock.needed,
+          ],
+      p.ult
+        ? [this.agent ? Math.ceil(p.ult) + 's' : String(Math.floor(p.ammo)), false]
+        : p.suspended
+          ? ['↩', false]
+          : [stock.points + '/' + ultCost, stock.points < ultCost],
     ])
     const shock = Math.min(1, p.shock)
     if (prev.shock !== shock) $('shock').style.opacity = prev.shock = shock
@@ -728,8 +753,30 @@ export class Match {
       ? 0
       : Math.min(1, this.boost * 2 + this.dash * 5 + (this.agent && p.ult ? 1 : 0))
     if (prev.wind !== intensity) $('wind').style.opacity = prev.wind = intensity
+    const charge = Math.round(
+      this.agent
+        ? p.energy
+        : p.prime
+          ? (jet.dash.prepare - p.prime) * 100
+          : p.window
+            ? (p.window / jet.dash.window) * 100
+            : 0,
+    )
+    if (charge !== prev.resource) {
+      prev.resource = charge
+      $('skillGauge').style.setProperty('--fill', charge + '%')
+    }
+    const gauge = $('skillGauge')
+    const hideGauge = !this.agent && !p.window && !p.prime
+    if (gauge.hidden !== hideGauge) gauge.hidden = hideGauge
     const time = Math.ceil(this.time),
-      cooldown = Math.ceil(this.ability)
+      cooldown = p.prime
+        ? Math.ceil(p.prime)
+        : p.window
+          ? Math.ceil(p.window)
+          : stock.needed
+            ? 2 - stock.needed + '/2'
+            : ''
     if (prev.time !== time) {
       $('clock').textContent = countdown(time)
       $('clock').style.color = time <= 10 ? '#ff6956' : 'white'
@@ -775,21 +822,29 @@ export class Match {
         ? 'BỊ CHÓI'
         : p.shock
           ? 'CHOÁNG'
-          : p.ult
-            ? this.agent
-              ? 'Giữ chuột trái · Tia điện'
-              : 'Chuột phải · Phóng hết dao'
-            : this.agent && this.boost
-              ? 'Chuột phải · Trượt'
-              : this.gun === 2
-                ? this.inspectKnife || this.shotDelay || this.drawKnife
-                  ? ''
-                  : keyLabel('KeyY') + ' · Xem dao      Chuột phải · Chém mạnh'
-                : this.reload || a.mag
-                  ? ''
-                  : a.reserve
-                    ? keyLabel('KeyR') + ' · Nạp đạn'
-                    : 'Hết đạn · ' + keyLabel('KeyV') + ' đổi súng'
+          : p.prime
+            ? 'Đang chuẩn bị lướt'
+            : p.window
+              ? keyLabel('KeyE') + ' · Lướt   ' + p.window.toFixed(1) + ' s'
+              : p.ult
+                ? this.agent
+                  ? 'Giữ chuột trái · Tia điện'
+                  : 'Chuột phải · Phóng hết dao'
+                : this.agent && this.boost
+                  ? stock.needed
+                    ? 'Trượt · Cần hạ thêm ' + stock.needed + ' mạng'
+                    : p.sprintDelay
+                      ? 'Đang tăng tốc'
+                      : 'Chuột phải · Trượt'
+                  : this.gun === 2
+                    ? this.inspectKnife || this.shotDelay || this.drawKnife
+                      ? ''
+                      : keyLabel('KeyY') + ' · Xem dao      Chuột phải · Chém mạnh'
+                    : this.reload || a.mag
+                      ? ''
+                      : a.reserve
+                        ? keyLabel('KeyR') + ' · Nạp đạn'
+                        : 'Hết đạn · ' + keyLabel('KeyV') + ' đổi súng'
     if ($('hint').textContent !== hint) $('hint').textContent = hint
     const scope = scopeStrength(this)
     if (prev.opZoom !== this.zoomLevel || prev.zoomKey !== keyLabel('KeyZ')) {
@@ -903,7 +958,7 @@ export class Match {
     gunMotion(this, m.root, 1 - a, weight)
     inspectGun(this, m.root)
     manipulate(this, m, t, Math.max(0, this.shove), this.camera.aspect)
-    const intensity = this.unseen ? 1 : Math.max(0, 1 - r / 0.042)
+    const intensity = this.unseen ? 1 : Math.max(0, 1 - r / (this.gun === 0 ? 4 / 60 : 0.042))
     m.flash.visible = intensity > 0
     if (m.flash.visible) {
       m.flash.rotation.z = random(0, Math.PI)

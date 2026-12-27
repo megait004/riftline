@@ -28,7 +28,7 @@ export function skillBar(node) {
     const value = document.createElement('b')
     row.append(icon, label, name, value)
     node.append(row)
-    return { row, icon, name, value }
+    return { row, icon, name, value, off: false }
   })
   return (next, state) => {
     if (next !== agent) {
@@ -43,7 +43,10 @@ export function skillBar(node) {
     rows.forEach((r, i) => {
       const [value, spent] = state[i]
       if (r.value.textContent !== value) r.value.textContent = value
-      r.row.classList.toggle('spent', !!spent)
+      if (r.off !== !!spent) {
+        r.off = !!spent
+        r.row.classList.toggle('spent', r.off)
+      }
     })
   }
 }

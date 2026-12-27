@@ -39,9 +39,23 @@ async function open(n, url) {
     }
     HTMLCanvasElement.prototype.requestPointerLock = () => new Promise(() => {})
   })
+  if (n === 3 && local)
+    await p.addInitScript(() => {
+      // Hold only the join request until existing peers have both cast.
+      // Otherwise a slow WebGL startup can outlast both effects.
+      const send = RTCDataChannel.prototype.send
+      RTCDataChannel.prototype.send = function (msg) {
+        if (typeof msg === 'string' && JSON.parse(msg).op === 'hello') {
+          window.releaseJoin = () => send.call(this, msg)
+          return
+        }
+        return send.call(this, msg)
+      }
+    })
   await p.goto(url)
   await p.waitForSelector('#start')
   await p.fill('#nickname', 'Rider ' + n)
+  if (n === 2) await p.click('[data-agent="1"]')
   if (n === 1) {
     await p.screenshot({ path: 'test-results/online-home.png' })
     await p.click('[data-open="settings"]:visible')
@@ -84,6 +98,10 @@ try {
   console.log('Two real peers connected')
   await host.keyboard.press('Alt')
   await host.waitForFunction(() => +document.getElementById('cooldown').textContent > 0)
+  await host.waitForTimeout(1050)
+  await host.keyboard.press('Alt')
+  await host.waitForFunction(() => document.getElementById('cooldown').textContent === '0/2')
+  await host.waitForTimeout(530)
   if (local) {
     await host.waitForTimeout(230)
     for (const dy of [80, -80]) {
@@ -96,6 +114,23 @@ try {
     console.log('PASS Alt dash and scroll jump')
   }
   const third = await open(3, quick ? base : invite)
+  if (local) await third.waitForFunction(() => !!window.releaseJoin)
+  await Promise.all([host.keyboard.press('c'), guest.keyboard.press('c')])
+  if (local) {
+    await Promise.all(
+      [host, guest].map((p) =>
+        p.waitForFunction(() => {
+          const z = inspectMatch().game.power.zones
+          return (
+            z.filter((r) => r.kind === 'wall').length === 2 &&
+            z.some((r) => ['cloud', 'smoke'].includes(r.kind))
+          )
+        }),
+      ),
+    )
+    console.log('PASS simultaneous smoke and walls on host and guest')
+    await third.evaluate(() => window.releaseJoin())
+  }
   await Promise.all(pages.map((p) => size(p, 3)))
   await Promise.all(
     pages.map((p) =>
@@ -104,9 +139,18 @@ try {
   )
   if (local)
     await guest.waitForFunction(() => inspectMatch().game.rivals.every((r) => !r.relayed && r.received > 0))
+  if (local) {
+    await third.waitForFunction(() => inspectMatch().game.power.zones.some((z) => z.kind === 'wall'))
+    console.log('PASS late join effect snapshot')
+  }
   await third.keyboard.down('Tab')
   await third.screenshot({ path: 'test-results/online-three.png' })
   await third.keyboard.up('Tab')
+  // Step off the spawn sightline so a kill doesn't refill the magazine.
+  await guest.keyboard.down('d')
+  await guest.waitForTimeout(520)
+  await guest.keyboard.up('d')
+  await guest.waitForTimeout(190)
   await guest.keyboard.press('2')
   await guest.waitForFunction(() => document.getElementById('gun').textContent === 'SHERIFF')
   await guest.waitForTimeout(1100)
@@ -129,11 +173,6 @@ try {
     assert.equal(r.links.filter((x) => x === 'connected').length, 2)
     assert.ok(r.metrics.positionsIn > 0 && r.metrics.positionsOut > 0)
   }
-  // Step off the spawn sightline so a kill doesn't refill the magazine.
-  await guest.keyboard.down('d')
-  await guest.waitForTimeout(520)
-  await guest.keyboard.up('d')
-  await guest.waitForTimeout(190)
   // Hold ADS through OP -> knife -> OP. Re-enter scope before the next shot.
   await guest.mouse.move(480, 270)
   await guest.mouse.down({ button: 'right' })

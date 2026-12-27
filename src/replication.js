@@ -124,7 +124,9 @@ export function receive(dm, id, a) {
       if (!p || p.life !== a[i + 1]) continue
       if (p !== dm.me) {
         p.shield = a[i + 8]
-        p.hp = a[i + 9]
+        // Let the reliable hit/spawn events own life transitions. A snapshot
+        // can arrive first and must not swallow the death event or revive a victim.
+        if (p.hp > 0 && a[i + 9] > 0 && t > (p.lastDamageAt ?? -1)) p.hp = a[i + 9]
         p.gun = a[i + 10]
         p.agent = a[i + 11]
         p.ads = a[i + 12] === 1

@@ -1,3 +1,4 @@
+import { abilityData } from './abilities.js'
 import { SHERIFF } from './gun-stats.js'
 import { initKeys, keyAction, cancelBinding } from './keymap.js'
 import { weaponPicker } from './arsenal.js'
@@ -235,6 +236,21 @@ if (coarse) {
   $('help').querySelector('.rows').innerHTML =
     '<div>Di chuyển<span>Cần trái</span></div><div>Xoay và ngắm<span>Vuốt bên phải</span></div><div>Bắn liên tục<span>Giữ BẮN</span></div><div>Lướt / Nhảy<span>» / ↑</span></div><div>Ném flash<span>F</span></div><div>Kỹ năng<span>C / Q / E / X</span></div><div>Chọn / Xem vũ khí<span>Vũ khí / Y</span></div><div>Nạp / Đổi súng<span>R / ⇄</span></div>'
 }
+for (const [id, skills] of abilityData.entries()) {
+  const title = document.createElement('h3')
+  title.textContent = id ? 'Neon · Pin và tốc độ' : 'Jett · Gió và phi dao'
+  $('skillGuide').append(title)
+  for (const [name, desc] of skills) {
+    const label = document.createElement('strong'),
+      p = document.createElement('p')
+    label.textContent = name
+    p.append(label, ' · ' + desc)
+    $('skillGuide').append(p)
+  }
+}
+$('skillGuide').append(
+  'Chiêu cuối cần 8 điểm. Mỗi lần hạ đối thủ hoặc bị hạ nhận 1 điểm. Điểm chưa dùng được giữ khi hồi sinh.',
+)
 function rows(el, data) {
   el.replaceChildren()
   for (let [k, v] of data) {
@@ -498,7 +514,8 @@ gl.addEventListener('contextmenu', (e) => e.preventDefault())
 function startFiring() {
   if (game.dm?.blocked || !game.hp) return
   game.fire = true
-  if (game.end || game.reload || game.swap || (game.dash&&!game.power.canSlideFire) || game.nade.motion) return
+  if (game.end || game.reload || game.swap || (game.dash && !game.power.canSlideFire) || game.nade.motion)
+    return
   if (game.shotDelay > 0 && game.shotDelay <= 0.041) game.buffered = true
   if (!game.shotDelay) {
     game.syncCamera()
@@ -561,7 +578,7 @@ document.addEventListener('pointerdown', (e) => {
   else if (action === 'ads') {
     if (!game.power.action('AltFire') && game.gun !== SHERIFF) game.zoom = !game.zoom
   } else {
-    if (action === 'Space'||action==='KeyC') game.keys.add(action)
+    if (action === 'Space' || action === 'KeyC') game.keys.add(action)
     game.action(action)
   }
 })
@@ -589,7 +606,7 @@ function touchEnd(e) {
     $('stick').firstElementChild.style.transform = ''
   }
   if (p.action === 'shoot') game.fire = false
-  if (p.action === 'Space'||p.action==='KeyC') game.keys.delete(p.action)
+  if (p.action === 'Space' || p.action === 'KeyC') game.keys.delete(p.action)
   pointers.delete(e.pointerId)
 }
 document.addEventListener('pointerup', touchEnd)
