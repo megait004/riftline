@@ -271,8 +271,6 @@ export class Match {
       swayY: 0,
       viewPunch: 0,
       viewRoll: 0,
-      camKick: 0,
-      camKickSide: 0,
     })
     this.ammo = guns.map((g) => ({ mag: g.size, reserve: g.stock }))
     this.power.reset(keepWorld)
@@ -589,12 +587,7 @@ export class Match {
     const c = this.camera
     steer(this)
     c.position.copy(this.p)
-    c.rotation.set(
-      clamp(this.pitch + this.kick + this.camKick, -89 * DEG, 89 * DEG),
-      this.yaw - this.kickSide - this.camKickSide,
-      0,
-      'YXZ',
-    )
+    c.rotation.set(clamp(this.pitch + this.kick, -89 * DEG, 89 * DEG), this.yaw - this.kickSide, 0, 'YXZ')
     const fov =
       worldFov(
         c.aspect,
@@ -814,9 +807,7 @@ export class Match {
     this.roll = Math.max(-1, Math.min(1, side * 80))
     this.viewPunch = Math.min(1.8, this.viewPunch + 0.42 + up * 5.2)
     this.viewRoll = Math.max(-1.1, Math.min(1.1, this.viewRoll + side * 3.4))
-    // Camera-only punch, on top of the aim recoil the bullet already used.
-    this.camKick += up * 2.4 * damp
-    this.camKickSide += side * 2.4 * damp
+    // Move the crosshair with the aim recoil in the same frame as the shot.
     this.syncCamera()
     this.spread =
       this.gun === 0
@@ -1009,9 +1000,6 @@ export class Match {
     this.recoilTime += dt
     this.viewPunch *= Math.exp(-dt * 16)
     this.viewRoll *= Math.exp(-dt * 11)
-    // Camera recoil bleeds off faster than the aim recoil so the crosshair settles first.
-    this.camKick *= Math.exp(-dt * 26)
-    this.camKickSide *= Math.exp(-dt * 30)
     if (this.end) {
       this.end = Math.max(0, this.end - dt)
       this.shove = 0

@@ -87,8 +87,9 @@ try {
     g.rivals.forEach((p) => (p.shield = 100))
     g.shoot()
     const delta = g.kick
-    // Camera now leads the aim by the visual recoil; the shot itself follows the aim.
-    const punch = g.camera.rotation.x - (g.pitch + g.kick)
+    // The camera carries the aim recoil only, so the crosshair always matches the bullet.
+    const drift = Math.abs(g.camera.rotation.x - (g.pitch + g.kick))
+    const hands = g.viewPunch
     g.look(0, delta / (g.options.sens * 0.000022))
     g.syncCamera()
     const now = g.pitch + g.kick
@@ -97,9 +98,10 @@ try {
     g.shoot()
     g.look(0, (g.kick + 0.03) / (g.options.sens * 0.000022))
     advance(64)
-    return { runs, now, after, punch, excess: g.pitch + g.kick }
+    return { runs, now, after, drift, hands, excess: g.pitch + g.kick }
   })
-  assert.ok(results.punch > 0.002, 'the camera must punch past the aim: ' + results.punch)
+  near(results.drift, 0)
+  assert.ok(results.hands > 0.3, 'the hands must take the punch: ' + results.hands)
 
   const split = await page.evaluate(() => {
     const g = inspectMatch().game
@@ -119,12 +121,13 @@ try {
     return {
       aim: g.trace(g.p, aim, g.rivals).part,
       camera: g.trace(g.p, camera, g.rivals).part,
-      offset: +(g.camera.rotation.x - (g.pitch + g.kick)).toFixed(4),
+      drift: +aim.distanceTo(camera).toFixed(6),
+      hands: +g.viewPunch.toFixed(2),
     }
   })
-  assert.equal(split.aim, 'body', 'the bullet must follow the aim: ' + JSON.stringify(split))
-  assert.notEqual(split.camera, split.aim, 'the camera must be punched off the aim: ' + JSON.stringify(split))
-  assert.ok(split.offset > 0.002)
+  assert.deepEqual([split.aim, split.camera], ['body', 'body'], 'crosshair and bullet must agree: ' + JSON.stringify(split))
+  assert.equal(split.drift, 0, 'no camera-only wobble: ' + JSON.stringify(split))
+  assert.ok(split.hands > 0.3, 'the viewmodel still kicks: ' + JSON.stringify(split))
   near(results.now, 0)
   near(results.after, 0)
   near(results.excess, -0.03)
