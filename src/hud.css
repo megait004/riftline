@@ -1,0 +1,726 @@
+/* The bottom rail and match header use a 1280 x 720 reference.
+   One em inside either layout is one source pixel at that size. */
+#hud {
+  --mint: #54f0c5;
+  --glass: #fffee2c9;
+  --unit: min(0.138889vh, 0.165vw);
+  text-shadow:
+    0 1px 3px #08131ccc,
+    0 0 7px #07131966;
+}
+#readout,
+.score,
+#weaponsHud {
+  position: absolute;
+  font-family: Display, sans-serif;
+  font-weight: 700;
+  filter: drop-shadow(0 1px 2px #09162290);
+  font-variant-numeric: tabular-nums;
+}
+#readout {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  width: 580em;
+  height: 60em;
+  font-size: var(--unit);
+}
+.readoutFrame,
+.scoreFrame {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  color: var(--glass);
+}
+#readout::before {
+  content: '';
+  position: absolute;
+  inset: -23em -40em 0;
+  background: radial-gradient(ellipse at bottom, #02142170, transparent 72%);
+}
+.status,
+.ammo {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8em;
+  top: 5em;
+  height: 35em;
+}
+.status {
+  left: 6em;
+}
+.shieldFrame {
+  position: relative;
+  width: 26em;
+  height: 30em;
+  display: grid;
+  place-items: center;
+}
+.shieldFrame svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  stroke: #e5fff9;
+  stroke-width: 1.35;
+  fill: #1c3c4573;
+}
+#shield {
+  font: 600 12em/1 UI;
+  position: relative;
+}
+#hp,
+#mag {
+  font: 700 31em/1 Display;
+  letter-spacing: 0.005em;
+}
+#readout.danger::after {
+  content: '';
+  position: absolute;
+  left: -10em;
+  bottom: 17em;
+  width: 122em;
+  height: 45em;
+  background: linear-gradient(90deg, transparent, #fd3b32bb 35%, #ed25283d 90%);
+  z-index: -1;
+  clip-path: polygon(0 0, 100% 0, 100% 20%, 72% 100%, 0 100%);
+}
+.ammo {
+  left: 503em;
+  gap: 4em;
+}
+.ammo svg {
+  width: 12em;
+  height: 12em;
+  opacity: 0.96;
+}
+#reserve {
+  font-size: 15em;
+}
+#reserve:empty,
+.ammo:has(#reserve:empty) svg,
+.blade .ammo,
+.respawning #readout,
+.respawning #weaponsHud {
+  display: none;
+}
+#agentSkill {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 300em;
+  display: flex;
+  align-items: end;
+}
+.skill {
+  position: relative;
+  display: flex;
+  flex-flow: column;
+  width: 75em;
+  height: 70em;
+  padding: 0;
+  justify-content: flex-start;
+  color: white;
+  text-shadow: inherit;
+  pointer-events: none;
+  background: transparent;
+  transition: none;
+}
+.skill img {
+  position: absolute;
+  bottom: 34em;
+  width: 31em;
+  height: 30em;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px #14202485);
+}
+.skill kbd {
+  position: absolute;
+  font: 600 max(8px, 9em) / 1 UI;
+  bottom: 0.38em;
+  white-space: nowrap;
+}
+#hud .sr,
+.skill b {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+}
+.skill.spent img {
+  opacity: 0.36;
+}
+.skill[data-active] img {
+  filter: drop-shadow(0 0 3px var(--mint)) drop-shadow(0 0 7px #57fffcaf);
+}
+.skill[data-active]::after {
+  content: '';
+  position: absolute;
+  inset: -11em 4em 21em;
+  z-index: -1;
+  background: linear-gradient(transparent, #21f7cc4d);
+  clip-path: polygon(18% 0, 82% 0, 96% 86%, 82% 100%, 18% 100%, 4% 86%);
+}
+.chargeStrip {
+  display: flex;
+  gap: 2em;
+  position: absolute;
+  width: 64em;
+  height: 13em;
+  bottom: 14em;
+  padding: 1.4em 5em 4.2em;
+}
+.chargeStrip::before,
+.chargeStrip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--glass);
+  clip-path: polygon(0 0, 3% 0, 19% 83%, 81% 83%, 97% 0, 100% 0, 82% 94%, 18% 94%);
+}
+.chargeStrip::after {
+  background: #fff;
+  inset: auto 48% -1em;
+  height: 3em;
+  clip-path: none;
+  transform: rotate(45deg);
+}
+.chargeStrip i {
+  background: #edebdc69;
+  flex: 1;
+}
+.chargeStrip i:first-child {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 7em 100%);
+}
+.chargeStrip i:last-child {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7em) 100%, 0 100%);
+}
+.chargeStrip i:only-child {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7em) 100%, 7em 100%);
+}
+.chargeStrip i.filled,
+.points .filled {
+  background: var(--mint);
+  box-shadow: 0 0 5em #38ffcd80;
+}
+.points {
+  position: absolute;
+  bottom: 29em;
+  display: flex;
+  gap: 2em;
+}
+.points i {
+  transform: rotate(45deg);
+  width: 3.6em;
+  height: 3.6em;
+  background: #fff7;
+}
+.skill[data-key='KeyE'] .points {
+  bottom: 65em;
+  gap: 4em;
+}
+.skill[data-key='KeyE'] .points i {
+  width: 4.8em;
+  height: 4.8em;
+}
+.skill[data-key='KeyX'] img {
+  bottom: 36em;
+}
+#skillGauge {
+  position: absolute;
+  bottom: 76em;
+  left: 147em;
+  width: 286em;
+  height: 14em;
+  display: grid;
+  place-items: center;
+  padding: 2em 4em;
+  background:
+    linear-gradient(90deg, #fff8 1px, transparent 1px calc(100% - 1px), #fff8 0),
+    linear-gradient(transparent 8%, #fff9 8% 17%, #06131b91 17% 81%, #fff9 81% 89%, transparent 89%);
+}
+#skillGauge div {
+  height: 4em;
+  width: 100%;
+  background: #020f2055;
+}
+#skillGauge i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--mint);
+  clip-path: inset(0 calc(100% - var(--fill)) 0 0);
+}
+.electric #skillGauge i {
+  background: linear-gradient(90deg, #488fff, #bcd9ff 33%, #ffffb4 61%, #fff93b);
+}
+#skillGauge:before {
+  content: '';
+  position: absolute;
+  inset: 2em 0;
+  background: repeating-linear-gradient(
+    to right,
+    transparent 0 calc(20% - 1px),
+    #ffffff8a calc(20% - 1px) 20%
+  );
+  z-index: 1;
+}
+#skillGauge b {
+  position: absolute;
+  top: 1.3em;
+  font: 600 12em/1 UI;
+}
+#loading {
+  bottom: 16vh;
+}
+#hint {
+  bottom: 19%;
+  font-size: 0.78em;
+}
+#hint:not(:empty) {
+  background: linear-gradient(90deg, transparent, #122134a1 19% 81%, transparent);
+  padding: 0.4em 2.4em;
+}
+#ribbon {
+  top: auto;
+  bottom: 19%;
+}
+#hud:has(#ribbon:not([hidden])) #hint,
+#hud.respawning #hint {
+  display: none;
+}
+#hud:not(.electric) #skillGauge b {
+  display: none;
+}
+#hud.practice #dmLife {
+  display: none;
+}
+#hud #dmLife:not([hidden]) ~ #hint {
+  display: none;
+}
+#weaponsHud {
+  font-size: var(--unit);
+  right: 18em;
+  bottom: 113em;
+  width: 134em;
+}
+#weaponSlots {
+  position: relative;
+}
+#weaponSlots::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 22em;
+  width: 1px;
+  background: #fff7;
+}
+.weaponSlot {
+  height: 43em;
+  opacity: 0.42;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  position: relative;
+}
+.weaponSlot img {
+  width: 94em;
+  max-height: 39em;
+  object-fit: contain;
+  object-position: right;
+  filter: brightness(0) invert(1);
+  margin-right: 38em;
+}
+.weaponSlot:nth-child(2) img {
+  width: 71em;
+}
+.weaponSlot::after {
+  content: '';
+  width: 5em;
+  height: 5em;
+  position: absolute;
+  background: currentColor;
+  transform: rotate(45deg);
+  right: 20em;
+  box-shadow:
+    0 0 0 1px #091a2966,
+    0 0 0 2px #ffffff65;
+}
+.weaponSlot kbd {
+  font: 700 11em/1 Display;
+  position: absolute;
+  right: 0;
+}
+.weaponSlot.selected {
+  opacity: 1;
+}
+#gun {
+  position: absolute;
+  top: 100%;
+  right: 4.1em;
+  font: 600 9em/1.1 UI;
+  letter-spacing: 0.09em;
+  white-space: nowrap;
+}
+#openArsenal {
+  background: none;
+  right: 2.4vw;
+  bottom: 1.9vh;
+  border: 0;
+  text-shadow: inherit;
+  font-size: clamp(11px, 1.6vh, 19px);
+}
+#openArsenal kbd {
+  background: none;
+  border-color: #ffffff82;
+}
+.score {
+  width: 760em;
+  height: 86em;
+  top: 1.25vh;
+  font-size: min(0.138889vh, 0.1vw);
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.wing {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 10em;
+  width: 314em;
+  height: 28em;
+  gap: 10em;
+  background: linear-gradient(90deg, #21cca62e, #4ec3a67a 50%, #47c19782 84%, #f6eee32c 90%);
+  clip-path: polygon(0 50%, 4% 0, 96% 0, 100% 50%, 96% 100%, 4% 100%);
+}
+.wing.rivals {
+  justify-content: flex-start;
+  background: linear-gradient(270deg, #fa3d452b, #fa484f87 50%, #e6444f96 84%, #ffe2dc33 90%);
+}
+#blue,
+#red {
+  font-size: 20em;
+  min-width: 2.35em;
+  text-align: center;
+}
+#clock {
+  font-size: 25em;
+  line-height: 1.2;
+  margin-top: 0.32em;
+  min-width: 3.3em;
+  text-align: center;
+  background: #f9f5e638;
+  clip-path: polygon(0 50%, 20% 0, 80% 0, 100% 50%, 80% 100%, 20% 100%);
+}
+#ownPortrait,
+#rivals {
+  display: flex;
+  gap: 4em;
+}
+.agentFrame {
+  position: relative;
+  width: 31em;
+  height: 28em;
+  overflow: hidden;
+  clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
+}
+.avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.34);
+  transform-origin: center 40%;
+}
+.agentFrame.leading {
+  border-bottom: 2em solid #ffd693;
+}
+.agentFrame.down {
+  filter: grayscale(1);
+  opacity: 0.44;
+}
+#ownPortrait .agentFrame:after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--health, 100%);
+  height: 2em;
+  background: white;
+}
+#dmScore {
+  pointer-events: auto;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 3.36em;
+  font: 700 12em/1 Display;
+  gap: 0.24em;
+  min-width: 4em;
+  padding: 0.18em 0.45em 0.4em;
+  text-shadow: inherit;
+}
+#dmRank {
+  color: #9affde;
+}
+#netStats {
+  display: none;
+  position: absolute;
+  top: 1.2vh;
+  right: 2vw;
+  font: 600 clamp(10px, 1.33vh, 18px) UI;
+  color: #eee;
+}
+.deathmatch #netStats {
+  display: block;
+}
+#netStats b {
+  color: var(--mint);
+}
+#feed {
+  top: 5vh;
+  right: 1.5vw;
+  font: 600 clamp(10px, 1.49vh, 19px) / 1 UI;
+}
+#feed div {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0 0.33em;
+  background: linear-gradient(90deg, #1f8c70da 0 40%, #254842c9 50%, #9d3845d9 60% 100%);
+  border: 1px solid #63edcd;
+}
+#feed div.otherKill {
+  background: #542932b0;
+  border-color: transparent;
+}
+#feed div.fatal {
+  background: linear-gradient(90deg, #ac2639da, #682539b8 55%, #177462b5);
+  border-color: #ff564f;
+}
+#feed span,
+#feed em {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+#feed .avatar {
+  width: 2.04em;
+  height: 2.04em;
+  transform: none;
+}
+#feed em img {
+  filter: brightness(0) invert(1);
+  width: 3.85em;
+  height: 1.9em;
+  object-fit: contain;
+}
+#radar {
+  position: absolute;
+  left: 1.1vw;
+  top: 3.2vh;
+  width: min(34vh, 19vw);
+  border-radius: 50%;
+  border: 1px solid #ffffff38;
+  background: #09131b22;
+  filter: drop-shadow(0 1px 5px #01121e91);
+}
+#location {
+  position: absolute;
+  left: calc(1.1vw + min(17vh, 9.5vw));
+  transform: translateX(-50%);
+  top: 1.2vh;
+  font: 600 clamp(10px, 1.5vh, 18px) UI;
+}
+#hud.practice #location,
+#hud.practice #radar {
+  display: none;
+}
+#hud.practice #range {
+  top: 3vh;
+}
+@media (pointer: coarse) {
+  #hud {
+    --unit: min(0.17vh, 0.161vw);
+  }
+  #hud #netStats,
+  #weaponsHud {
+    display: none;
+  }
+  #hud .score {
+    font-size: min(0.15vh, 0.081vw);
+  }
+  #feed {
+    top: 19vh;
+    font-size: 10px;
+  }
+  #openArsenal {
+    top: 1.2vh;
+    right: calc(3vw + 41px);
+    height: 38px;
+  }
+  #hold {
+    top: 1.2vh;
+  }
+  #hud.practice #range {
+    top: 14vh;
+    font-size: 10px;
+  }
+  .skill {
+    pointer-events: auto;
+    height: max(69em, 43px);
+  }
+  #touch [data-key='KeyV'] {
+    bottom: 18%;
+    right: 29vw;
+  }
+  #skillGauge {
+    bottom: 82em;
+  }
+  #readout {
+    bottom: 2px;
+  }
+  #dmScore {
+    min-width: 55px;
+    font-size: max(10px, 12em);
+    top: calc(7.4vh - 3px);
+  }
+  #dmScore:after {
+    content: '';
+    position: absolute;
+    inset: 0 0 -14px;
+  }
+  #hint {
+    bottom: 24%;
+  }
+  #ribbon {
+    bottom: 25%;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  #hud .score {
+    font-size: 0.112vw;
+    top: 6.7vh;
+  }
+  #clock {
+    font-size: 31em;
+  }
+  #blue,
+  #red {
+    font-size: 25em;
+  }
+  #dmScore {
+    top: 5vw;
+    line-height: 1;
+  }
+  #location {
+    left: 12vw;
+    top: 1vh;
+  }
+  #radar {
+    top: 3.5vh;
+  }
+  #feed {
+    top: 16vh;
+  }
+  #touch [data-key='Digit3'] {
+    right: 23vw;
+    bottom: 52%;
+  }
+  #touch [data-key='Digit1'] {
+    right: 8vw;
+    bottom: 52%;
+  }
+  #touch [data-key='KeyY'] {
+    right: 8vw;
+    bottom: 43%;
+  }
+  #touch [data-key='KeyV'] {
+    bottom: 10%;
+    right: 37vw;
+  }
+  #hud #radar {
+    top: 12vh;
+    width: 24vw;
+  }
+  #hud #location {
+    top: 10.3vh;
+    left: 13vw;
+  }
+  #weaponsHud {
+    bottom: 14vh;
+  }
+
+  #hint {
+    bottom: 19%;
+  }
+  #readout {
+    bottom: 1.5vh;
+  }
+  #hud.practice #range {
+    top: 12vh;
+  }
+}
+#wind svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  display: none;
+}
+#wind.moving:not(.neon) .air {
+  display: block;
+  fill: #f1fffecc;
+  animation: gusts 0.18s linear infinite;
+}
+#wind.moving.neon {
+  background: linear-gradient(
+    90deg,
+    #bdffff,
+    #0d7bffd9 1.5%,
+    #3b69ff39 4%,
+    transparent 9% 91%,
+    #3b69ff39 96%,
+    #0d7bffd9 98.5%,
+    #bdffff
+  );
+}
+#wind.moving.neon .surge {
+  display: block;
+  animation: surge 0.16s steps(3, end) infinite;
+}
+@keyframes gusts {
+  from {
+    opacity: 0.17;
+    transform: scale(0.93);
+  }
+  50% {
+    opacity: 0.91;
+  }
+  to {
+    opacity: 0.2;
+    transform: scale(1.16);
+  }
+}
+@keyframes surge {
+  0% {
+    opacity: 0.93;
+    transform: scaleY(1.03);
+  }
+  55% {
+    opacity: 0.61;
+    transform: scaleY(1.32);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1.13);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #wind.moving svg {
+    animation: none !important;
+  }
+}

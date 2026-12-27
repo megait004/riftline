@@ -1,6 +1,7 @@
-import { abilityData } from './abilities.js'
+import { abilityData, jet, neon, ultCost, signatureKills } from './abilities.js'
 import { keyLabel } from './keymap.js'
 
+const $ = (id) => document.getElementById(id)
 const keys = ['KeyC', 'KeyQ', 'KeyE', 'KeyX']
 const icons = [
   'ability-0.webp',
@@ -12,41 +13,204 @@ const icons = [
   'ability-6.webp',
   'ability-7.webp',
 ]
+const make = (tag, className) => {
+  const el = document.createElement(tag)
+  if (className) el.className = className
+  return el
+}
+function set(el, value) {
+  if (el.textContent !== value) el.textContent = value
+}
+function picture(index) {
+  const image = make('img', 'avatar')
+  image.src = document.querySelector('[data-agent="' + index + '"] img').src
+  image.alt = index ? 'Neon' : 'Jett'
+  return image
+}
+function weaponImage(id, skin) {
+  const image = document.querySelector('[data-slot="' + id + '"] img')
+  if (id === 1) return skin === 1 ? image.dataset.classic : image.dataset.west || image.src
+  return image.src
+}
+// Deathmatch shows the local player opposite the other players ordered by kills.
+export function scorePortraits(players, me, rival) {
+  const own = $('ownPortrait'),
+    others = $('rivals')
+  own.replaceChildren()
+  others.replaceChildren()
+  for (const p of players) {
+    const frame = (p.hudFrame ??= make('div', 'agentFrame'))
+    frame.title = p.name + ' · ' + p.kills + ' / ' + p.deaths
+    if (!frame.firstChild) frame.append(picture(p.agent))
+    frame.classList.toggle('down', p.hp <= 0)
+    frame.classList.toggle('leading', p === rival)
+    const team = p === me ? own : others
+    team.append(frame)
+  }
+}
 
-// Four ability rows for one agent: icon, bound key, name and live charge text.
+export function killRow(attacker, victim, me, who, whom, title, id, head) {
+  const row = make('div', victim === me ? 'fatal' : attacker === me ? '' : 'otherKill')
+  const name = make('span'),
+    target = make('span'),
+    weapon = make('em')
+  name.textContent = who
+  target.textContent = whom
+  name.prepend(picture(attacker.agent))
+  target.append(picture(victim.agent))
+  const image = make('img')
+  image.alt = ''
+  const caption = make('span', 'sr')
+  caption.textContent = ' ' + title + (head ? ' · Trúng đầu ' : ' ')
+  image.src =
+    id === 3 || id === 4
+      ? icons[id === 3 ? 3 : 7]
+      : weaponImage(id === 6 ? 3 : id === 5 ? 2 : id, attacker.sheriffSkin)
+  weapon.append(image, caption)
+  if (head) weapon.append('◎')
+  row.append(name, weapon, target)
+  return row
+}
+
+function points(n) {
+  const list = make('div', 'points')
+  for (let i = 0; i < n; i++) list.append(make('i'))
+  return list
+}
+function paint(list, n) {
+  if (list.filled === n) return
+  list.filled = n
+  let i = 0
+  for (const item of list.children) item.classList.toggle('filled', i++ < n)
+}
+function createSlot(key, i) {
+  const row = make('button', 'skill')
+  row.type = 'button'
+  row.tabIndex = -1
+  row.dataset.key = key
+  const icon = make('img'),
+    label = make('kbd'),
+    name = make('span', 'sr'),
+    value = make('b')
+  icon.alt = ''
+  label.dataset.keylabel = key
+  label.textContent = keyLabel(key)
+  const strip = make('div', 'chargeStrip')
+  const pips = i > 1 ? points(i === 2 ? signatureKills : ultCost) : null
+  if (pips) row.append(pips)
+  if (i === 2) value.id = 'cooldown'
+  row.append(icon, label, name, value, strip)
+  return { row, icon, name, value, strip, pips }
+}
+function slot(r, amount, off, readout, active = false) {
+  paint(r.strip, amount)
+  if (r.off !== off) {
+    r.off = off
+    r.row.classList.toggle('spent', off)
+  }
+  if (r.active !== active) {
+    r.active = active
+    r.row.toggleAttribute('data-active', active)
+  }
+  set(r.value, readout)
+}
+
 export function skillBar(node) {
-  let agent = -1
-  const rows = keys.map((key) => {
-    const row = document.createElement('div')
-    row.className = 'skill'
-    const icon = document.createElement('img')
-    icon.alt = ''
-    const label = document.createElement('kbd')
-    label.dataset.keylabel = key
-    label.textContent = keyLabel(key)
-    const name = document.createElement('span')
-    const value = document.createElement('b')
-    row.append(icon, label, name, value)
-    node.append(row)
-    return { row, icon, name, value, off: false }
+  const rows = keys.map(createSlot)
+  node.replaceChildren(...rows.map((r) => r.row))
+  let agent = -1,
+    gun,
+    primary,
+    skin
+  const gauge = $('skillGauge'),
+    energy = gauge.querySelector('b')
+  const held = [2, 1, 0].map((id) => {
+    const box = make('div', 'weaponSlot')
+    const img = make('img'),
+      key = make('kbd')
+    img.alt = ''
+    key.dataset.keylabel = 'Digit' + (id + 1)
+    key.textContent = keyLabel(key.dataset.keylabel)
+    box.append(img, key)
+    return { box, img, id }
   })
-  return (next, state) => {
-    if (next !== agent) {
-      agent = next
+  $('weaponSlots').replaceChildren(...held.map((h) => h.box))
+  return (g) => {
+    const p = g.power,
+      stock = p.stock
+    if (agent !== g.agent) {
+      agent = g.agent
+      $('hud').classList.toggle('electric', !!agent)
+      const caps = agent
+        ? [neon.wall.charges, neon.stun.charges, 1, 1]
+        : [jet.smoke.charges, jet.lift.charges, 1, 1]
       rows.forEach((r, i) => {
         const [name, description, short] = abilityData[agent][i]
         r.icon.src = icons[agent * 4 + i]
         r.name.textContent = short
         r.row.title = name + ' · ' + description
+        r.row.setAttribute('aria-label', name)
+        r.strip.replaceChildren(...Array.from({ length: caps[i] }, () => make('i')))
+        r.strip.filled = -1
       })
     }
-    rows.forEach((r, i) => {
-      const [value, spent] = state[i]
-      if (r.value.textContent !== value) r.value.textContent = value
-      if (r.off !== !!spent) {
-        r.off = !!spent
-        r.row.classList.toggle('spent', r.off)
+    const [c, q, e, x] = rows
+    slot(c, stock.c, !stock.c, stock.c ? String(stock.c) : '')
+    slot(q, stock.q, !stock.q, stock.q ? String(stock.q) : '')
+    const primed = p.prime > 0 || p.window > 0
+    const busy = agent ? !!p.sprinting : primed
+    const ready = agent ? p.energy >= 10 || !!p.ult : !stock.needed || primed
+    const value = primed
+      ? String(Math.ceil(p.prime || p.window))
+      : stock.needed
+        ? signatureKills - stock.needed + '/' + signatureKills
+        : ''
+    slot(e, +ready, !ready, value, busy)
+    const showNeeded = !!stock.needed && !primed
+    if (e.pips.hidden === showNeeded) e.pips.hidden = !showNeeded
+    paint(e.pips, signatureKills - stock.needed)
+    const running = !!(p.ult || p.suspended)
+    const available = stock.points >= ultCost || running
+    slot(
+      x,
+      +available,
+      !available,
+      p.ult
+        ? agent
+          ? Math.ceil(p.ult) + 's'
+          : String(Math.floor(p.ammo))
+        : p.suspended
+          ? '↩'
+          : stock.points + '/' + ultCost,
+      !!p.ult,
+    )
+    paint(x.pips, running ? ultCost : stock.points)
+    const show = !!agent || primed
+    if (gauge.hidden === show) gauge.hidden = !show
+    if (show) {
+      const amount = agent
+        ? p.energy
+        : p.prime
+          ? (1 - p.prime / jet.dash.prepare) * 100
+          : (p.window / jet.dash.window) * 100
+      const fill = Math.max(0, Math.min(100, Math.round(amount)))
+      if (gauge.fill !== fill) {
+        gauge.fill = fill
+        gauge.style.setProperty('--fill', fill + '%')
       }
-    })
+      set(energy, agent ? String(fill) : p.prime ? '' : p.window.toFixed(1) + ' s')
+    }
+    const current = p.ult ? -1 : g.gun
+    if (gun !== current || primary !== g.primary || skin !== g.options.sheriffSkin) {
+      for (const h of held) {
+        const id = h.id || g.primary
+        if (primary !== g.primary || skin !== g.options.sheriffSkin)
+          h.img.src = weaponImage(id, g.options.sheriffSkin)
+        h.box.classList.toggle('selected', id === current)
+      }
+      gun = current
+      primary = g.primary
+      skin = g.options.sheriffSkin
+    }
   }
 }

@@ -116,26 +116,6 @@ try {
   assert.ok(physics.first > 0 && physics.first < physics.cruise && Math.abs(physics.cruise - 5.4) < 0.001)
   assert.ok(physics.stop > 2 && physics.stop < 26 && physics.counter < physics.stop)
   assert.ok(physics.peak > 0.009 && physics.settled < 0.0001)
-  const blind = await run(() => {
-    g.start()
-    g.action('KeyF')
-    for (let i = 0; i < 127; i++) g.update(1 / 128)
-    g.render()
-    const result = [g.blind, +document.getElementById('dazzle').style.opacity]
-    advanceN(290)
-    g.render()
-    result.push(g.blind, +document.getElementById('dazzle').style.opacity)
-    g.nade.shell.position.set(0, 1.63, 20)
-    g.nade.pop()
-    result.push(g.blind)
-    g.nade.shell.position.set(-6.7, 1.63, 7)
-    g.nade.pop()
-    result.push(g.blind)
-    return result
-  })
-  console.log('flash', blind)
-  assert.ok(blind[0] > 0.6)
-  assert.deepEqual(blind.slice(1), [1, 0, 0, 0, 0])
   const checks = await run(() => {
     g.start()
     g.action('KeyY')
@@ -162,27 +142,32 @@ try {
     const wall = g.speed < 0.01 && g.p.z < 23
     g.start()
     g.options.reduced = 1
-    g.incoming = new g.nade.constructor(g)
-    g.incoming.shell.position.set(0, 1.63, 13)
-    g.incoming.pop()
-    g.nade.hud()
-    const flash = document.getElementById('dazzle')
-    const dim = flash.classList.contains('dim') && +flash.style.opacity === 1 && g.blind > 1
-    g.blind = 0
-    g.nade.shell.position.set(0, 1.63, 13)
-    g.nade.pop()
-    const self = g.blind > 1
-    return { centered, reload, wall, dim, self }
+    g.action('KeyE')
+    advanceN(145)
+    const prepared = g.power.window > 0
+    g.action('KeyE')
+    const active = g.dash > 0
+    advanceN(64)
+    g.render()
+    return {
+      centered,
+      reload,
+      wall,
+      prepared,
+      active,
+      calm: +document.getElementById('wind').style.opacity === 0,
+    }
   })
   assert.deepEqual(checks, {
     centered: true,
     reload: true,
     wall: true,
-    dim: true,
-    self: true,
+    prepared: true,
+    active: true,
+    calm: true,
   })
   assert.deepEqual(errors, [])
-  console.log('PASS viewmodel, inspect, movement, ADS, self and incoming flash')
+  console.log('PASS viewmodel, inspect, movement, ADS, Tailwind with reduced effects')
 } finally {
   await browser.close()
 }

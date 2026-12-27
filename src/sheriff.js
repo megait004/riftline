@@ -259,5 +259,5 @@ export function cycleSheriff(g, m, t, kick) {
     -0.78 *
     (windowAt(g.recoilTime, 0.05, 0.11, 0.19, 0.28) + 0.52 * open + 0.9 * windowAt(y, 7.48, 7.75, 7.82, 7.97))
   rig.trigger.rotation.x = kick * 0.4
-  g.grasp(m, true, Math.max(reach, inspectLoad), kick, m.fan, 0, g.nade.motion / 0.34, 0)
+  g.grasp(m, true, Math.max(reach, inspectLoad), kick, m.fan, 0, 0)
 }

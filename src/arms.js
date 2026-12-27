@@ -232,13 +232,12 @@ export function arms(view) {
     h.charged = h.skin.clone()
     h.charged.emissive.setRGB(0.04, 0.49, 0.97)
   }
-  const grasp = (m, pistol, travel, kick, rack, slide, motion, power) => {
+  const grasp = (m, pistol, travel, kick, rack, slide, power) => {
     rightHand.skin.emissive.setRGB(0, 0, 0)
     left.skin.emissive.setRGB(power * 0.53, power * 0.12, power * 0.76)
     const hand = left.palm,
       grip = rightHand.palm
     const world = (x, y, z) => m.root.localToWorld(V(x, y, z))
-    const free = Math.sin(Math.PI * motion) > 0.52
     for (let i = 0; i < 4; i++) {
       if (left.opened[i].children[0]?.material === left.charged) {
         for (const h of [left, rightHand])
@@ -247,7 +246,7 @@ export function arms(view) {
           })
       }
       left.opened[i].rotation.y = rightHand.opened[i].rotation.y = 0
-      left.opened[i].visible = free || !!(pistol && travel < 0.52)
+      left.opened[i].visible = !!(pistol && travel < 0.52)
       left.fingers[i].visible = !left.opened[i].visible
       rightHand.opened[i].visible = !!(pistol && i > 0 && m.loose > 0.48)
       rightHand.fingers[i].visible = !rightHand.opened[i].visible
@@ -300,14 +299,7 @@ export function arms(view) {
       rack,
     )
     hand.quaternion.copy(m.root.quaternion).multiply(tilt)
-    // Open the supporting hand on release, then bring it back around the handguard.
-    const reach = Math.sin(Math.PI * motion) ** 2
-    if (reach > 0) {
-      const phase = 1 - motion
-      hand.position.lerp(V(-0.23 - 0.12 * phase, -0.087 - 0.25 * phase, -0.63 + 0.18 * phase), reach)
-      hand.quaternion.slerp(new T.Quaternion().setFromEuler(new T.Euler(0.24, 0.21, -0.45)), reach)
-    }
-    const loose = Math.sin(travel * Math.PI) * 0.82 + reach * 1.3 + Math.sin(rack * Math.PI) * 0.91
+    const loose = Math.sin(travel * Math.PI) * 0.82 + Math.sin(rack * Math.PI) * 0.91
     for (let i = 0; i < 4; i++) left.fingers[i].rotation.y = -loose * (0.76 + i * 0.09)
     left.thumb.rotation.x = loose * 0.38 - 0.32 * travel - (pistol ? 1.18 * (1 - travel) : 0)
     left.thumb.rotation.z = pistol ? (1 - travel) * 0.45 : 0
@@ -317,23 +309,29 @@ export function arms(view) {
     follow(la, left.wrist, pistol)
     follow(ra, rightHand.wrist, false, pistol ? m.present : 0)
   }
-  grasp.cast = (neon, sprint, cast, time, fire, ult) => {
+  grasp.cast = (neon, sprint, cast, time, fire, ult, gesture, dash, lastHand) => {
+    const cloud = !neon && gesture === 'KeyC'
+    const crossing = !neon && gesture === 'KeyQ'
+    const wall = neon && gesture === 'KeyC'
+    const relay = neon && gesture === 'KeyQ'
     for (const [hand, arm, s] of [
       [left, la, -1],
       [rightHand, ra, 1],
     ]) {
       hand.thumb.rotation.set(0, 0, 0)
-      const reach = neon && ult && s === 1
+      const reach = neon && (ult || relay) && s === 1
       const phase = sprint ? Math.sin(time * 16) * s : 0
       const wave = cast ? Math.sin(Math.PI * cast) : 0
-      const throwKnife = !neon && fire > 0 && s === 1 ? Math.sin(Math.PI * Math.min(1, fire * 6)) : 0
+      const throwKnife = !neon && fire > 0 && s === lastHand ? Math.sin(Math.PI * Math.min(1, fire * 6)) : 0
       hand.skin.emissive.setRGB(0.003, neon ? 0.026 : 0.015, neon ? 0.072 : 0.024)
       for (let i = 0; i < 4; i++) {
         hand.opened[i].visible = !reach || i < 2
         hand.opened[i].rotation.y = 0.09 * s * i
-        hand.opened[i].traverse((o) => {
-          if (o.isMesh) o.material = neon ? hand.charged : hand.skin
-        })
+        const material = neon ? hand.charged : hand.skin
+        if (hand.opened[i].children[0]?.material !== material)
+          hand.opened[i].traverse((o) => {
+            if (o.isMesh) o.material = material
+          })
         hand.fingers[i].visible = !hand.opened[i].visible
       }
       hand.palm.position.set(
@@ -347,6 +345,38 @@ export function arms(view) {
         s * (reach ? 1.1 : 0.92 - 0.47 * wave),
         'YXZ',
       )
+      if (cloud) {
+        hand.palm.position.set(s < 0 ? -0.132 : 0.32, s < 0 ? -0.049 : -0.36, -0.59)
+        hand.palm.rotation.set(0.125, s * 0.54, s * 1.32, 'YXZ')
+      } else if (crossing) {
+        // Cross the forearms, then sweep both out of view on ascent.
+        const t = 1 - cast,
+          reach = T.MathUtils.smootherstep(t, 0, 0.18) - T.MathUtils.smootherstep(t, 0.21, 0.58)
+        hand.palm.position.set(s * (0.31 - 0.52 * reach), -0.34 + 0.269 * reach, -0.49 + s * 0.046)
+        hand.palm.rotation.set(0.04, s * 1.21, s * 1.44, 'YXZ')
+      } else if (!neon && dash) {
+        const t = Math.min(1, dash / 0.45)
+        hand.palm.position.set(s * (0.48 - 0.265 * t), -0.128, -0.53)
+        hand.palm.rotation.set(0.08, s * 1.24, s * 1.27, 'YXZ')
+      } else if (wall) {
+        hand.palm.position.set(s * (0.12 + 0.25 * wave), -0.207 + 0.222 * wave, -0.49)
+        hand.palm.rotation.set(0.62 + wave * 0.93, s * 0.08, s * 0.33, 'YXZ')
+      } else if (relay) {
+        hand.palm.position.set(
+          s > 0 ? 0.23 - 0.15 * wave : -0.19,
+          s > 0 ? -0.125 + 0.101 * wave : -0.26,
+          -0.5 - 0.125 * wave,
+        )
+        hand.palm.rotation.set(0.07, s * 0.5, s * 1.35, 'YXZ')
+      } else if (!neon && ult) {
+        const flip = cast * Math.PI * 2
+        hand.palm.position.set(
+          s * (0.191 - 0.138 * throwKnife + 0.028 * Math.sin(flip)),
+          -0.159 + 0.133 * throwKnife + 0.109 * wave,
+          -0.475 - 0.19 * throwKnife,
+        )
+        hand.palm.rotation.set(0.05 + 0.19 * wave, s * 0.53, s * (1.36 + flip), 'YXZ')
+      }
       follow(arm, hand.wrist, true)
     }
   }

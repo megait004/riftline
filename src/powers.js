@@ -1,6 +1,7 @@
 import * as T from 'three'
-import { V, group } from './mesh.js'
+import { V, group, pack, mesh } from './mesh.js'
 import { clamp, elevation, obstacle } from './arena.js'
+import { rod } from './craft.js'
 import { halo } from './impact.js'
 import { fx } from './sound.js'
 import { jet, neon, stock, award, signatureKills, ultCost } from './abilities.js'
@@ -24,10 +25,16 @@ function veil(wall) {
  ${
    wall
      ? `
- float arc=abs(p-.18-.04*sin(x*12.+t*9.));
- vec3 rgb=mix(vec3(.06,.21,.77),vec3(.08,.87,1.),.43+.26*sin(13.*p-3.*t)+.12*sin(22.*x+5.*t));
- rgb+=vec3(.9,1.,.45)*(.76*exp(-18.*arc)+.97*exp(-80.*arc))+vec3(.45,.85,1.)*smoothstep(.84,1.,p);
- gl_FragColor=vec4(rgb,opacity*(1.-smoothstep(.89,1.,p))); `
+ float rise=x*7.+.55*sin(y*6.-t*4.);
+ float crest=.93+.025*sin(rise*1.6+t*5.)+.034*sin(rise*3.-t*2.);
+ float flame=.07+.14*pow(max(0.,sin(rise*1.6+sin(t*4.+rise*3.))),3.)+.026*sin(rise*5.-t*5.);
+ vec3 rgb=mix(vec3(.015,.22,.76),vec3(.01,.69,.98),1.-smoothstep(.15,.99,clamp(p,0.,1.)));
+ float wave=sin(rise*1.7-5.*p+t*3.+sin(rise+y*8.+t*4.));
+ rgb+=vec3(.09,.18,.13)*smoothstep(.48,1.,wave)*(.15+.78*(1.-y));
+ rgb=mix(rgb,vec3(.24,.95,1.),1.-smoothstep(flame,flame+.105,y));
+ rgb=mix(rgb,vec3(.99,1.,.44),1.-smoothstep(.1*flame,flame,y));
+ rgb+=vec3(1.,1.,.83)*(1.-smoothstep(.02,.052,y));
+ gl_FragColor=vec4(rgb,opacity*(1.-smoothstep(crest-.008,crest,y))); `
      : `
  float f=sin(p*18.+x*2.-t*3.+sin(x*2.+t));
  vec3 rgb=mix(vec3(.28,.47,.61),vec3(.72,.91,.96),.52+.19*f+.24*sin(p*9.+x*2.-t));
@@ -39,24 +46,74 @@ function veil(wall) {
   const o = new T.Mesh(wall ? new T.PlaneGeometry(1, 1) : new T.SphereGeometry(1, 32, 20), material)
   return o
 }
-function shard(root, i) {
-  const b = group(root)
-  const metal = new T.Mesh(
-    new T.OctahedronGeometry(1),
-    new T.MeshPhongMaterial({ color: 0xcfeeff, emissive: 0x237092, flatShading: true, shininess: 90 }),
-  )
-  metal.scale.set(0.017, 0.008, 0.112)
-  b.add(metal)
-  const inset = new T.Mesh(new T.OctahedronGeometry(1), new T.MeshBasicMaterial({ color: 0x79ffff }))
-  inset.scale.set(0.009, 0.011, 0.091)
-  b.add(inset)
-  const ring = new T.Mesh(new T.TorusGeometry(0.013, 0.003, 6, 16), inset.material)
-  ring.position.z = 0.097
-  b.add(ring)
-  halo(b, tint, 0.15).material.opacity = 0.62
-  b.position.set(i * 0.147, -0.014 + 0.054 * (Math.abs(i) - 1), -0.63)
-  b.rotation.set(-0.62, -i * 0.46, i * 0.72)
+// Batch the solids and share the meshes among the five viewmodel blades.
+let knife
+function shard(root) {
+  if (!knife) {
+    knife = group()
+    const prism = new T.OctahedronGeometry(1)
+    mesh(knife, prism, 0xdce7ee, 0, 0, -0.052).scale.set(0.034, 0.011, 0.095)
+    mesh(knife, prism, 0x233644, 0, 0, -0.035).scale.set(0.023, 0.012, 0.072)
+    mesh(knife, prism, 0x77faff, 0, 0, -0.019).scale.set(0.009, 0.014, 0.025)
+    rod(knife, 0, 0, 0.065, 0.011, 0.087, 0x192a35, 8)
+    for (let i = 0; i < 4; i++) rod(knife, 0, 0, 0.046 + 0.015 * i, 0.012, 0.004, 0x4e5963, 8)
+    mesh(knife, new T.TorusGeometry(0.017, 0.005, 5, 14), 0xd2dade, 0, 0, 0.121)
+    pack(knife, false, false)
+  }
+  const b = knife.clone()
+  root.add(b)
+  halo(b, tint, 0.092).material.opacity = 0.64
   return b
+}
+function warningField(parent) {
+  const glow = new T.Mesh(
+    new T.CylinderGeometry(1, 1, 1, 48, 1, true),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      uniforms: { phase: clock() },
+      vertexShader:
+        'varying vec2 coords;void main(){coords=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `varying vec2 coords;uniform float phase;
+      void main(){
+       float x=coords.x*6.2831853, y=coords.y;
+       float stripe=pow(max(0.,cos(12.*x)),18.);
+       float pulse=max(0.,phase-.87)*6.;
+       float edge=abs(y-.88+.04*sin(x*12.+phase*15.));
+       float energy=.12+.3*stripe+.24*exp(-20.*edge)+.28*exp(-13.*y);
+       gl_FragColor=vec4(mix(vec3(.17,.62,1.),vec3(1.,1.,.35),min(1.,pulse)),energy*(1.-smoothstep(.86,1.,y))*(1.-smoothstep(1.,1.35,phase)));
+      }`,
+    }),
+  )
+  glow.rotation.x = Math.PI / 2
+  glow.position.z = 0.26
+  glow.scale.y = 0.52
+  parent.add(glow)
+}
+// View-space taper ends at the reticle. The world arcs still end at the
+// simulated hit and are occluded by the scene.
+function beamCore(view) {
+  const glow = new T.Mesh(
+    new T.PlaneGeometry(0.134, 0.069),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      vertexShader:
+        'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `varying vec2 v;void main(){
+      float w=abs(2.*v.y-1.)/(.14+.86*v.x);
+      float a=(1.-smoothstep(.05,.99,w))*smoothstep(.01,.29,v.x);
+      vec3 color=mix(vec3(.08,.36,1.),vec3(.78,1.,1.),1.-smoothstep(.1,.39,w));
+      gl_FragColor=vec4(color,a*(1.-smoothstep(.9,1.,v.x)));
+    }`,
+    }),
+  )
+  glow.position.set(0.066, -0.026, -0.61)
+  glow.rotation.z = -0.39
+  view.add(glow)
+  return glow
 }
 function bolt(scene) {
   const geo = new T.BufferGeometry()
@@ -73,8 +130,9 @@ export class Powers {
     this.zones = []
     this.pool = []
     this.knives = group(g.view)
-    this.blades = [-2, -1, 0, 1, 2].map((i) => shard(this.knives, i))
+    this.blades = Array.from({ length: jet.knives.count }, () => shard(this.knives))
     this.arcs = [bolt(g.scene), bolt(g.scene), bolt(g.scene)]
+    this.core = beamCore(g.view)
     this.spark = halo(g.view, tint, 0.19)
     this.spark.position.set(0.127, -0.046, -0.51)
     this.reset()
@@ -85,7 +143,7 @@ export class Powers {
       this.pool.push(...this.zones)
       this.zones.length = 0
     }
-    this.knives.visible = this.spark.visible = false
+    this.core.visible = this.knives.visible = this.spark.visible = false
     for (const arc of this.arcs) arc.visible = false
     Object.assign(this, {
       stock: stock(this.g.agent),
@@ -94,6 +152,8 @@ export class Powers {
       ammo: 0,
       shock: 0,
       cast: 0,
+      gesture: '',
+      lastHand: 1,
       castDuration: 1,
       arc: 0,
       volley: false,
@@ -141,6 +201,7 @@ export class Powers {
     }
   }
   holster() {
+    this.steering = null
     if (this.ult) {
       this.suspended = this.ult
       this.g.dm?.emit('power', { key: 'stow' })
@@ -152,7 +213,6 @@ export class Powers {
     const g = this.g
     if (g.end || g.dm?.blocked) return true
     if (!['KeyC', 'KeyQ', 'KeyE', 'KeyX', 'AltFire'].includes(key)) return false
-    if (g.nade.motion) return true
     if (key === 'AltFire' && this.cast) return true
     const agent = g.agent
     if (key === 'AltFire') {
@@ -198,6 +258,8 @@ export class Powers {
     if ((this.cast && !(key === 'KeyE' && !agent && !this.window)) || g.dash) return true
     if (key === 'KeyX') {
       if (this.ult) return true
+      this.gesture = key
+      const resume = !!this.suspended
       if (this.suspended) {
         this.ult = this.suspended
         this.suspended = 0
@@ -214,7 +276,8 @@ export class Powers {
       }
       g.zoom = false
       g.boost = g.shotDelay = g.reload = g.swap = 0
-      fx.pulse(agent, true)
+      if (agent || resume) fx.pulse(agent, true)
+      else fx.jett('blades')
     } else if (key === 'KeyE') {
       if (agent) {
         if (this.ult) return true
@@ -235,7 +298,7 @@ export class Powers {
         g.dash = jet.dash.time
         g.buffered = false
         g.dm?.emit('power', { key: 'dash' })
-        fx.dash()
+        fx.jett('dash')
       } else {
         if (this.prime || this.stock.needed) return true
         this.stock.needed = signatureKills
@@ -246,6 +309,7 @@ export class Powers {
     } else {
       const field = key === 'KeyC' ? 'c' : 'q'
       if (!this.stock[field]) return true
+      this.gesture = key
       this.stock[field]--
       g.syncCamera()
       const dir = g.camera.getWorldDirection(V())
@@ -254,7 +318,7 @@ export class Powers {
         g.vy = 0
         g.boost = jet.lift.time
         this.windup(jet.lift.time)
-        fx.dash()
+        fx.jett('lift')
       } else {
         this.project(key, agent, g.p, dir, false, g.dm?.me?.id)
         this.windup(!agent ? jet.smoke.cast : key === 'KeyC' ? neon.wall.cast : neon.stun.cast)
@@ -275,7 +339,7 @@ export class Powers {
       if (kind === 'wall' || kind === 'smoke') mesh = veil(kind === 'wall')
       else if (kind === 'stun') {
         mesh = new T.Mesh(
-          new T.RingGeometry(0.84, 1, 48),
+          new T.RingGeometry(0.982, 1, 48),
           new T.MeshBasicMaterial({
             color: 0x80edff,
             transparent: true,
@@ -284,8 +348,12 @@ export class Powers {
           }),
         )
         mesh.rotation.x = -Math.PI / 2
+        warningField(mesh)
       } else {
-        mesh = new T.Mesh(new T.SphereGeometry(0.098, 12, 8), new T.MeshBasicMaterial({ color: tint }))
+        mesh = new T.Mesh(
+          new T.SphereGeometry(0.098, 12, 8),
+          new T.MeshBasicMaterial({ color: kind === 'orb' ? 0xfffe70 : tint }),
+        )
         halo(mesh, 0x54abff, 0.76)
       }
       this.g.scene.add(mesh)
@@ -299,7 +367,8 @@ export class Powers {
     return z
   }
   project(key, agent, p, dir, remote, owner) {
-    fx.pulse(agent, true)
+    if (remote || agent) fx.pulse(agent, true)
+    else fx.jett('cloud')
     if (!agent) {
       const cloud = this.zone('cloud', p, jet.smoke.flight)
       cloud.owner = owner
@@ -486,6 +555,7 @@ export class Powers {
         continue
       }
       if (z.kind === 'stun') {
+        m.children[0].material.uniforms.phase.value = t
         m.scale.setScalar(neon.stun.radius * Math.min(1, 0.3 + t * 4))
         m.material.opacity =
           t < neon.stun.windup ? 0.55 + 0.4 * Math.sin(t * 11) ** 2 : Math.max(0, (z.life - t) / 0.35)
@@ -533,12 +603,14 @@ export class Powers {
     const n = burst ? this.ammo : 1
     this.volley = false
     this.ammo -= n
+    if (!electric) this.lastHand = this.ammo % 2 ? 1 : -1
     this.regen = neon.beam.regenDelay
     if (this.ammo < 1) this.beamActive = false
     g.shotDelay = electric ? 1 / neon.beam.rate : burst ? jet.knives.volley : 1 / jet.knives.rate
 
     const dir = g.camera.getWorldDirection(V())
-    fx.pulse(electric)
+    if (electric) fx.pulse(true)
+    else fx.jett(burst ? 'volley' : 'knife')
     for (let i = 0; i < n; i++) {
       let ray = dir
       if (electric && (g.vy || g.jump)) {
@@ -610,20 +682,47 @@ export class Powers {
     const g = this.g
     const neon = g.agent
     const sprint = neon && g.boost && !this.ult
-    this.knives.visible = !!this.ult && !neon
-    this.spark.visible = !!((neon && this.ult) || this.cast)
-    if (!this.ult && !this.cast && !sprint && !(g.dash && !neon)) return false
+    const lift = !neon && this.ascent > 0
+    const aimingCloud = !neon && !!this.steering && !g.dash && !this.ult
+    const gesture = lift ? 'KeyQ' : aimingCloud ? 'KeyC' : this.cast ? this.gesture : ''
+    const travel = (!neon && !!g.dash) || lift
+    this.knives.visible = !!this.ult && !neon && !travel
+    this.core.visible = !!(neon && this.arc && this.ult && !g.options.reduced)
+    this.spark.visible = !!((neon && this.ult) || (gesture && gesture !== 'KeyX' && !lift))
+    if (!this.ult && !gesture && !sprint && !travel) return false
     for (const m of g.models) m.root.visible = false
     g.effects.flashlight.intensity = 0
-    if (this.knives.visible)
+    const progress = this.cast ? this.cast / this.castDuration : 0
+    if (this.knives.visible) {
+      const aspect = Math.min(1.9, g.camera.aspect)
+      const drawing = gesture === 'KeyX' ? progress : 0
       for (let i = 0; i < 5; i++) {
         const b = this.blades[i]
-        b.visible = i < this.ammo
-        b.position.y = -0.12 + Math.abs(i - 2) * 0.072 + Math.sin(this.clock * 3 + i) * 0.009
-        b.position.x = (i - 2) * 0.153 + (i === 2 ? 0.105 : 0)
-        b.rotation.z = this.clock * 1.3 + i
+        const side = i === 0 ? 0 : i % 2 ? 1 : -1
+        const dy = i === 0 ? -0.209 : i < 3 ? -0.083 : -0.015
+        const sway = g.options.reduced ? 0 : Math.sin(this.clock * 3 + i) * 0.007
+        b.visible = i < this.ammo && drawing < 0.89
+        b.scale.setScalar(0.8)
+        b.position.set(side * aspect * (0.242 + drawing * 0.065), dy + sway - drawing * 0.12, -0.524)
+        b.rotation.set(side ? 0.08 : 0.26, side * 0.37, side * (0.69 + drawing * 5) + sway * 4, 'YXZ')
       }
-    g.grasp.cast(neon, !!sprint, this.cast / this.castDuration, this.clock, g.shotDelay, !!this.ult)
+    }
+    if (this.spark.visible) {
+      const x = neon ? (this.ult ? 0.125 : 0.081) : -0.11
+      this.spark.position.set(x, -0.048, -0.551)
+      this.spark.material.opacity = this.arc ? 0.88 : 0.39
+    }
+    g.grasp.cast(
+      neon,
+      !!sprint,
+      progress,
+      this.clock,
+      g.shotDelay,
+      !!this.ult,
+      gesture,
+      g.dash,
+      this.lastHand,
+    )
     return true
   }
 }

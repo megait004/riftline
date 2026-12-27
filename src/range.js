@@ -109,7 +109,6 @@ export class Range {
     return false
   }
   emit() {}
-  sendFlash() {}
   hide() {
     for (const p of this.targets) if (p) p.slot.busy = p.m.root.visible = false
     this.game.rivals = this.game.rivals.filter((p) => !this.targets.includes(p))
@@ -169,7 +168,6 @@ export class Range {
     const g = this.game
     this.tick++
     g.move(dt)
-    g.nade.step(dt)
     Object.assign(this.me, {
       yaw: g.yaw,
       pitch: g.pitch,

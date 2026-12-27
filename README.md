@@ -61,7 +61,6 @@ Tiếng bắn và 7 âm hạ gục được tách từ video Gaia 7K do người
 | X | Jett có 5 phi dao, nhấn chuột phải phóng cả loạt. Neon dùng tia điện trong 10 giây, nhả nút bắn để hồi đạn |
 | Y | Xem súng trường, súng lục hoặc xoay dao |
 | Chuột phải khi cầm dao | Chém mạnh, gây 100 sát thương |
-| F | Ném flash |
 | Esc hoặc P | Menu trận đấu |
 
 Để đổi phím, mở **Cài đặt → Phím tắt** ở sảnh hoặc **P → Phím tắt** trong trận. Có thể đổi hướng cuộn để nhảy, chuyển con lăn về đổi súng hoặc tắt nó. Chọn thao tác rồi nhấn phím mới (kể cả Alt trái hoặc Alt phải), nút chuột giữa hoặc nút chuột 4/5. Hai thao tác sẽ hoán đổi nếu phím mới đã được dùng. Nhấn **Esc** để hủy hoặc **Khôi phục mặc định** để đặt lại toàn bộ.
@@ -102,9 +101,13 @@ Từ **Cài đặt** hoặc menu **P**, chọn **Vị trí và chuyển động 
 
 Nhả phím di chuyển để giảm tốc theo ma sát. Bấm hướng ngược lại để hãm nhanh, rồi nhả khi dừng. Độ tản đạn phụ thuộc vào tốc độ thực tế. Nhấn **Y** để xem vũ khí. Bắn, ngắm, nạp đạn hoặc đổi súng sẽ ngắt động tác.
 
-## Flash trong trận
+## HUD trận đấu
 
-Nhấn **F** để ném flash. Mỗi lần hồi sinh có hai quả. Quay lưng hoặc nấp sau vật cản trước khi nổ để tránh bị chói, kể cả khi tự ném.
+Giáp, máu, bốn kỹ năng và số đạn nằm cùng hàng ở đáy màn hình. Mỗi vạch xanh là một lượt dùng. Các hình thoi phía trên chiêu cuối cho biết số điểm đã tích. Phím E hiển thị lượt hồi lướt hoặc trượt. Thanh phía trên là pin Neon hoặc thời gian chuẩn bị và sử dụng Tailwind. Trên điện thoại, chạm thẳng vào biểu tượng C, Q, E hoặc X. Phím F mặc định để trống và có thể gán lại.
+
+Trong Deathmatch, hai số cạnh đồng hồ là số mạng của bạn và đối thủ đang đứng cao nhất. Xem thứ hạng bên dưới đồng hồ, bấm Tab để xem bảng điểm. Các biểu tượng vũ khí bên phải đổi theo súng và kiểu Sheriff đã chọn.
+
+Mở [trang đối chiếu HUD và kỹ năng](Agents-review.html) trên máy chứa hai video gốc. [Ghi chú phân tích](ABILITIES.md) giải thích cách tạo lại các ảnh và số đo.
 
 Vào **Cài đặt → Hiệu ứng** để giảm rung súng và chớp sáng. Tùy chọn này giữ nguyên quy tắc tính điểm và độ tản đạn.
 
@@ -151,7 +154,7 @@ bun run test
 - `src/arena.js` chứa vật cản, đường đi và bản đồ nhỏ.
 - `src/harbor.js` dựng khu phố cảng, `src/models.js` dựng nhân vật của người chơi. Hình khối và vật liệu dùng chung nằm trong `src/mesh.js` và `src/craft.js`.
 - `src/blade.js`, `src/weapons.js` và `src/arms.js` dựng vũ khí, tư thế tay và chuyển động thay đạn.
-- `src/flash.js` mô phỏng quỹ đạo, va chạm, góc nhìn và thời gian bị chói.
+- `src/skill-bar.js` và `src/hud.css` hiển thị thông tin kỹ năng và vũ khí trong trận.
 - `src/impact.js` vẽ vệt đạn, mảnh văng, dấu va chạm và vỏ đạn.
 - `src/sound.js` trộn Web Audio với `assets/fire.wav`, một mẫu hiệu ứng gốc tạo bằng Sound, đã cắt im lặng, chuyển mono và giảm dần âm cuối.
 - `assets/harbor.png` là tranh sảnh tạo bằng ImageGen tích hợp. Lời nhắc nằm trong `assets/art-direction.txt`.

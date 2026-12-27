@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RIFTLINE · Jett và Neon</title>
+<style>
+*{box-sizing:border-box} body{background:#0a131c;color:#e8f0f6;font:15px/1.6 "Segoe UI",sans-serif;margin:0 auto;max-width:1700px;padding:4vh 3vw}
+header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1{font-size:24px;margin:0} b{color:#66ddc6} small{letter-spacing:.16em;color:#66ddc6;font-weight:700}
+nav{margin:22px 0 12px} button,a,select{background:#172638;border:1px solid #334451;border-radius:5px;padding:8px 14px;font:600 14px 'Segoe UI',sans-serif;color:inherit;cursor:pointer;text-decoration:none}
+button[aria-pressed=true],button:hover,a:hover{background:#6ce4ca;color:#071623}
+main{display:grid;grid-template-columns:1fr 1fr;gap:20px}figure{margin:0}figcaption{margin-bottom:7px}
+video,img{display:block;width:100%;aspect-ratio:16/9;background:#010608}
+input{width:100%;accent-color:#6ce4ca;margin:18px 0}section{font-variant-numeric:tabular-nums}
+p,figcaption{color:#aabcc9} @media(max-width:780px){main{grid-template-columns:1fr}}
+</style>
+<header><div><small>RIFTLINE　/　60 FPS</small><h1>Đối chiếu HUD và kỹ năng</h1></div><select aria-label="Đặc vụ"><option value="0">Jett</option><option value="1">Neon</option></select></header>
+<nav></nav>
+<main>
+<figure><figcaption>Video gốc · <b id="actor"></b></figcaption><video preload="auto" playsinline muted></video></figure>
+<figure><figcaption>RIFTLINE · Ảnh chụp trong game</figcaption><img alt="Tư thế ứng với kỹ năng đã chọn"></figure>
+</main>
+<input aria-label="Khung video" type="range" min="0" step="1">
+<footer><section><button id="prev">←</button> <button id="play">Phát</button> <button id="next">→</button>　<b id="counter"></b></section><a id="csv">Tải dữ liệu từng khung</a></footer>
+<p id="help">Bấm ← hoặc → để xem từng khung của video. Bấm phím cách để phát hoặc dừng. Ảnh bên phải là mốc đối chiếu cố định cho mỗi động tác.</p>
+<script>
+const $=s=>document.querySelector(s), v=$('video'),select=$('select'),slider=$('input')
+const data=[
+ ['Jett','Valorant All Jett abilities - RIB (1080p, h264).mp4',2147,['HUD',16.1],['C · Cloudburst',2.84],['Q · Updraft',14.48],['E · Tailwind',17.65],['X · Blade Storm',23.81]],
+ ['Neon','NEON - ALL ABILITIES EXPLAINED! - the1ZK - VALORANT (720p, h264).mp4',15314,['HUD',217.4],['C · Fast Lane',86.96],['Q · Relay Bolt',108.46],['E · High Gear',41.73],['X · Overdrive',133]]
+]
+let index=0,active
+function display(i){
+ index=Math.max(0,Math.min(+slider.max,i))
+ slider.value=index
+ $('#counter').textContent='Khung '+index+' / '+slider.max+'　·　'+((index+1)/60).toFixed(4)+' s'
+}
+function seek(i){
+ v.pause()
+ display(i)
+ if(v.readyState)v.currentTime=(index+1.16)/60
+}
+function load(){
+ const [name,file,count,...actions]=data[+select.value]
+ slider.max=count-1
+ $('#actor').textContent=name
+ $('#csv').href='test-results/'+name+'-frames.csv'
+ v.src=file
+ v.onloadedmetadata=()=>seek(index)
+ $('nav').replaceChildren()
+ actions.forEach(([label,t],i)=>{
+  const b=document.createElement('button')
+  b.textContent=label
+  b.onclick=()=>{
+   active?.setAttribute('aria-pressed','false')
+   b.setAttribute('aria-pressed','true')
+   active=b
+   $('img').src='test-results/compare-'+select.value+'-'+(i?label[0]:'hud')+'.png'
+   seek(Math.round(t*60)-1)
+  }
+  $('nav').append(b)
+ })
+ $('nav button').click()
+}
+v.onerror=()=>$('#help').textContent='Đặt hai video gốc trong cùng thư mục với trang này.'
+$('img').onerror=()=>$('#help').textContent='Chạy bun build.mjs --test và bun tests/hud-review.mjs để tạo lại ảnh trong game.'
+function follow(_,meta){
+ if(!v.paused)display(Math.round(meta.mediaTime*60)-1)
+ v.requestVideoFrameCallback(follow)
+}
+if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(follow)
+else v.ontimeupdate=()=>{if(!v.paused)display(Math.floor(v.currentTime*60)-1)}
+v.onpause=()=>$('#play').textContent='Phát'
+v.onplay=()=>$('#play').textContent='Dừng'
+$('#prev').onclick=()=>seek(index-1)
+$('#next').onclick=()=>seek(index+1)
+$('#play').onclick=()=>v.paused?v.play():v.pause()
+slider.oninput=()=>seek(+slider.value)
+window.onkeydown=e=>{
+ if(e.target===select||e.ctrlKey||e.altKey||e.metaKey)return
+ const button={ArrowLeft:'#prev',ArrowRight:'#next',Space:'#play'}[e.code]
+ if(button){e.preventDefault();$(button).click()}
+}
+select.onchange=load
+load()
+</script>
+</html>

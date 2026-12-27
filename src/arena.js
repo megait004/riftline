@@ -140,25 +140,37 @@ function chart(canvas) {
     w = canvas.width
   c.setTransform(w / 50, 0, 0, w / 50, w / 2, w / 2)
   c.clearRect(-32, -32, 64, 64)
-  c.fillStyle = '#04162585'
-  if (canvas.id === 'radar') {
-    c.setTransform(w / 64, 0, 0, w / 64, w / 2, w / 2)
-    c.fillRect(-22, -24, 44, 48)
-  } else c.fillRect(-22, -24, 44, 48)
+  const small = canvas.id === 'radar'
+  if (small) c.setTransform(w / 66, 0, 0, w / 66, w / 2, w / 2)
+  c.fillStyle = small ? '#d6d8d4b6' : '#04162585'
+  c.fillRect(-22, -24, 44, 48)
+  if (small) {
+    c.fillStyle = '#fffce6a8'
+    for (const step of risers) for (const sign of [-1, 1]) c.fillRect(-3.3, sign * step.extent, 6.6, 0.14)
+  }
   c.strokeStyle = '#c8f7ff29'
   c.lineWidth = 0.075
-  for (let i = -20; i <= 20; i += 5) {
-    c.beginPath()
-    c.moveTo(i, -24)
-    c.lineTo(i, 24)
-    c.moveTo(-22, i)
-    c.lineTo(22, i)
-    c.stroke()
-  }
+  if (!small)
+    for (let i = -20; i <= 20; i += 5) {
+      c.beginPath()
+      c.moveTo(i, -24)
+      c.lineTo(i, 24)
+      c.moveTo(-22, i)
+      c.lineTo(22, i)
+      c.stroke()
+    }
   for (let { x, z, w, d, kind } of blocks) {
-    c.fillStyle = kind === 'hall' ? '#516377' : '#39566a'
+    c.fillStyle = small
+      ? kind === 'hall'
+        ? '#17212ce6'
+        : kind === 'rail'
+          ? '#e4e6dfaa'
+          : '#56616ba3'
+      : kind === 'hall'
+        ? '#516377'
+        : '#39566a'
     c.fillRect(x - w / 2, z - d / 2, w, d)
-    c.strokeStyle = '#a3c3d5'
+    c.strokeStyle = small ? '#fffff4ea' : '#a3c3d5'
     c.lineWidth = 0.17
     c.strokeRect(x - w / 2, z - d / 2, w, d)
   }
@@ -177,11 +189,14 @@ export function drawMap(canvas, player, rivals) {
   }
   const c = canvas.getContext('2d'),
     w = canvas.width,
-    u = canvas.id === 'radar' ? 64 : 50
+    small = canvas.id === 'radar',
+    u = small ? 66 : 50
   c.resetTransform()
   c.clearRect(0, 0, w, w)
-  c.drawImage(layer, 0, 0)
-  c.setTransform(w / u, 0, 0, w / u, w / 2, w / 2)
+  c.translate(w / 2, w / 2)
+  if (small) c.rotate(player.yaw)
+  c.drawImage(layer, -w / 2, -w / 2)
+  c.scale(w / u, w / u)
   c.fillStyle = '#ff5751'
   c.strokeStyle = '#ffcbc1'
   c.lineWidth = 0.2
@@ -198,12 +213,21 @@ export function drawMap(canvas, player, rivals) {
   c.rotate(-player.yaw)
   c.beginPath()
   c.moveTo(0, 0)
-  c.arc(0, 0, 7, -2.28, -0.86)
+  c.arc(0, 0, small ? 12 : 7, -2.28, -0.86)
   c.closePath()
-  c.fillStyle = '#61ffe052'
+  c.fillStyle = small ? '#ffffff62' : '#61ffe052'
   c.fill()
   c.beginPath()
-  c.moveTo(0, -1.7)
+  if (small) {
+    c.arc(0, 0, 1.55, 0, 2 * Math.PI)
+    c.fillStyle = '#153541'
+    c.fill()
+    c.strokeStyle = '#fff'
+    c.lineWidth = 0.25
+    c.stroke()
+    c.beginPath()
+  }
+  c.moveTo(0, small ? -2.45 : -1.7)
   c.lineTo(1.2, 1.3)
   c.lineTo(0, 0.8)
   c.lineTo(-1.2, 1.3)
@@ -213,7 +237,7 @@ export function drawMap(canvas, player, rivals) {
   c.restore()
 }
 
-// Only bullets may pass through cover. Sight, grenades, movement and
+// Only bullets may pass through cover. Sight, movement and
 // ability rays still use obstacle(). Cost is the actual chord through a box.
 const materialCost = { box: 1, cargo: 1.45 }
 export function throughCover(origin, dir, limit, surface, penetration) {

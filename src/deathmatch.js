@@ -1,3 +1,4 @@
+import { scorePortraits, killRow } from './skill-bar.js'
 import { acceptPower } from './ability-host.js'
 import { jet, neon, stock, award, abilityDamage, ultCost } from './abilities.js'
 import { Mesh, RingGeometry } from 'three'
@@ -8,7 +9,6 @@ import { halo } from './impact.js'
 import { OP, OP_HIT, guns, shotSpec, interval, damageAt, drawTime } from './gun-stats.js'
 
 const $ = (id) => document.getElementById(id)
-import { Flashbang } from './flash.js'
 import { HZ, MOTION, PROTOCOL, STRIDE, encode, receive, remember, interpolate } from './replication.js'
 import { keyLabel } from './keymap.js'
 import { publish } from './api.js'
@@ -229,7 +229,6 @@ export class Deathmatch {
       reloadAt: 0,
       ammo: guns.map((g) => ({ mag: g.size, reserve: g.stock })),
       lastGun: -1,
-      charges: 2,
       stock: stock(p.agent, state?.points ?? p.stock?.points ?? (this.running ? 0 : ultCost)),
       primeAt: -Infinity,
       steerUntil: 0,
@@ -259,11 +258,11 @@ export class Deathmatch {
       p.aura = (state.ultLeft || 0) / HZ
       p.wielding = !!state.wielding
     }
+    p.hudFrame?.classList.toggle('down', !p.hp)
     p.frames.length = 0
     if (p === this.me) {
       g.resetLife(true)
       g.power.stock = { ...p.stock }
-      g.nade.reset()
       g.hp = Math.min(100, p.hp)
       g.armor = Math.max(0, p.hp - 100)
       g.yaw = p.yaw
@@ -348,7 +347,6 @@ export class Deathmatch {
   remove(p) {
     fx.stopOperator(p)
     p.slot.busy = p.m.root.visible = false
-    p.slot.nade?.reset()
     this.byId.delete(p.id)
     this.players.splice(this.players.indexOf(p), 1)
     const list = this.game.rivals
@@ -427,9 +425,6 @@ export class Deathmatch {
       from: this.game.p.toArray(),
       seen: Math.max(0, this.hostTick - 2),
     })
-  }
-  sendFlash(nade) {
-    this.emit('flash', { pos: nade.shell.position.toArray(), v: nade.velocity.toArray() })
   }
   command(id, m) {
     if (this.finished) return
@@ -515,14 +510,6 @@ export class Deathmatch {
     } else if (m.op === 'power') {
       if (!acceptPower(p, m, this.tick)) return
       if (['KeyC', 'KeyQ', 'KeyX', 'resume'].includes(m.key)) p.reloadAt = 0
-    } else if (
-      m.op === 'flash' &&
-      p.charges &&
-      triple(m.pos) &&
-      triple(m.v, 25) &&
-      V(...m.pos).distanceTo(p.pos) < 5.7
-    ) {
-      p.charges--
     } else return
     p.shield = 0
     if (p !== this.me) this.play(p, m)
@@ -556,14 +543,6 @@ export class Deathmatch {
         fx.dash()
       } else if (m.key === 'KeyC' || m.key === 'KeyQ')
         g.power.project(m.key, p.agent, V(...m.p), V(...m.dir), true, p.id)
-    } else if (m.op === 'flash') {
-      const a = (p.slot.nade ??= new Flashbang(g))
-      a.shell.position.fromArray(m.pos)
-      a.velocity.fromArray(m.v)
-      a.fuse = 0.98
-      a.shell.visible = true
-      a.trailTimer = 0
-      fx.throw()
     } else if (m.op === 'shot') {
       if (m.gun === 2 || m.gun === 5) {
         p.swing = 0.32
@@ -745,11 +724,16 @@ export class Deathmatch {
       g.syncCamera()
     }
     this.drop(m.kit, victim.pos.x, victim.pos.z, 6)
-    const line = document.createElement('div'),
-      weapon = document.createElement('em')
-    line.className = victim === this.me ? 'fatal' : attacker === this.me ? '' : 'otherKill'
-    weapon.textContent = weapons[m.gun] + (m.part === 'head' ? ' ◉' : '')
-    line.append(this.name(attacker), weapon, this.name(victim))
+    const line = killRow(
+      attacker,
+      victim,
+      this.me,
+      this.name(attacker),
+      this.name(victim),
+      weapons[m.gun],
+      m.gun,
+      m.part === 'head',
+    )
     line.life = 3
     const feed = $('feed')
     feed.append(line)
@@ -809,6 +793,10 @@ export class Deathmatch {
     $('dmLeader').textContent = rival?.name || 'CHỜ'
     $('dmRank').textContent = this.place ? '#' + this.place : '–'
     $('dmSize').textContent = this.players.length
+    if (this.me)
+      $('dmScore').title =
+        'Hạng ' + this.place + ' / ' + this.players.length + ' · Mục tiêu 40 mạng · ' + keyLabel('Tab')
+    scorePortraits(this.standings, this.me, rival)
     this.table($('dmTable'))
   }
   table(node) {
@@ -879,11 +867,9 @@ export class Deathmatch {
     this.me.ads = g.aim >= 0.82
     if (!this.delay) {
       if (g.speed > 0.05 || g.jump) this.me.shield = 0
-      g.nade.step(dt)
     }
     this.gap = 0
     for (const p of this.players) {
-      if (p.slot?.nade) p.slot.nade.step(dt)
       if (!p.hp) {
         p.wait = Math.max(0, p.wait - dt)
         if (p !== this.me) g.fall(p, dt)

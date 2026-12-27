@@ -118,9 +118,7 @@ export function manipulate(game, m, t, gunKick, aspect) {
     m.root.rotation.z -= 0.13 * lift
     m.root.position.y -= 0.014 * stroke
   }
-  const charge = game.options.reduced
-    ? 0
-    : Math.max(Math.sin((Math.PI * game.nade.motion) / 0.34), game.ribbon * 0.55)
+  const charge = game.options.reduced ? 0 : game.ribbon * 0.55
   game.grasp(
     m,
     false,
@@ -128,7 +126,6 @@ export function manipulate(game, m, t, gunKick, aspect) {
     gunKick,
     sniper ? rack : Math.max(rack, Math.sin(draw * Math.PI)),
     m.bolt.position.z,
-    game.nade.motion / 0.34,
     charge,
   )
 }

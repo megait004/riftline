@@ -2,7 +2,7 @@
 let ctx, master, buffer, sheriff, op, gaia, killSounds, ringing
 const embeddedGaia = '__GAIA_CUES__'.split('|')
 let localGaia = {}
-let inspectClip, inspecting
+let inspectClip, inspecting, jett
 // The supplied file contains both the blast and the bolt stroke. Keep a
 // separate handle for each shooter so one swap cannot mute anyone else.
 const operatorShots = new WeakMap()
@@ -118,6 +118,13 @@ export function audioStats() {
 export function volume(n, init = false) {
   if (!ctx && init && window.AudioContext) {
     ctx = new AudioContext({ latencyHint: 'interactive' })
+    const voices = '__JETT_PCM__'.split('|')
+    jett = Object.fromEntries(
+      ['cloud', 'lift', 'dash', 'blades', 'knife', 'volley'].map((name, i) => [
+        name,
+        pcmBuffer(voices[i], 24000),
+      ]),
+    )
     const clips = '__SHERIFF_PCM__'.split('|')
     sheriff = {
       shot: pcmBuffer(clips[0], 48000),
@@ -184,6 +191,13 @@ function sound(noise, freq, to, level, duration, delay = 0, pan = 0) {
   osc.stop(t + duration + 0.02)
 }
 export const fx = {
+  jett(name) {
+    if (!ctx || !master.gain.value) return
+    const source = ctx.createBufferSource()
+    source.buffer = jett[name]
+    source.connect(master)
+    source.start()
+  },
   playInspect,
   sheriffAction,
   stopMechanism,
@@ -232,14 +246,6 @@ export const fx = {
   glance(material) {
     sound(true, material ? 7300 : 3600, 670, 0.2, 0.14, 0.028)
     if (material) sound(false, 2080 + Math.random() * 520, 720, 0.1, 0.19, 0.026)
-  },
-  throw() {
-    sound(true, 610, 2600, 0.35, 0.32)
-    sound(false, 1460, 220, 0.07, 0.11)
-  },
-  bounce() {
-    sound(true, 6700, 2300, 0.28, 0.13)
-    sound(false, 1020, 330, 0.15, 0.16)
   },
   pop() {
     sound(true, 8700, 240, 0.82, 0.62)

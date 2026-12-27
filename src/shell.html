@@ -66,15 +66,34 @@
 <path stroke-width="6" d="M-398 0H-296M296 0H398M0 297V398"/>
 <circle r="366" stroke="#cff1ff" opacity=".35" stroke-dasharray="2 46"/>
 </svg></div>
-<div id="dazzle"></div><div id="netStats"><b>RTC</b> <span id="ping">…</span> · <span id="tps">128</span> TICK</div><div id="countIn"></div>
-<div id="wind"></div><div id="shock"></div><div id="agentSkill"></div><div id="skillGauge" hidden><i></i></div><div id="vignette"></div><div id="aura"></div><div id="damage"></div>
+<div id="netStats"><b>RTC</b> <span id="ping">…</span> · <span id="tps">128</span> TICK</div><div id="countIn"></div>
+<div id="wind" aria-hidden="true">
+<svg class="air" viewBox="0 0 1280 720" preserveAspectRatio="none">
+<defs><path id="gust" d="M-70 -36L-65 -43L349 183Z M144 -4L148 -8L428 196Z M292 -12L296 -8L470 173Z M-48 124L-47 129L317 244Z M-15 248L-15 251L203 283Z M-55 309L-56 313L140 325Z"/></defs>
+<use href="#gust"/><use href="#gust" transform="translate(1280 0) scale(-1 1)"/><use href="#gust" transform="translate(1280 720) scale(-1)"/><use href="#gust" transform="translate(0 720) scale(1 -1)"/>
+</svg>
+<svg class="surge" viewBox="0 0 1280 720" preserveAspectRatio="none" fill="none">
+<path d="M12 -30L9 36L13 68L6 151L17 181L9 227L8 295L14 305L9 313L8 401L16 446L7 472L10 602L17 631L10 680L15 755 M1265 -30L1272 67L1265 105L1270 172L1266 220L1273 249L1267 284L1271 367L1261 416L1269 445L1270 515L1264 527L1272 575L1266 630L1272 745" stroke="#9cfcff" stroke-width="4"/>
+<path d="M13 49L17 122L10 203L24 236L9 286L21 319L8 410L17 443L12 502L23 574L5 655L19 715 M1265 10L1257 58L1274 139L1267 227L1254 244L1270 270L1254 306L1270 339L1268 438L1258 472L1274 571L1260 642L1270 720" stroke="#ffff8d" stroke-width="2"/>
+</svg>
+</div><div id="shock"></div><div id="vignette"></div><div id="aura"></div><div id="damage"></div>
 <canvas id="radar" width="400" height="400"></canvas>
-<div class="score"><div class="wing ally"><span class="dmOnly">BẠN</span><i></i></div><div id="blue">0</div><div id="clock">9:00</div><div id="red">0</div><div class="wing rivals" id="rivals"><i></i><i></i><i></i><i></i><span class="dmOnly" id="dmLeader"></span></div></div>
-<button class="dmOnly" id="dmScore" aria-label="Bảng xếp hạng"><b id="dmRank"></b> / <span id="dmSize">1</span> <i></i> 40 MẠNG <kbd data-keylabel="Tab">Tab</kbd></button>
+<div id="location"></div>
+<div class="score">
+<svg class="scoreFrame" viewBox="0 0 760 86" fill="none" stroke="currentColor" aria-hidden="true">
+<path d="M2 2H296Q310 2 317 10L363 57Q369 64 380 64Q391 64 397 57L443 10Q450 2 464 2H758"/>
+<path d="M351 56L360 65H365L380 80L395 65H400L409 56M211 1H242M518 1H549" stroke-width="1.5"/>
+<path d="M380 75l3 5-3 5-3-5z" fill="currentColor" stroke="none"/>
+</svg>
+<div class="wing ally"><div id="ownPortrait"></div><b id="blue">0</b></div>
+<div id="clock">9:00</div>
+<div class="wing rivals"><b id="red">0</b><div id="rivals"></div></div>
+<button id="dmScore" aria-label="Bảng xếp hạng"><b id="dmRank"></b><span>/</span><span id="dmSize">1</span><span id="dmLeader" hidden></span></button>
+</div>
 <div id="dmBoard" hidden><header>DEATHMATCH <span>40 MẠNG · CẢNG MÂY</span></header><div class="dmTable" id="dmTable"></div></div>
 <div id="dmLife" hidden></div>
 <div id="range" hidden><header>ĐẤU TRƯỜNG<small>VÔ HẠN ĐẠN</small></header><canvas id="rangePattern" width="180" height="180"></canvas><div class="rangeStats"><div><b id="rangeShots">0</b><span>BẮN</span></div><div><b id="rangeHits">0</b><span>TRÚNG</span></div><div><b id="rangeHead">0%</b><span>ĐẦU</span></div><div><b id="rangeBest">0</b><span>CHUỖI</span></div></div><p>Giữ cò để vẽ độ tụ · ESC thoát</p></div>
-<div id="feed"></div>
+<div id="feed" role="log" aria-label="Hạ gục"></div>
 <div id="aim"><i></i><i></i><i></i><i></i></div>
 <div id="hit"></div><div id="dot"></div>
 <svg id="bearing" viewBox="0 0 100 100" fill="#ff412c"><path d="M23 12Q50 -4 77 12Q50 5 23 12Z M46 12H54L50 15Z"/></svg>
@@ -88,16 +107,23 @@
 <path d="M55 42L61 55L55 76L49 55Z" fill="white"/></svg>
 <b id="award"></b></div>
 <div id="loading" hidden></div>
-<div id="flashMessage"></div><div id="hint"></div>
-<div class="status"><svg class="i"><use href="#life"/></svg><span id="hp"></span><svg class="i"><use href="#armor"/></svg><span id="shield"></span><div><i id="lifeBar"></i></div></div>
+<div id="hint"></div>
+<div id="readout">
+<svg class="readoutFrame" viewBox="0 0 580 60" fill="none" stroke="currentColor" aria-hidden="true">
+<path d="M6 43H78L113 9H146 M102 17L110 11H126L133 5 M202 9H216 M278 9H290 M296 9H307 M365 9H379 M434 9H467L502 43H574 M447 5L454 11H470L478 18"/>
+<path d="M148 9H151 M429 9H432 M215 33H219 M285 33H288 M361 33H365" stroke-width="2"/>
+</svg>
+<div class="status"><div class="shieldFrame"><svg viewBox="0 0 26 30" aria-hidden="true"><path d="M13 2L24 8V22L13 28L2 22V8Z"/></svg><span id="shield"></span></div><span id="hp"></span></div>
+<div id="agentSkill" role="group" aria-label="Kỹ năng"></div>
+<div id="skillGauge" hidden><div><i></i></div><b></b></div>
+<div class="ammo"><strong id="mag"></strong><svg viewBox="0 0 13 12" fill="currentColor" aria-hidden="true"><path id="bulletMark" d="M0 3L1.25 0L2.5 3V9.5H0ZM0 10.5H2.5V12H0Z"/><use href="#bulletMark" x="4.75"/><use href="#bulletMark" x="9.5"/></svg><small id="reserve"></small></div>
+</div>
+<div id="weaponsHud"><div id="weaponSlots"></div><span id="gun"></span></div>
 <button type="button" id="openArsenal" aria-label="Chọn vũ khí" aria-keyshortcuts="B"><kbd data-keylabel="KeyB">B</kbd> Vũ khí</button>
-<div class="ammo"><span id="gun"></span><strong id="mag"></strong> <small id="reserve"></small><div class="clipTrack"><i id="clipLine"></i></div></div>
-<div class="dash" id="utility"><div><svg class="i" viewBox="0 0 24 24"><path d="M12 2v5m0 10v5M2 12h5m10 0h5M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/><circle cx="12" cy="12" r="2"/></svg><span id="nades">2</span></div><label data-keylabel="KeyF">F</label></div>
-<div class="dash" id="rush"><div><svg class="i"><use href="#bolt"/></svg><span id="cooldown"></span></div><label data-keylabel="KeyE">E</label></div>
 <div id="roundMsg" hidden><small></small><strong></strong><span></span></div>
 <div id="touch"><div id="stick"><i></i></div>
 <button data-key="KeyZ" id="zoomTouch" aria-label="Đổi mức zoom" hidden>×</button><button data-key="shoot">BẮN</button><button data-key="ads"><svg class="i"><use href="#target"/></svg></button>
-<button data-key="Digit1" aria-label="Súng chính">1</button><button data-key="Digit3" aria-label="Dao"><svg class="i" viewBox="0 0 24 24"><path d="M4 3l12 12-3 3C7 16 4 11 4 3ZM12 19l7-7m-3 4 5 5"/></svg></button><button data-key="KeyX">X</button><button data-key="KeyF">F</button><button data-key="Space">↑</button><button data-key="KeyE"><svg class="i"><use href="#bolt"/></svg></button><button data-key="KeyR">R</button><button data-key="KeyY" aria-label="Xem vũ khí">Y</button><button data-key="KeyC">C</button><button data-key="KeyQ">Q</button><button data-key="KeyV">⇄</button></div>
+<button data-key="Digit1" aria-label="Súng chính">1</button><button data-key="Digit3" aria-label="Dao"><svg class="i" viewBox="0 0 24 24"><path d="M4 3l12 12-3 3C7 16 4 11 4 3ZM12 19l7-7m-3 4 5 5"/></svg></button><button data-key="Space">↑</button><button data-key="KeyR">R</button><button data-key="KeyY" aria-label="Xem vũ khí">Y</button><button data-key="KeyV">⇄</button></div>
 </section>
 <button id="hold" hidden title="Menu">Ⅱ</button>
 <dialog id="arsenal" aria-labelledby="arsenalTitle">
@@ -144,7 +170,7 @@
 <div class="rows">
 <div>Di chuyển <span><b data-keylabel="KeyW">W</b> <b data-keylabel="KeyA">A</b> <b data-keylabel="KeyS">S</b> <b data-keylabel="KeyD">D</b></span></div><div>Bắn / ngắm <span>Chuột trái / phải</span></div>
 <div>Operator · Đổi 2,5× / 5× <span data-keylabel="KeyZ">Z</span></div><div>Đi chậm / ngồi <span><b data-keylabel="ShiftLeft">Shift</b> / <b data-keylabel="ControlLeft">Ctrl</b></span></div><div>Nhảy <span><b data-keylabel="Space">Space</b><b id="wheelHint"></b></span></div>
-<div>Ném flash <span><b data-keylabel="KeyF">F</b></span></div><div>Xem vũ khí / chém mạnh <span><b data-keylabel="KeyY">Y</b> / Chuột phải</span></div>
+<div>Xem vũ khí / chém mạnh <span><b data-keylabel="KeyY">Y</b> / Chuột phải</span></div>
 <div>Chọn vũ khí <span><b data-keylabel="KeyB">B</b></span></div><div>Nạp đạn <span><b data-keylabel="KeyR">R</b></span></div><div>Súng chính / Súng lục / Dao <span><b data-keylabel="Digit1">1</b> · <b data-keylabel="Digit2">2</b> · <b data-keylabel="Digit3">3</b></span></div><div>Đổi súng nhanh <span><b data-keylabel="KeyV">V</b></span></div>
 <div>Jett · Khói / Bật cao / Lướt / Phi dao <span><b data-keylabel="KeyC">C</b> <b data-keylabel="KeyQ">Q</b> <b data-keylabel="KeyE">E</b> <b data-keylabel="KeyX">X</b></span></div>
 <div>Giữ phím nhảy để lượn · Phóng hết dao <span>Chuột phải</span></div>

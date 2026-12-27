@@ -96,12 +96,7 @@ try {
   assert.equal(await page.locator('#drill').count(), 0)
   await page.click('#start')
   await page.keyboard.press('f')
-  await page.waitForFunction(() => document.getElementById('nades').textContent === '1')
-  await page.waitForFunction(
-    () => +document.getElementById('dazzle').style.opacity > 0,
-    {},
-    { timeout: 12000 },
-  )
+  assert.equal(await page.locator('#utility,#rush,#dazzle,[data-key="KeyF"]').count(), 0)
   await page.keyboard.press('p')
   await page.click('#exit')
   for (const [width, height] of [
@@ -131,8 +126,8 @@ try {
   assert.equal(await touch.textContent('#mag'), '6')
   await touch.tap('[data-key="shoot"]')
   await touch.waitForFunction(() => +document.getElementById('mag').textContent < 6, {}, { timeout: 3000 })
-  await touch.tap('[data-key="KeyF"]')
-  await touch.waitForFunction(() => document.getElementById('nades').textContent === '1')
+  await touch.tap('#agentSkill [data-key="KeyC"]')
+  await touch.waitForFunction(() => inspectMatch().game.power.stock.c === 1)
   await touch.screenshot({ path: resolve(dir, 'touch.png') })
   await touch.setViewportSize({ width: 390, height: 844 })
   await touch.waitForTimeout(350)

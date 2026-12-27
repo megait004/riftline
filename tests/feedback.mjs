@@ -76,26 +76,19 @@ try {
   const utility = await page.evaluate(() => {
     const g = window.inspectMatch().game
     g.start()
-    g.p.set(-8, 1.63, 14.6)
     g.action('KeyF')
-    window.tick(7)
-    const bounced = g.nade.velocity.z > 0
-    window.tick(105)
-    g.action('KeyF')
-    window.tick(115)
-    const empty = !g.nade.cast() && g.nade.charges === 0
-    g.start()
+    const removed = !g.nade && !document.querySelector('#utility,#rush,#nades,#dazzle,[data-bind="KeyF"]')
     g.ammo[0].mag = 10
     g.action('KeyR')
     window.tick(18)
-    const locked = !g.nade.cast()
+    const locked = g.reload > 0
     g.action('KeyV')
     window.tick(120)
     const cancelled = g.ammo[0].mag === 10 && g.ammo[0].reserve === 50
     g.start()
-    return { bounced, empty, locked, cancelled }
+    return { removed, locked, cancelled }
   })
-  assert.deepEqual(utility, { bounced: true, empty: true, locked: true, cancelled: true })
+  assert.deepEqual(utility, { removed: true, locked: true, cancelled: true })
   const feedback = await page.evaluate(() => {
     const g = window.inspectMatch().game
     g.rivals[0].pos.set(0, 1.63, 12)
@@ -170,7 +163,7 @@ try {
   console.log('FPS vs ms to last round', rate)
   for (const [fps, ms] of rate) assert.ok(ms >= 2461 && ms < 2463 + 1000 / fps)
   assert.deepEqual(errors, [])
-  console.log('PASS reload, grenade, recovery, muzzle flash, impact.')
+  console.log('PASS reload, retired utility, recovery, muzzle flash, impact.')
 } finally {
   await browser.close()
 }

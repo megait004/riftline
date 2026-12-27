@@ -72,6 +72,19 @@ const sheriff = await Promise.all(
     return wav.subarray(44).toString('base64')
   }),
 )
+const jettSfx = await Promise.all(
+  ['cloud', 'lift', 'dash', 'blades', 'knife', 'volley'].map(async (name) => {
+    const wav = await readFile('assets/jett-' + name + '.wav')
+    if (
+      wav.readUInt32LE(24) !== 24000 ||
+      wav.readUInt16LE(22) !== 1 ||
+      wav.readUInt16LE(34) !== 16 ||
+      wav.toString('ascii', 36, 40) !== 'data'
+    )
+      throw Error('Invalid Jett clip ' + name)
+    return wav.subarray(44).toString('base64')
+  }),
+)
 const op = await base64('assets/operator.pcm')
 const inspect = await base64('assets/onetap-ora-vandal.mp3')
 const abilities = await Promise.all(
@@ -79,6 +92,7 @@ const abilities = await Promise.all(
 )
 const resultText = (await result.outputs[0].text())
   .replace('__INSPECT_MP3__', () => inspect)
+  .replace('__JETT_PCM__', () => jettSfx.join('|'))
   .replace('__OP_SHOT__', () => op)
   .replace('__SHERIFF_PCM__', () => sheriff.join('|'))
   .replace('__VANDAL_SHOT__', () => Buffer.from(rifle.buffer).toString('base64'))
@@ -87,7 +101,10 @@ const resultText = (await result.outputs[0].text())
   .replace(/ability-(\d)\.webp/g, (_, id) => 'data:image/webp;base64,' + abilities[id])
 const backdrop = await base64('assets/bay.png')
 const street = await base64('assets/stone.png')
-const css = (await read('src/ui.css')).replace('harbor.png', () => 'data:image/png;base64,' + cover)
+const css = ((await read('src/ui.css')) + '\n' + (await read('src/hud.css'))).replace(
+  'harbor.png',
+  () => 'data:image/png;base64,' + cover,
+)
 function scriptTag(code) {
   return '<script>' + code.replace(/<\/script/gi, '<\\/script') + '</script>'
 }

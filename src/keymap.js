@@ -28,7 +28,6 @@ const groups = [
   [
     'Kỹ năng',
     {
-      KeyF: 'Ném flash',
       KeyC: 'Khói / Tường điện',
       KeyQ: 'Bật cao / Cầu choáng',
       KeyE: 'Lướt / Chạy nhanh',
@@ -102,6 +101,7 @@ export function initKeys(prefs, save) {
   const defaults = Object.fromEntries(Object.keys(actions).map((a) => [a, a]))
   // Keep custom bindings made before the second scope level was introduced.
   const prior = { ...prefs.bindings }
+  delete prior.KeyF
   if (!prior.KeyZ && Object.values(prior).includes('KeyZ')) {
     prior.KeyZ = ['KeyG', 'KeyH', 'KeyT', 'Mouse1', 'Mouse3', ...Object.keys(actions)].find(
       (key) => key !== 'KeyZ' && !Object.values(prior).includes(key) && !(key in actions && !prior[key]),

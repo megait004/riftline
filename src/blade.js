@@ -147,7 +147,6 @@ export function wield(g, m, weight) {
   const bob = Math.sin(g.walkTime),
     rise = riseAt(g.walkTime, g.options.vmStyle)
   const squeeze = Math.min(1, g.camera.aspect / 1.53)
-  const toss = Math.sin((g.nade.motion * Math.PI) / 0.34)
   const phase = 1 - g.shotDelay / (g.heavy ? 0.79 : 0.48)
   const strike = smooth(phase, 0.07, 0.32) - smooth(phase, 0.44, 1)
   const windup = smooth(phase, 0, 0.095) - smooth(phase, 0.095, 0.23)
@@ -160,8 +159,7 @@ export function wield(g, m, weight) {
       0.021 * stride * rise +
       0.003 * weight * Math.sin(g.time * 2.4) +
       strike * 0.125 +
-      arc * 0.093 * dir -
-      0.18 * toss +
+      arc * 0.093 * dir +
       offsetY +
       g.swayY * sway,
     z + offsetZ - 0.015 * stride * bob - (g.heavy ? 0.265 : 0.069) * strike + 0.055 * windup,
@@ -192,8 +190,8 @@ export function wield(g, m, weight) {
   g.effects.flashlight.intensity = 0
   free.position.set(
     (-0.215 + offsetX - 0.014 * bob * stride - 0.108 * strike) * squeeze,
-    -0.175 + offsetY + 0.017 * stride * bob - 0.24 * drop - 0.252 * strike - 0.064 * arc + 0.145 * toss,
-    -0.576 + offsetZ - 0.061 * toss,
+    -0.175 + offsetY + 0.017 * stride * bob - 0.24 * drop - 0.252 * strike - 0.064 * arc,
+    -0.576 + offsetZ,
   )
   free.rotation.set(0.13 + 0.09 * stride * bob, 0.25 + 0.24 * drop, 0.145 - 0.32 * strike, 'YXZ')
   follow(open, strike)

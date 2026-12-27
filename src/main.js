@@ -235,7 +235,7 @@ for (let i = 0; i < 54; i++) {
 }
 if (coarse) {
   $('help').querySelector('.rows').innerHTML =
-    '<div>Di chuyển<span>Cần trái</span></div><div>Xoay và ngắm<span>Vuốt bên phải</span></div><div>Bắn liên tục<span>Giữ BẮN</span></div><div>Lướt / Nhảy<span>» / ↑</span></div><div>Ném flash<span>F</span></div><div>Kỹ năng<span>C / Q / E / X</span></div><div>Chọn / Xem vũ khí<span>Vũ khí / Y</span></div><div>Nạp / Đổi súng<span>R / ⇄</span></div>'
+    '<div>Di chuyển<span>Cần trái</span></div><div>Xoay và ngắm<span>Vuốt bên phải</span></div><div>Bắn liên tục<span>Giữ BẮN</span></div><div>Nhảy<span>↑</span></div><div>Kỹ năng<span>C / Q / E / X</span></div><div>Chọn / Xem vũ khí<span>Vũ khí / Y</span></div><div>Nạp / Đổi súng<span>R / ⇄</span></div>'
 }
 for (const [id, skills] of abilityData.entries()) {
   const title = document.createElement('h3')
@@ -516,8 +516,7 @@ gl.addEventListener('contextmenu', (e) => e.preventDefault())
 function startFiring() {
   if (game.dm?.blocked || !game.hp) return
   game.fire = true
-  if (game.end || game.reload || game.swap || (game.dash && !game.power.canSlideFire) || game.nade.motion)
-    return
+  if (game.end || game.reload || game.swap || (game.dash && !game.power.canSlideFire)) return
   if (game.shotDelay > 0 && game.shotDelay <= 0.041) game.buffered = true
   if (!game.shotDelay) {
     game.syncCamera()
