@@ -84,6 +84,9 @@ export function weaponPicker(restoreMouse, pause, savePrimary) {
     },
     open(match) {
       game = match
+      const icon = panel.querySelector('[data-slot="1"] img')
+      icon.dataset.west ??= icon.src
+      icon.src = game.options.sheriffSkin === 1 ? icon.dataset.classic : icon.dataset.west
       resetSheet(game)
       panel.showModal()
       update()

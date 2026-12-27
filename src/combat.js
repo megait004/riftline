@@ -32,7 +32,7 @@ import { fx } from './sound.js'
 import { Flashbang } from './flash.js'
 import { regions, stance } from './hitboxes.js'
 import { skillBar } from './skill-bar.js'
-import { spray } from './spray.js'
+import { spray, settleSheriff } from './spray.js'
 
 const $ = (id) => document.getElementById(id),
   lerp = T.MathUtils.lerp
@@ -198,6 +198,7 @@ export class Match {
     this.hud(0)
   }
   resetLife(keepWorld = false) {
+    fx.stopMechanism()
     this.cancelOperatorCycle()
     this.p.set(spawn[0], 1.63, spawn[1])
     this.clearControls()
@@ -304,7 +305,7 @@ export class Match {
         fx.slice(true)
       } else if (!this.inspectGun) {
         this.inspectGun = inspectDuration[this.gun]
-        fx.playInspect()
+        fx.playInspect(this.gun === SHERIFF)
       }
       return
     }
@@ -325,7 +326,8 @@ export class Match {
       if (this.gun === OP) this.cancelOperatorCycle()
       this.reload = g.reload
       this.dm?.emit('reload', { gun: this.gun })
-      fx.reload()
+      if (this.gun === SHERIFF) fx.sheriffAction('reload', g.reload)
+      else fx.reload()
     }
     if (key === 'Space' && !this.power.ascent) {
       if (this.jump <= 0.001 && this.vy === 0) this.vy = 5.2
@@ -346,6 +348,7 @@ export class Match {
       this.power.holster()
       this.boost = 0
       if (this.gun !== i) {
+        fx.stopMechanism()
         if (this.gun === OP) this.cancelOperatorCycle()
         this.drawKnife = i === 2 ? 1.16 : 0
         this.cancelInspect()
@@ -366,6 +369,7 @@ export class Match {
         this.recoilTime = 10
         this.buffered = false
         if (i === 2) fx.slice(true)
+        else if (i === SHERIFF) fx.sheriffAction('draw', this.swapDuration)
         else if (i === OP) fx.drawOperator()
         else fx.reload()
       }
@@ -373,6 +377,7 @@ export class Match {
   }
   move(dt) {
     this.power.update(dt)
+    fx.checkMechanism(this)
     if (this.gaiaTime > 0 && this.options.gaiaWindow !== 0) {
       this.gaiaTime = Math.max(0, this.gaiaTime - dt)
       if (!this.gaiaTime) this.gaiaCount = 0
@@ -384,7 +389,10 @@ export class Match {
     )
       fx.latch()
     if (this.inspectKnife > 2.36 && this.inspectKnife - dt <= 2.36) fx.slice(true)
-    this.kick *= Math.exp(-dt * 10)
+    this.kick =
+      this.gun === SHERIFF
+        ? settleSheriff(this.kick, this.recoilTime, dt, this.recoilDamp)
+        : this.kick * Math.exp(-dt * 10)
     this.kickSide *= Math.exp(-dt * 10)
     if (this.recoilTime > 0.32) this.shotCount = 0
     this.land *= Math.exp(-dt * 13)
@@ -472,10 +480,11 @@ export class Match {
     this.p.y = 1.63 + elevation(this.p.z) + this.jump - this.crouch * 0.51
     if (this.reload) {
       const g = guns[this.gun]
-      for (const [i, fraction] of [0.26, 0.728, 0.865].entries()) {
-        const moment = g.reload * (1 - fraction)
-        if (this.reload > moment && this.reload - dt <= moment) fx.mag(i, this.gun === 0 || this.gun === OP)
-      }
+      if (this.gun !== SHERIFF)
+        for (const [i, fraction] of [0.26, 0.728, 0.865].entries()) {
+          const moment = g.reload * (1 - fraction)
+          if (this.reload > moment && this.reload - dt <= moment) fx.mag(i, this.gun === 0 || this.gun === OP)
+        }
       this.reload = Math.max(0, this.reload - dt)
       if (!this.reload) {
         let a = this.ammo[this.gun],
@@ -678,8 +687,9 @@ export class Match {
       this.effects.spark(end, hard ? 0xffba44 : 0xb2a797, hard ? 10 : 6, normal)
       fx.glance(hard)
     }
-    const [side, up] = spray(this.gun, this.shotCount++, g.recoil, this.spread)
+    const [side, up] = spray(this.gun, this.shotCount++, g.recoil, this.spread, this.kick)
     const damp = (1 - this.aim * 0.18) * (1 - this.crouch * 0.34)
+    this.recoilDamp = damp
     this.kick += up * damp
     this.kickSide += side * damp
     this.shove = 1
@@ -932,7 +942,7 @@ export class Match {
     if (this.gun === 2) return wield(this, m, this.options.reduced ? 0 : 1)
     const t = 1 - this.reload / guns[this.gun].reload,
       toss = Math.sin((Math.PI * this.nade.motion) / 0.34)
-    const drop = T.MathUtils.smootherstep(this.swap / this.swapDuration, 0.53, 1) * 0.425
+    const drop = pistol ? 0 : T.MathUtils.smootherstep(this.swap / this.swapDuration, 0.53, 1) * 0.425
     const weight = this.options.reduced ? 0.1 : 1
     const r = this.unseen ? 0.015 : this.recoilTime
     this.shove =
@@ -940,9 +950,15 @@ export class Match {
       (1.28 * Math.cos(r * (pistol ? 20 : 28)) + 0.13) *
       (0.26 + 0.74 * weight) *
       (1 - a * 0.36)
+    if (pistol) {
+      // The hand fans the hammer at ignition. The barrel lifts after the flash.
+      this.shove =
+        (T.MathUtils.smootherstep(r, 0.03, 0.085) - T.MathUtils.smootherstep(r, 0.105, 0.3)) *
+        (0.26 + 0.74 * weight)
+    }
     const roll = (this.roll || 0) * this.shove * 0.014
-    const x = lerp((sniper ? 0.239 : pistol ? 0.158 : 0.244) * Math.min(1, this.camera.aspect), 0, a)
-    const y = lerp(sniper ? -0.172 : pistol ? -0.15 : -0.166, sniper ? -0.063 : pistol ? -0.079 : -0.093, a)
+    const x = lerp((sniper ? 0.239 : pistol ? 0.18 : 0.244) * Math.min(1, this.camera.aspect), 0, a)
+    const y = lerp(sniper ? -0.172 : pistol ? -0.082 : -0.166, sniper ? -0.063 : pistol ? -0.079 : -0.093, a)
     m.root.position.set(
       x,
       y - drop - toss * 0.1,
@@ -950,20 +966,22 @@ export class Match {
         this.shove * (sniper ? 0.078 : pistol ? 0.046 : 0.029),
     )
     m.root.rotation.set(
-      this.shove * (sniper ? 0.122 : pistol ? 0.087 : 0.027) - 0.008 * (1 - a) - 0.25 * toss - drop,
-      (sniper ? 0.157 : pistol ? 0.158 : 0.12) * (1 - a),
+      this.shove * (sniper ? 0.122 : pistol ? 0.54 : 0.027) - 0.008 * (1 - a) - 0.25 * toss - drop,
+      (sniper ? 0.157 : pistol ? 0.071 : 0.12) * (1 - a),
       -0.026 * (1 - a) + roll,
       'YXZ',
     )
     gunMotion(this, m.root, 1 - a, weight)
     inspectGun(this, m.root)
     manipulate(this, m, t, Math.max(0, this.shove), this.camera.aspect)
-    const intensity = this.unseen ? 1 : Math.max(0, 1 - r / (this.gun === 0 ? 4 / 60 : 0.042))
+    const intensity = this.unseen
+      ? 1
+      : Math.max(0, 1 - r / (this.gun === 0 ? 4 / 60 : pistol ? 3 / 60 : 0.042))
     m.flash.visible = intensity > 0
     if (m.flash.visible) {
       m.flash.rotation.z = random(0, Math.PI)
       m.flash.scale.setScalar(
-        (pistol ? 0.85 : 1) * (0.5 + 0.69 * intensity) * (this.options.reduced ? 0.24 : 1),
+        (pistol ? 0.72 : 1) * (0.5 + 0.69 * intensity) * (this.options.reduced ? 0.24 : 1),
       )
       m.glare.material.opacity = 0.84 * intensity
     }

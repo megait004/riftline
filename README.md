@@ -24,6 +24,10 @@ Mỗi lần hồi sinh làm mới các lượt kỹ năng cơ bản và di chuy�
 
 [Tiếng bắn Gaia](Gaia.wav) · [Bảy âm báo hạ gục](Gaia-7K.wav) · [Xem phân tích chuyển động Prime Karambit](KARAMBIT.md)
 
+### Sheriff · Neo Frontier Old West
+
+Phím **2** rút Sheriff, **R** nạp sáu viên và **Y** xoay súng. Đổi về Arcane tại **Cài đặt → Vị trí và chuyển động vũ khí → Sheriff → Kiểu Sheriff**. [Xem số đo và các đoạn âm](SHERIFF.md) hoặc mở [trình xem 1.260 khung](Sheriff-review.html) cạnh bản MP4 gốc.
+
 ### Âm báo hạ gục Gaia
 
 Trong **Cài đặt → Chuỗi hạ gục Gaia**, bấm 1–7 để nghe từng âm. Chỉ mạng hạ bằng Gaia mới tăng chuỗi. Bắn trúng nhưng chưa hạ, đổi súng và nghe thử không làm tăng số mạng. Headshot giữ âm va chạm riêng. Mạng thứ 6 và 7 dùng hai âm Overkill, từ mạng thứ 7 trở đi dùng âm cuối.
@@ -42,7 +46,7 @@ Tiếng bắn và 7 âm hạ gục được tách từ video Gaia 7K do người
 | Chuột trái / phải | Bắn / giữ để ngắm |
 | R | Nạp đạn |
 | B | Mở bảng chọn vũ khí. Chọn Gaia hoặc Operator cho ô súng chính. Nhấn B hoặc Esc để đóng. Trận đấu vẫn tiếp diễn |
-| 1 / 2 | Súng chính đã chọn / súng lục Arcane Sheriff |
+| 1 / 2 | Súng chính đã chọn / súng lục Sheriff |
 | Tab | Giữ để xem bảng điểm Deathmatch |
 | Z | Chuyển độ phóng đại Operator giữa 2,5× và 5× |
 | 3 | Rút dao, chạy nhanh hơn. Chém gây 75 sát thương trong tầm 2,18 m |
@@ -74,7 +78,7 @@ Nhấn **B → Thông số súng** để so sánh ba khẩu. Dữ liệu bắn, 
 | --- | --- | --- | --- | --- | --- |
 | Vandal Gaia | Tự động | 9,75 hoặc 8,775 khi ngắm 1,25× | 25 + 50 | 2,5 s | 160 / 40 / 34 |
 | Operator | Bán tự động | 0,6 | 5 + 10 | 3,7 s | 255 / 150 / 120 |
-| Arcane Sheriff | Bán tự động | 4 | 6 + 24 | 2,25 s | Dưới 30 m là 159 / 55 / 46. Từ 30 m là 145 / 50 / 42 |
+| Sheriff · Old West / Arcane | Bán tự động | 4 | 6 + 24 | 2,25 s | Dưới 30 m là 159 / 55 / 46. Từ 30 m là 145 / 50 / 42 |
 
 Dùng chuột phải để ngắm, nhấn **Z** đổi 2,5× và 5× với Operator. Có thể đổi phím trong **Cài đặt → Phím tắt**. Sheriff bắn từng viên và không có ống ngắm. Người chơi có thể xem giá, hãng và kích thước trong bảng thông số. Deathmatch cho chọn vũ khí tự do, không trừ tiền.
 

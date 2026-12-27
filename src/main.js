@@ -22,6 +22,7 @@ const coarse = matchMedia('(pointer:coarse)').matches
 const defaults = {
   ...viewDefaults,
   primary: 0,
+  sheriffSkin: 0,
   agent: 0,
   sens: 100,
   raw: 1,
@@ -343,6 +344,7 @@ function nav(active) {
 function unlock() {
   arsenal.close(false)
   fx.stopInspect()
+  fx.stopMechanism()
   perf.pause()
   mouse.release()
 }

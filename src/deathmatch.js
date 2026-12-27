@@ -105,7 +105,12 @@ export class Deathmatch {
   }
   identity() {
     const g = this.game
-    return { agent: g.agent, primary: g.primary, name: clean(g.options.nickname) }
+    return {
+      agent: g.agent,
+      primary: g.primary,
+      sheriffSkin: +(g.options.sheriffSkin === 1),
+      name: clean(g.options.nickname),
+    }
   }
   name(p) {
     return p === this.me ? 'BẠN' : p.name
@@ -129,6 +134,7 @@ export class Deathmatch {
       id,
       name: clean(data.name) || 'Player ' + (id + 1),
       agent: +(data.agent === 1),
+      sheriffSkin: +(data.sheriffSkin === 1),
       primary: data.primary === OP ? OP : 0,
       kills: 0,
       deaths: 0,
@@ -152,6 +158,7 @@ export class Deathmatch {
       slot.glow.visible = false
       p.m = slot.m
       p.m.select(p.agent)
+      p.m.pistol.setSkin(p.sheriffSkin)
       if (!slot.guard) {
         slot.guard = new Mesh(new RingGeometry(0.45, 0.49, 28), mat(0x7befed, true))
         slot.guard.rotation.x = -Math.PI / 2
@@ -172,6 +179,7 @@ export class Deathmatch {
       name,
       agent,
       primary,
+      sheriffSkin: p.sheriffSkin,
       gun,
       life,
       kills,
@@ -318,7 +326,7 @@ export class Deathmatch {
   }
   join(id, m) {
     if (this.finished || this.byId.has(id)) return
-    const p = this.add({ id, agent: m.agent, name: m.name, primary: m.primary })
+    const p = this.add({ id, agent: m.agent, name: m.name, primary: m.primary, sheriffSkin: m.sheriffSkin })
     if (!p) return
     if (this.players.length === 2) return this.reset()
     this.spawn(p, this.location(p))
@@ -405,7 +413,8 @@ export class Deathmatch {
     if (op === 'equip') {
       this.me.gun = m.gun
       this.me.primary = this.game.primary
-    } else if (op !== 'reload' && op !== 'cancelReload' && op !== 'steer') this.me.shield = 0
+    } else if (op === 'skin') this.me.sheriffSkin = m.skin
+    else if (op !== 'reload' && op !== 'cancelReload' && op !== 'steer') this.me.shield = 0
     if (this.room.host) this.handle(this.me, m)
     else this.room.send(m)
   }
@@ -427,7 +436,7 @@ export class Deathmatch {
     if (this.room.host) {
       if (m.op === 'hello') return this.join(id, m)
       const p = this.byId.get(id)
-      if (p && m.life === p.life && m.epoch === this.epoch) this.handle(p, { ...m, id })
+      if (p && (m.life === p.life || m.op === 'skin') && m.epoch === this.epoch) this.handle(p, { ...m, id })
       return
     }
     if (id !== 0) return
@@ -452,9 +461,15 @@ export class Deathmatch {
     const p = this.byId.get(m.id)
     if (!p) return
     if (m.op === 'spawn') return this.spawn(p, V(...m.point), m)
-    if (p !== this.me && m.life === p.life) this.play(p, m)
+    if (p !== this.me && (m.life === p.life || m.op === 'skin')) this.play(p, m)
   }
   handle(p, m) {
+    if (m.op === 'skin') {
+      if (m.skin !== 0 && m.skin !== 1) return
+      if (p !== this.me) this.play(p, m)
+      this.room.send({ op: 'skin', epoch: this.epoch, id: p.id, life: p.life, skin: m.skin }, p.id)
+      return
+    }
     // For guests, ordered messages carry the tick at which the action began.
     // Complete reloads on that timeline even when packets arrive together.
     if (p !== this.me) {
@@ -515,7 +530,10 @@ export class Deathmatch {
   }
   play(p, m) {
     const g = this.game
-    if (m.op === 'equip') {
+    if (m.op === 'skin') {
+      p.sheriffSkin = +(m.skin === 1)
+      p.m.pistol.setSkin(p.sheriffSkin)
+    } else if (m.op === 'equip') {
       p.gun = m.gun
       p.wielding = false
       p.m.equip(m.gun)
@@ -841,6 +859,9 @@ export class Deathmatch {
     const g = this.game
     if (!this.me || this.finished) return
     this.tick++
+    // Cosmetics only travel on a change, never in the 128 Hz movement stream.
+    const skin = +(g.options.sheriffSkin === 1)
+    if (this.me.sheriffSkin !== skin) this.emit('skin', { skin })
     this.notice = Math.max(0, this.notice - dt)
     if (this.room.host && this.running && !this.delay) {
       g.time = Math.max(0, g.time - dt)

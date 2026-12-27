@@ -1,5 +1,5 @@
 // Layered Web Audio effects and an embedded transient, started on a user gesture.
-let ctx, master, buffer, report, op, gaia, killSounds, ringing
+let ctx, master, buffer, sheriff, op, gaia, killSounds, ringing
 const embeddedGaia = '__GAIA_CUES__'.split('|')
 let localGaia = {}
 let inspectClip, inspecting
@@ -24,12 +24,36 @@ function stopInspect() {
   gain.gain.setTargetAtTime(0, t, 0.009)
   source.stop(t + 0.05)
 }
-async function playInspect() {
+let mechanism
+function stopMechanism() {
+  if (!mechanism) return
+  const { source, gain } = mechanism
+  mechanism = null
+  gain.gain.setTargetAtTime(0, ctx.currentTime, 0.007)
+  source.stop(ctx.currentTime + 0.04)
+}
+function sheriffAction(name, duration) {
+  stopMechanism()
+  if (!ctx || !master.gain.value) return
+  const source = ctx.createBufferSource(),
+    gain = ctx.createGain()
+  source.buffer = sheriff[name]
+  source.connect(gain).connect(master)
+  const action = { source, gain, name }
+  mechanism = action
+  source.onended = () => {
+    if (mechanism === action) mechanism = null
+  }
+  // For the short knife swap, play just the catch instead of pitching up the spin.
+  const offset = name === 'draw' && duration < 0.35 ? 0.39 : Math.max(0, source.buffer.duration - duration)
+  source.start(0, offset, duration)
+}
+async function playInspect(pistol = false) {
   if (!ctx || !master.gain.value) return
   stopInspect()
   const request = {}
   inspecting = request
-  const clip = await inspectClip
+  const clip = pistol ? sheriff.inspect : await inspectClip
   if (inspecting !== request || !clip) return
   const source = ctx.createBufferSource()
   const gain = ctx.createGain()
@@ -94,12 +118,13 @@ export function audioStats() {
 export function volume(n, init = false) {
   if (!ctx && init && window.AudioContext) {
     ctx = new AudioContext({ latencyHint: 'interactive' })
-    const bytes = Uint8Array.from(atob('__FIRE_SAMPLE__'), (c) => c.charCodeAt(0))
-    // Local mono PCM16 sample. Build fills the constant, so the first shot never waits on a request.
-    const pcm = new Int16Array(bytes.buffer, 44)
-    report = ctx.createBuffer(1, pcm.length, 48000)
-    const frames = report.getChannelData(0)
-    for (let i = 0; i < pcm.length; i++) frames[i] = pcm[i] / 32768
+    const clips = '__SHERIFF_PCM__'.split('|')
+    sheriff = {
+      shot: pcmBuffer(clips[0], 48000),
+      draw: pcmBuffer(clips[1], 24000),
+      reload: pcmBuffer(clips[2], 32000),
+      inspect: pcmBuffer(clips[3], 32000),
+    }
     const inspectBytes = Uint8Array.from(atob('__INSPECT_MP3__'), (c) => c.charCodeAt(0))
     inspectClip = ctx.decodeAudioData(inspectBytes.buffer).catch(() => null)
     op = pcmBuffer('__OP_SHOT__', 32000)
@@ -121,6 +146,7 @@ export function volume(n, init = false) {
     if (init) ctx.resume().catch(() => {})
     if (!n) {
       fadeGaia()
+      stopMechanism()
       stopInspect()
     }
     master.gain.value = n * 0.005
@@ -159,6 +185,12 @@ function sound(noise, freq, to, level, duration, delay = 0, pan = 0) {
 }
 export const fx = {
   playInspect,
+  sheriffAction,
+  stopMechanism,
+  checkMechanism(g) {
+    if (mechanism && (g.gun !== 1 || g.hp <= 0 || !(mechanism.name === 'reload' ? g.reload : g.swap)))
+      stopMechanism()
+  },
   stopInspect,
   stopOperator,
   drawOperator() {
@@ -187,30 +219,15 @@ export const fx = {
     if (!ctx || !master.gain.value) return
     const s = enemy ? 0.46 / (1 + dist / 22) : 1
     const source = ctx.createBufferSource()
-    if (!pistol) {
-      source.buffer = gaia
-      if (enemy) {
-        const gain = ctx.createGain(),
-          stereo = ctx.createStereoPanner()
-        gain.gain.value = s
-        stereo.pan.value = pan
-        source.connect(gain).connect(stereo).connect(master)
-      } else source.connect(master)
-      source.start()
-      return
-    }
-    source.buffer = report
-    source.playbackRate.value = (enemy ? 0.72 : pistol ? 1.16 : 0.88) * (0.963 + Math.random() * 0.074)
-    const gain = ctx.createGain(),
-      spatial = ctx.createStereoPanner()
-    gain.gain.value = 1.23 * s
-    spatial.pan.value = pan
-    source.connect(gain).connect(spatial).connect(master)
+    source.buffer = pistol ? sheriff.shot : gaia
+    if (enemy) {
+      const gain = ctx.createGain(),
+        stereo = ctx.createStereoPanner()
+      gain.gain.value = s
+      stereo.pan.value = pan
+      source.connect(gain).connect(stereo).connect(master)
+    } else source.connect(master)
     source.start()
-    sound(true, enemy ? 3200 : pistol ? 9200 : 6400, 480, 0.68 * s, 0.13, 0, pan)
-    sound(false, pistol ? 267 : 155, 48, 0.77 * s, 0.15, 0.003, pan)
-    sound(true, 1900, 260, 0.29 * s, 0.45, 0.036, pan)
-    sound(true, 6400, 1300, 0.18 * s, 0.05, pistol ? 0.08 : 0.058, pan)
   },
   glance(material) {
     sound(true, material ? 7300 : 3600, 670, 0.2, 0.14, 0.028)

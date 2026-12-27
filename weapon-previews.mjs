@@ -27,7 +27,7 @@ const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsa
 try {
   const page = await browser.newPage()
   await page.addScriptTag({ content: await bundle.outputs[0].text() })
-  const pictures = await page.evaluate(async () => {
+  const pictures = await page.evaluate(async (onlySheriff) => {
     const { T, weapon, prime } = window.assets
     const r = new T.WebGLRenderer({ alpha: true, antialias: true })
     r.setSize(840, 300)
@@ -41,6 +41,7 @@ try {
     scene.add(key, rim, new T.HemisphereLight(0xf4faff, 0xd3e5ff, 1.78))
     const images = []
     for (let id = 0; id < 4; id++) {
+      if (onlySheriff && id !== 1) continue
       let model
       if (id === 2) {
         model = new T.Group()
@@ -48,7 +49,13 @@ try {
         scene.add(model)
         model.rotation.set(0.15, 0.27, -1.95, 'ZXY')
       } else {
-        const { root, flash, clip } = weapon(scene, id)
+        const { root, flash, clip, classic, cases, loader, streak } = weapon(scene, id)
+        if (id === 1) {
+          classic.body.removeFromParent()
+          cases.removeFromParent()
+          loader.removeFromParent()
+          streak.removeFromParent()
+        }
         flash.removeFromParent()
         if (id !== 1) clip.rotation.x = [0.128, 0, 0, 0][id]
         if (id !== 1) clip.position.set(0, [-0.151, 0, 0, -0.121][id], [-0.084, 0, 0, -0.115][id])
@@ -67,12 +74,12 @@ try {
       camera.zoom = 0.94 / Math.max(size.y, size.x / 2.8)
       camera.updateProjectionMatrix()
       r.render(scene, camera)
-      images.push(r.domElement.toDataURL('image/webp', 0.93).split(',')[1])
+      images.push([id === 1 ? 'west' : id, r.domElement.toDataURL('image/webp', 0.93).split(',')[1]])
       model.removeFromParent()
     }
     return images
-  })
-  for (const [id, picture] of pictures.entries())
+  }, process.argv.includes('--sheriff'))
+  for (const [id, picture] of pictures)
     await writeFile('assets/weapon-' + id + '.webp', Buffer.from(picture, 'base64'))
 } finally {
   await browser.close()

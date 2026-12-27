@@ -58,7 +58,20 @@ const licenses = await Promise.all(
   packages.map(async (p) => p + '\n' + (await read('node_modules/' + p + '/LICENSE'))),
 )
 const cover = await base64('assets/harbor.png')
-const shot = await base64('assets/fire.wav')
+const sheriff = await Promise.all(
+  ['shot', 'draw', 'reload', 'inspect'].map(async (s, i) => {
+    const wav = await readFile('Sheriff-' + s + '.wav')
+    if (
+      wav.toString('ascii', 36, 40) !== 'data' ||
+      wav.readUInt16LE(20) !== 1 ||
+      wav.readUInt16LE(22) !== 1 ||
+      wav.readUInt16LE(34) !== 16 ||
+      wav.readUInt32LE(24) !== [48000, 24000, 32000, 32000][i]
+    )
+      throw Error('Invalid Sheriff WAV ' + s)
+    return wav.subarray(44).toString('base64')
+  }),
+)
 const op = await base64('assets/operator.pcm')
 const inspect = await base64('assets/onetap-ora-vandal.mp3')
 const abilities = await Promise.all(
@@ -67,7 +80,7 @@ const abilities = await Promise.all(
 const resultText = (await result.outputs[0].text())
   .replace('__INSPECT_MP3__', () => inspect)
   .replace('__OP_SHOT__', () => op)
-  .replace('__FIRE_SAMPLE__', () => shot)
+  .replace('__SHERIFF_PCM__', () => sheriff.join('|'))
   .replace('__VANDAL_SHOT__', () => Buffer.from(rifle.buffer).toString('base64'))
   .replace('__GAIA_FILES__', () => recorded.join(','))
   .replace('__GAIA_CUES__', () => cues.map((pcm) => Buffer.from(pcm.buffer).toString('base64')).join('|'))
@@ -81,6 +94,7 @@ function scriptTag(code) {
 const portraits = await Promise.all(['jett', 'neon'].map((id) => base64('assets/' + id + '.webp')))
 const weapons = await Promise.all([0, 1, 2, 3].map((i) => base64('assets/weapon-' + i + '.webp')))
 const html = (await read('src/shell.html'))
+  .replace('weapon-west.webp', 'data:image/webp;base64,' + (await base64('assets/weapon-west.webp')))
   .replace(/weapon-(\d)\.webp/g, (_, id) => 'data:image/webp;base64,' + weapons[id])
   .replace(/portrait-(\d)/g, (_, id) => 'data:image/webp;base64,' + portraits[id])
   .replace('<!--style-->', () => '<style>' + fonts + css + '</style>')

@@ -1,7 +1,7 @@
 import { OP } from './gun-stats.js'
 import { MathUtils } from 'three'
 const { lerp, smootherstep } = MathUtils
-export const inspectDuration = [3.4, 2.65, 0, 3.65]
+export const inspectDuration = [3.4, 8.55, 0, 3.65]
 export const viewDefaults = {
   vmFov: 58,
   vmX: 0,
@@ -71,9 +71,8 @@ export function gunMotion(g, root, hip, weight) {
 // Raise, show the broad side, roll the sights toward the eye, and settle.
 // The off hand is solved from the new grip pose after this transform.
 export function inspectGun(g, root) {
-  if (!g.inspectGun) return
-  const pistol = g.gun === 1,
-    sniper = g.gun === OP
+  if (!g.inspectGun || g.gun === 1) return
+  const sniper = g.gun === OP
   const t = 1 - g.inspectGun / inspectDuration[g.gun]
   const lift = smootherstep(t, 0, 0.22) - smootherstep(t, 0.79, 1)
   const turn = smootherstep(t, 0.36, 0.6) - smootherstep(t, 0.72, 0.97)
@@ -82,10 +81,10 @@ export function inspectGun(g, root) {
   const compact = Math.min(1, g.camera.aspect / 1.35)
   const p = root.position,
     r = root.rotation
-  p.x = lerp(p.x, (sniper ? 0.192 : pistol ? 0.084 : 0.1) * compact, lift) - turn * 0.062
+  p.x = lerp(p.x, (sniper ? 0.192 : 0.1) * compact, lift) - turn * 0.062
   p.y = lerp(p.y, -0.06, lift) - dip * 0.022 + 0.016 * arc
-  p.z = lerp(p.z, sniper ? -0.88 : pistol ? -0.397 : -0.665, lift) - turn * 0.052
-  r.x += lift * (pistol ? 0.37 : 0.23) + turn * 0.14 - dip * 0.09
-  r.y += lift * (sniper ? 1.29 : pistol ? 0.91 : 1.15) * compact - turn * 0.72
+  p.z = lerp(p.z, sniper ? -0.88 : -0.665, lift) - turn * 0.052
+  r.x += lift * 0.23 + turn * 0.14 - dip * 0.09
+  r.y += lift * (sniper ? 1.29 : 1.15) * compact - turn * 0.72
   r.z += -lift * 0.47 + turn * 1.26 + 0.065 * Math.sin(t * 11) * arc
 }

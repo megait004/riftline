@@ -33,7 +33,7 @@ function entry(k, v) {
 function row(label, values, unit = '°') {
   return entry(label, values.map((n) => number(n) + unit).join(' / '))
 }
-function sheet(id, ads) {
+function sheet(id, ads, classic) {
   const s = guns[id],
     fire = ads ? s.ads : s,
     spread = ads ? fire.spread : s.hip
@@ -86,7 +86,7 @@ function sheet(id, ads) {
     entry('Nhà sản xuất · Giá tham khảo', s.maker + ' · ' + number(s.credits) + ' cr')
   return (
     '<div class="gunHeadline"><b>' +
-    s.title +
+    (id === 1 && classic ? 'Sheriff · Arcane' : s.title) +
     '</b><span>' +
     (ads ? 'Ngắm' : 'Bắn thường') +
     '</span>' +
@@ -107,11 +107,12 @@ export function gunSheet(panel) {
     content = panel.querySelector('#gunSheet')
   const grid = panel.querySelector('.armoryGrid'),
     tabs = [...panel.querySelectorAll('[data-spec]')]
-  let selected = 0
+  let selected = 0,
+    classic = false
   function render(id, ads = false) {
     selected = id
     for (const tab of tabs) tab.setAttribute('aria-pressed', Number(tab.dataset.spec) === id)
-    content.innerHTML = sheet(id, ads)
+    content.innerHTML = sheet(id, ads, classic)
     const toggle = content.querySelector('#switchStats')
     if (toggle) toggle.onclick = () => render(id, !ads)
   }
@@ -128,6 +129,7 @@ export function gunSheet(panel) {
   for (const tab of tabs) tab.onclick = () => render(Number(tab.dataset.spec))
   button.onclick = () => display(details.hidden)
   return (game) => {
+    classic = game.options.sheriffSkin === 1
     selected = game.gun === KNIFE ? game.primary : game.gun
     display(false)
   }

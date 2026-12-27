@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs'
 import { shot } from '../vandal-shot.mjs'
 import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
+const west = readFileSync('Sheriff-shot.wav')
+const pistol = new Int16Array(west.buffer, west.byteOffset + 44, (west.length - 44) / 2)
 const browser = await chromium.launch({
   channel: process.env.RIFT_BROWSER || 'chrome',
   args: ['--enable-unsafe-swiftshader'],
@@ -16,9 +19,17 @@ try {
     })
     page.on('pageerror', (e) => warnings.push(e.message))
     await page.addInitScript(
-      ([hz, size]) => {
+      ([hz, size, revolverSize]) => {
         const Real = window.AudioContext
-        const checked = (window.checked = { count: 0, invalid: 0, max: 0, rifle: 0, checksum: 0 })
+        const checked = (window.checked = {
+          count: 0,
+          invalid: 0,
+          max: 0,
+          rifle: 0,
+          checksum: 0,
+          pistol: 0,
+          revolverHash: 0,
+        })
         window.AudioContext = class extends Real {
           constructor(opts) {
             super({ ...opts, sampleRate: hz })
@@ -33,6 +44,12 @@ try {
                     .getChannelData(0)
                     .reduce((sum, x) => (Math.imul(sum, 31) + Math.round(x * 32768)) | 0, 0)
                 checked.rifle++
+              }
+              if (this.buffer?.sampleRate === 48000 && this.buffer.length === revolverSize) {
+                checked.revolverHash = this.buffer
+                  .getChannelData(0)
+                  .reduce((sum, x) => (Math.imul(sum, 31) + Math.round(x * 32768)) | 0, 0)
+                checked.pistol++
               }
               return start.apply(this, args)
             }
@@ -53,7 +70,7 @@ try {
           }
         }
       },
-      [sampleRate, shot.length],
+      [sampleRate, shot.length, pistol.length],
     )
     await page.goto(process.env.INPUT_URL || pathToFileURL(resolve('test-results/simulation.html')).href)
     await page.click('#start')
@@ -95,7 +112,14 @@ try {
     assert.equal(audio.nyquistHz, sampleRate / 2)
     assert.ok(checks.count >= 20)
     assert.equal(checks.invalid, 0)
-    assert.equal(checks.max, sampleRate === 8000 ? 3920 : 9200)
+    // Sheriff now plays the recorded sample directly. The top remaining
+    // filter in this sequence is the knife swing.
+    assert.equal(checks.max, sampleRate === 8000 ? 3920 : 7400)
+    assert.equal(checks.pistol, 1)
+    assert.equal(
+      checks.revolverHash,
+      pistol.reduce((sum, x) => (Math.imul(sum, 31) + x) | 0, 0),
+    )
     assert.deepEqual(warnings, [])
     await page.close()
   }

@@ -32,7 +32,7 @@ export const guns = [
   },
   {
     name: 'SHERIFF',
-    title: 'Sheriff · Arcane',
+    title: 'Sheriff · Old West',
     maker: 'Frontier',
     type: 'Súng lục',
     credits: 800,
@@ -53,7 +53,7 @@ export const guns = [
     crouchMultiplier: 0.75,
     hip: [0.25, 0.19, 2.75, 2.06],
     penalties: [0.5, 1.2, 3, 7],
-    recoil: 0.039,
+    recoil: Math.atan((34.68 * Math.tan(Math.PI / 5)) / 360),
   },
   {
     name: 'PRIME',
@@ -116,12 +116,12 @@ export function zoomFov(fov, zoom) {
 // multiplying a second time after applying the stance multiplier.
 export function spreadDegrees(spec, state, ads = false) {
   const a = ads && spec.ads ? spec.ads.spread : spec.hip
-  const sliding=!!(state.agent&&state.dash)
+  const sliding = !!(state.agent && state.dash)
   const crouched = sliding || state.crouch >= 0.5
   const i = crouched ? 1 : 0
   const base = a[i] + (a[i + 2] - a[i]) * state.spread
   if (state.jump > 0 || state.vy !== 0) return base + spec.penalties[3]
-  if(sliding)return base+spec.penalties[0]
+  if (sliding) return base + spec.penalties[0]
   if (state.speed < 0.05) return base
   const top = ads && spec.ads ? spec.ads.run : spec.run
   const walking = state.keys.has('ShiftLeft') || state.keys.has('ShiftRight')

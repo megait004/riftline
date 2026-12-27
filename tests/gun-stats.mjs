@@ -123,7 +123,11 @@ try {
     ticks(140)
   })
   await img('sheriff-reload')
-  assert.ok(await run(() => g.models[1].barrel.rotation.x < -1))
+  assert.ok(
+    await run(
+      () => g.models[1].west.body.visible && g.models[1].barrel.rotation.z > 1.7 && g.models[1].cases.visible,
+    ),
+  )
   await run(() => ticks(147))
   assert.equal(await run(() => g.ammo[1].mag), 4)
   await run(() => ticks(1))

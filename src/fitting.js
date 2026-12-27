@@ -15,12 +15,20 @@ export function fitting(prefs, save, close) {
     moving = false,
     changed = false,
     loadingUntil = 0
+  $('sheriffSkin').oninput = () => {
+    prefs.sheriffSkin = +$('sheriffSkin').value
+    sample.gun = 1
+    update()
+    save()
+  }
   $('vmStyle').oninput = () => {
     prefs.vmStyle = +$('vmStyle').value
     update()
     save()
   }
   function update() {
+    $('sheriffSkin').value = prefs.sheriffSkin || 0
+    $('sheriffSkin').hidden = $('sheriffLabel').hidden = sample.gun !== 1
     $('vmStyle').value = prefs.vmStyle
     for (const [id, , , , , unit] of sliders) {
       $(id).value = prefs[id]

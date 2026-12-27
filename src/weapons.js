@@ -2,10 +2,45 @@ import { OP } from './gun-stats.js'
 import { OP_BOLT_END, operator } from './operator.js'
 import { gaia } from './imported.js'
 import * as T from 'three'
-import { group, mat, tube } from './mesh.js'
+import { group, mat, tube, tex } from './mesh.js'
 import { finish, rod } from './craft.js'
 import { sheriff, cycleSheriff } from './sheriff.js'
 const amber = mat(0xffb43a, true)
+// The short four-point flare is fixed to the muzzle. Keep the thin vertical
+// streak legible at small viewmodel sizes with a single transparent sprite.
+function revolverFlash(flash) {
+  const map = tex(128, 128, (ctx) => {
+    ctx.translate(64, 64)
+    const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, 61)
+    glow.addColorStop(0, '#fffffd')
+    glow.addColorStop(0.16, '#ffdc9d')
+    glow.addColorStop(0.46, '#ff732780')
+    glow.addColorStop(1, '#ed260000')
+    ctx.fillStyle = glow
+    ctx.fillRect(-64, -64, 128, 128)
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath()
+      ctx.moveTo(-10, 0)
+      ctx.quadraticCurveTo(-2, -4, 0, i % 2 ? -42 : -64)
+      ctx.quadraticCurveTo(2, -4, 10, 0)
+      ctx.fillStyle = '#fff9de'
+      ctx.fill()
+      ctx.rotate(Math.PI / 2)
+    }
+  })
+  const flare = new T.Sprite(
+    new T.SpriteMaterial({
+      map,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    }),
+  )
+  flare.scale.setScalar(0.24)
+  flare.position.z = -0.02
+  flash.add(flare)
+}
 export function weapon(parent, id) {
   const pistol = id === 1,
     sniper = id === OP
@@ -23,14 +58,17 @@ export function weapon(parent, id) {
     else detail = gaia(chassis, clip)
   }
   const flash = group(root, 0, pistol ? 0 : 0.002, sniper ? -1.012 : pistol ? -0.302 : -0.623)
-  for (let i = 0; i < 7; i++) {
-    const ray = group(flash)
-    ray.rotation.z = (i * Math.PI * 2) / 7
-    tube(ray, 0, 0.042, -0.059, 0.002, 0.029, 0.163, i % 2 ? amber : mat(0xfff2b9, true), 4).rotation.x =
-      -0.94
+  if (pistol) revolverFlash(flash)
+  else {
+    for (let i = 0; i < 7; i++) {
+      const ray = group(flash)
+      ray.rotation.z = (i * Math.PI * 2) / 7
+      tube(ray, 0, 0.042, -0.059, 0.002, 0.029, 0.163, i % 2 ? amber : mat(0xfff2b9, true), 4).rotation.x =
+        -0.94
+    }
+    rod(flash, 0, 0, -0.086, 0.028, 0.197, mat(0xfff8ce, true))
+    finish(flash)
   }
-  rod(flash, 0, 0, -0.086, 0.028, 0.197, mat(0xfff8ce, true))
-  finish(flash)
   flash.visible = false
   return { root, clip, bolt, flash, sniper, ...detail }
 }
@@ -38,6 +76,7 @@ const smooth = (a, b, x) => T.MathUtils.smootherstep(x, a, b)
 export function manipulate(game, m, t, gunKick, aspect) {
   const pistol = game.gun === 1,
     sniper = m.sniper
+  if (pistol) return cycleSheriff(game, m, t, gunKick)
   const compact = Math.min(1, aspect / 0.95)
   const draw = game.swap / (game.swapDuration || 1)
   const flip = smooth(0.03, 0.64, draw)
@@ -45,7 +84,6 @@ export function manipulate(game, m, t, gunKick, aspect) {
   m.root.rotation.z -= 0.24 * flip
   m.root.rotation.x += 0.72 * flip
   if (m.glow) m.glow.color.setScalar(1 + game.ribbon * 1.45 + gunKick * 0.4)
-  if (pistol) return cycleSheriff(game, m, t, gunKick)
   // Separate keyframes for reach, extraction, the replacement mag, seat, rack and recovery.
   const present = smooth(0, 0.23, t) - smooth(0.76, 1, t)
   const travel = smooth(0.035, 0.24, t) - smooth(0.81, 0.985, t)

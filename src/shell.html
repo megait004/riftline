@@ -118,7 +118,7 @@
 </button>
 <button class="weaponCard fixedSlot" type="button" data-slot="1">
 <span class="weaponType"><kbd>2</kbd>Súng phụ</span>
-<img alt="" src="weapon-1.webp" draggable="false">
+<img alt="" src="weapon-west.webp" data-classic="weapon-1.webp" draggable="false">
 <span class="weaponName">SHERIFF<span class="weaponAmmo"></span></span>
 </button>
 <button class="weaponCard fixedSlot" type="button" data-slot="2">
@@ -163,6 +163,7 @@
 <div class="vmRow" id="vmPresets" role="group" aria-label="Kiểu cầm">
 <button data-vm="standard">Mặc định</button><button data-vm="compact">Gọn</button><button data-vm="close">Cận cảnh</button>
 </div>
+<label id="sheriffLabel" for="sheriffSkin" hidden>Kiểu Sheriff</label><select id="sheriffSkin" hidden><option value="0">Neo Frontier · Old West</option><option value="1">Arcane</option></select>
 <label for="vmStyle">Kiểu nhịp bước</label><select id="vmStyle"><option value="0">Cổ điển · Nhún mạnh</option><option value="1">Hiện đại · Nhẹ theo chiều dọc</option></select>
 <div id="vmRanges"></div>
 <button class="secondary" id="vmMotion" aria-pressed="false">Thử chạy và lia súng</button>

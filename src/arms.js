@@ -205,10 +205,11 @@ function forearm(view, s) {
   finish(cuff, true)
   return { base, sleeve, cuff, s }
 }
-function follow(arm, wrist, open = false) {
+function follow(arm, wrist, open = false, reach = 0) {
   const p = wrist.getWorldPosition(V())
   const elbow =
     arm.s < 0 ? (open ? V(-0.37, -0.39, -0.097) : V(0.028, -0.473, -0.137)) : V(0.38, -0.43, -0.07)
+  if (arm.s > 0 && reach) elbow.lerp(V(0.64, -0.234, -0.15), reach)
   const axis = p.clone().sub(elbow)
   arm.base.position.copy(elbow)
   arm.sleeve.scale.y = axis.length()
@@ -245,9 +246,10 @@ export function arms(view) {
             if (o.isMesh) o.material = h.skin
           })
       }
-      left.opened[i].visible = free
+      left.opened[i].rotation.y = rightHand.opened[i].rotation.y = 0
+      left.opened[i].visible = free || !!(pistol && travel < 0.52)
       left.fingers[i].visible = !left.opened[i].visible
-      rightHand.opened[i].visible = false
+      rightHand.opened[i].visible = !!(pistol && i > 0 && m.loose > 0.48)
       rightHand.fingers[i].visible = !rightHand.opened[i].visible
     }
     grip.position.copy(
@@ -266,19 +268,37 @@ export function arms(view) {
     }
     rightHand.fingers[0].rotation.y = -0.29 * kick
     const rest = pistol
-      ? world(-0.016, -0.129, 0.042)
+      ? world(-0.089, -0.146, 0.092)
       : m.sniper
         ? world(-0.01, -0.084, -0.38)
         : world(-0.01, -0.017, -0.302)
+    if (pistol && m.withdraw) rest.lerp(V(-0.25, -0.48, -0.52), m.withdraw)
     const mag = pistol
       ? m.clip.getWorldPosition(V()).add(V(-0.06, -0.048, 0.038))
       : m.clip.localToWorld(V(-0.018, -0.045, 0))
-    const handle = pistol ? world(-0.02, 0.018, 0.04 + slide) : world(-0.036, 0.028, -0.125 + slide)
+    if (pistol && m.reachBarrel) mag.copy(world(-0.023, -0.003, -0.132))
+    if (pistol && m.loading) {
+      if (m.single) {
+        mag.copy(m.body.localToWorld(V(-0.008, -0.026, 0.033).add(m.round)))
+      } else if (m.loader.visible) mag.copy(m.loader.localToWorld(V(0, -0.008, 0.027)))
+      else mag.copy(m.clip.localToWorld(V(0, -0.036, 0.215)))
+    }
+    const handle = pistol ? world(-0.042, -0.047, 0.072 + slide) : world(-0.036, 0.028, -0.125 + slide)
     hand.position.copy(rest).lerp(mag, travel).lerp(handle, rack)
     hand.position.addScaledVector(V(-0.062, -0.067, 0.024), Math.sin(travel * Math.PI) * (1 - rack))
-    const tilt = new T.Quaternion().setFromAxisAngle(right, pistol ? -0.3 : -1.33)
-    tilt.slerp(pistol ? m.barrel.quaternion : m.clip.quaternion, travel)
-    tilt.slerp(new T.Quaternion().setFromAxisAngle(right, -1.6), rack)
+    const tilt = pistol
+      ? new T.Quaternion().setFromEuler(new T.Euler(0.082, -1.23, -0.23, 'YXZ'))
+      : new T.Quaternion().setFromAxisAngle(right, -1.33)
+    tilt.slerp(
+      pistol ? new T.Quaternion().setFromAxisAngle(right, m.reachBarrel ? -0.35 : -0.48) : m.clip.quaternion,
+      travel,
+    )
+    tilt.slerp(
+      pistol
+        ? new T.Quaternion().setFromEuler(new T.Euler(0.29, -1.23, 0.48, 'YXZ'))
+        : new T.Quaternion().setFromAxisAngle(right, -1.6),
+      rack,
+    )
     hand.quaternion.copy(m.root.quaternion).multiply(tilt)
     // Open the supporting hand on release, then bring it back around the handguard.
     const reach = Math.sin(Math.PI * motion) ** 2
@@ -289,18 +309,20 @@ export function arms(view) {
     }
     const loose = Math.sin(travel * Math.PI) * 0.82 + reach * 1.3 + Math.sin(rack * Math.PI) * 0.91
     for (let i = 0; i < 4; i++) left.fingers[i].rotation.y = -loose * (0.76 + i * 0.09)
-    left.thumb.rotation.x = loose * 0.38 - 0.32 * travel
+    left.thumb.rotation.x = loose * 0.38 - 0.32 * travel - (pistol ? 1.18 * (1 - travel) : 0)
+    left.thumb.rotation.z = pistol ? (1 - travel) * 0.45 : 0
     left.wrist.position.x = -0.045
     left.wrist.position.y = -0.072 + 0.017 * travel
     left.wrist.position.z = -0.038 + 0.012 * travel
-    follow(la, left.wrist)
-    follow(ra, rightHand.wrist)
+    follow(la, left.wrist, pistol)
+    follow(ra, rightHand.wrist, false, pistol ? m.present : 0)
   }
   grasp.cast = (neon, sprint, cast, time, fire, ult) => {
     for (const [hand, arm, s] of [
       [left, la, -1],
       [rightHand, ra, 1],
     ]) {
+      hand.thumb.rotation.set(0, 0, 0)
       const reach = neon && ult && s === 1
       const phase = sprint ? Math.sin(time * 16) * s : 0
       const wave = cast ? Math.sin(Math.PI * cast) : 0

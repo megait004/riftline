@@ -13,7 +13,7 @@ try {
     for (const method of ['start', 'stop']) {
       const orig = proto[method]
       proto[method] = function (...args) {
-        if (this.buffer?.duration > 4.7 && this.buffer.duration < 5.1)
+        if ((this.buffer?.duration > 4.7 && this.buffer.duration < 5.1) || this.buffer?.duration === 8.55)
           logInspect.push([method, this.buffer.duration])
         return orig.apply(this, args)
       }
@@ -39,6 +39,7 @@ try {
   await press('y')
   await page.waitForTimeout(150)
   assert.deepEqual(await events(), ['start', 'stop', 'start', 'stop'])
+  assert.deepEqual(await page.evaluate(() => logInspect.slice(2, 4).map((x) => x[1])), [8.55, 8.55])
   await press('b')
   await page.click('#arsenal [data-slot="3"]')
   await page.waitForTimeout(670)

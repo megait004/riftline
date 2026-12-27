@@ -55,7 +55,16 @@ async function open(n, url) {
   await p.goto(url)
   await p.waitForSelector('#start')
   await p.fill('#nickname', 'Rider ' + n)
-  if (n === 2) await p.click('[data-agent="1"]')
+  if (n === 2) {
+    await p.click('[data-agent="1"]')
+    await p.click('[data-open="settings"]:visible')
+    await p.click('#settings [data-open="viewmodel"]')
+    await p.click('#vmGuns [data-gun="1"]')
+    assert.equal(await p.inputValue('#sheriffSkin'), '0')
+    await p.selectOption('#sheriffSkin', '1')
+    await p.click('#vmDone')
+    await p.click('#close')
+  }
   if (n === 1) {
     await p.screenshot({ path: 'test-results/online-home.png' })
     await p.click('[data-open="settings"]:visible')
@@ -154,7 +163,28 @@ try {
   await guest.keyboard.press('2')
   await guest.waitForFunction(() => document.getElementById('gun').textContent === 'SHERIFF')
   await guest.waitForTimeout(1100)
-  if (local) await third.waitForFunction(() => inspectMatch().game.rivals.some((p) => p.m.pistol.visible))
+  if (local) {
+    const checkSkin = (skin) =>
+      Promise.all(
+        [host, third].map((p) =>
+          p.waitForFunction(
+            (id) =>
+              inspectMatch().game.rivals.some(
+                (r) =>
+                  r.m.pistol.visible &&
+                  r.m.pistol.skin === id &&
+                  r.m.pistol.children[id].visible &&
+                  !r.m.pistol.children[1 - id].visible,
+              ),
+            skin,
+          ),
+        ),
+      )
+    await checkSkin(1)
+    await guest.evaluate(() => (inspectMatch().game.options.sheriffSkin = 0))
+    await checkSkin(0)
+    console.log('PASS Sheriff skin on late join and live swap without changing weapon')
+  }
   await guest.mouse.move(480, 270)
   await guest.mouse.down()
   await guest.waitForTimeout(560)
