@@ -27,11 +27,13 @@ function picture(index) {
   image.alt = index ? 'Neon' : 'Jett'
   return image
 }
-function weaponImage(id, skin, rifle) {
+function weaponImage(id, skin, rifle, op) {
   const image = document.querySelector('[data-slot="' + id + '"] img')
-  if (id === 0) return rifle === 1 ? image.dataset.gaia : image.dataset.carbon || image.src
-  if (id === 1) return skin === 1 ? image.dataset.classic : image.dataset.west || image.src
-  return image.src
+  if (id === 0 && rifle === 1) return image.dataset.gaia
+  if (id === 1 && skin === 1) return image.dataset.classic
+  if ((id === 0 && rifle === 2) || (id === 1 && skin === 2) || (id === 3 && op === 1))
+    return image.dataset.finish
+  return image.dataset.original || image.src
 }
 // Deathmatch shows the local player opposite the other players ordered by kills.
 export function scorePortraits(players, me, rival) {
@@ -66,7 +68,12 @@ export function killRow(attacker, victim, me, who, whom, title, id, head) {
   image.src =
     id === 3 || id === 4
       ? icons[id === 3 ? 3 : 7]
-      : weaponImage(id === 6 ? 3 : id === 5 ? 2 : id, attacker.sheriffSkin, attacker.rifleSkin)
+      : weaponImage(
+          id === 6 ? 3 : id === 5 ? 2 : id,
+          attacker.sheriffSkin,
+          attacker.rifleSkin,
+          attacker.opSkin,
+        )
   weapon.append(image, caption)
   if (head) weapon.append('◎')
   row.append(name, weapon, target)
@@ -121,6 +128,7 @@ export function skillBar(node) {
   node.replaceChildren(...rows.map((r) => r.row))
   let agent = -1,
     rifle,
+    op,
     gun,
     primary,
     skin
@@ -207,16 +215,23 @@ export function skillBar(node) {
       gun !== current ||
       primary !== g.primary ||
       skin !== g.options.sheriffSkin ||
-      rifle !== g.options.rifleSkin
+      rifle !== g.options.rifleSkin ||
+      op !== g.options.opSkin
     ) {
       for (const h of held) {
         const id = h.id || g.primary
-        if (primary !== g.primary || skin !== g.options.sheriffSkin || rifle !== g.options.rifleSkin)
-          h.img.src = weaponImage(id, g.options.sheriffSkin, g.options.rifleSkin)
+        if (
+          primary !== g.primary ||
+          skin !== g.options.sheriffSkin ||
+          rifle !== g.options.rifleSkin ||
+          op !== g.options.opSkin
+        )
+          h.img.src = weaponImage(id, g.options.sheriffSkin, g.options.rifleSkin, g.options.opSkin)
         h.box.classList.toggle('selected', id === current)
       }
       gun = current
       primary = g.primary
+      op = g.options.opSkin
       rifle = g.options.rifleSkin
       skin = g.options.sheriffSkin
     }

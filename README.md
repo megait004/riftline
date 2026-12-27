@@ -75,7 +75,7 @@ Nhấn **B → Thông số súng** để so sánh ba khẩu. Dữ liệu bắn, 
 
 | Súng | Chế độ | Viên/giây | Băng + dự trữ | Nạp | Đầu / thân / chân |
 | --- | --- | --- | --- | --- | --- |
-| Vandal Carbon / Gaia | Tự động | 9,75 hoặc 8,775 khi ngắm 1,25× | 25 + 50 | 2,5 s | 160 / 40 / 34 |
+| Vandal Ember / Carbon / Gaia | Tự động | 9,75 hoặc 8,775 khi ngắm 1,25× | 25 + 50 | 2,5 s | 160 / 40 / 34 |
 | Operator | Bán tự động | 0,6 | 5 + 10 | 3,7 s | 255 / 150 / 120 |
 | Sheriff · Old West / Arcane | Bán tự động | 4 | 6 + 24 | 2,25 s | Dưới 30 m là 159 / 55 / 46. Từ 30 m là 145 / 50 / 42 |
 
@@ -93,9 +93,15 @@ Sau khi bắn, nhấn **3** để rút dao và ngắt động tác cùng tiếng
 
 [Operator của TheWalkingMEss](https://sketchfab.com/3d-models/operator-c9c8dc47bb094d9fa5870c50f7e34358) theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Bản trong game dùng 1.633 tam giác, một ảnh WebP 768 × 512, băng đạn và khóa nòng tách rời. [Công cụ chuyển đổi](import-operator.mjs) nhận hai đường dẫn tới GLB và MP3. Nó trích phát súng đầu tiên cùng tiếng kéo khóa nòng từ bản thu được cung cấp. Chạy `bun run test:operator` để kiểm tra trong Chrome và qua kết nối WebRTC.
 
+## Đổi skin và xem súng
+
+Bấm **B**, chọn kiểu Vandal, Sheriff hoặc Operator dưới các thẻ súng. Ảnh thay ngay và lựa chọn được lưu trên trình duyệt. Chọn chính thẻ súng để rút súng. Mẫu Ember sơn đỏ, đen và vàng. Solstice có khung ngà, ổ đạn xanh và họa tiết mặt trời. Aurora có các vân tím và lam. Gaia, Carbon, Arcane và Old West vẫn có trong danh sách. Màu sơn không thay đổi sát thương hay độ giật.
+
+Với Sheriff, bấm **2** rồi **Y** ngay để xoay súng sau khi rút. Bấm Y khi nạp hoặc đang chờ phát bắn tiếp theo cũng được ghi nhớ. Đổi súng hoặc bắn sẽ ngắt động tác. Khi chọn giảm hiệu ứng, Sheriff xoay chậm hơn, không hất súng hay tạo vệt sáng.
+
 ## Góc cầm và chuyển động
 
-Mặc định mới là **Skirmish · Valofy**. Chọn **Vandal → Kiểu Vandal** để chuyển giữa Carbon và Gaia. Hai mẫu dùng chung tiếng bắn và chuỗi âm Gaia. Nhập **Độ nhạy Valofy** ở Cài đặt để đồng bộ góc quay chuột. [Xem đường giật từng viên](Vandal-review.html).
+Mặc định mới là **Skirmish · Valofy**. Chọn **Vandal → Kiểu Vandal** để đổi mẫu súng. Các mẫu dùng chung tiếng bắn và chuỗi âm Gaia. Nhập **Độ nhạy Valofy** ở Cài đặt để đồng bộ góc quay chuột. [Xem đường giật từng viên](Vandal-review.html).
 
 Chọn **Cổ điển** để súng nhún dọc mạnh hơn, **Hiện đại** để giảm nhún dọc khi chạy. Thanh độ nhún chỉnh từ 0–250%, tốc độ nhịp từ 70–145%. Các nhịp bước theo quãng đường thực tế và giảm về 0 khi ngắm. Xem [số đo ở 720p](GAME-FEEL.md#nhịp-súng-khi-chạy).
 

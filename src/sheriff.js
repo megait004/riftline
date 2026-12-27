@@ -1,3 +1,4 @@
+import { finishSelector, skinIndex } from './finishes.js'
 import * as T from 'three'
 import { group } from './mesh.js'
 import { frontier, cartridges, remoteFrontier } from './frontier.js'
@@ -47,12 +48,14 @@ export function remoteSheriff(parent) {
   root.position.set(-0.105, 0.48, 0.3)
   root.rotation.y = Math.PI
   root.add(classic)
+  const finish = finishSelector(1, [west])
   root.setSkin = (skin) => {
-    root.skin = skin === 1 ? 1 : 0
-    classic.visible = !!root.skin
+    root.skin = skinIndex(skin)
+    finish(root.skin === 2)
+    classic.visible = root.skin === 1
     west.visible = !classic.visible
   }
-  root.setSkin(0)
+  root.setSkin(2)
   return root
 }
 function arcane(root) {
@@ -119,7 +122,14 @@ export function sheriff(parent) {
   const west = frontier(mount),
     classic = arcane(group(mount))
   classic.body.visible = false
-  return { ...west, west, classic, joint, streak: spinTrail(joint) }
+  const finish = finishSelector(1, [west.body, west.clip, west.hammer, west.trigger, west.loader])
+  const select = (skin) => {
+    finish(skin === 2)
+    classic.body.visible = skin === 1
+    west.body.visible = skin !== 1
+  }
+  select(2)
+  return { ...west, west, classic, joint, streak: spinTrail(joint), select }
 }
 const turn = 2 * Math.PI
 const windowAt = (v, a, b, c, d) => smooth(a, b, v) - smooth(c, d, v)
@@ -127,8 +137,7 @@ const spinAt = (v, start, end, n) => turn * n * T.MathUtils.clamp((v - start) / 
 export function cycleSheriff(g, m, t, kick) {
   const classic = g.options.sheriffSkin === 1,
     rig = classic ? m.classic : m.west
-  m.classic.body.visible = classic
-  m.west.body.visible = !classic
+  m.select(g.options.sheriffSkin)
   m.barrel = rig.barrel
   m.clip = rig.clip
   m.hammer = rig.hammer
@@ -165,8 +174,8 @@ export function cycleSheriff(g, m, t, kick) {
   const spinning = draw ? windowAt(progress, 0, 0.07, 0.41, 0.49) : Math.max(first, sweep, sweepBack)
   const spin = draw
     ? spinAt(progress, 0, 0.44, 1)
-    : spinAt(y, 0.09, 1.04, 3) - spinAt(y, 1.33, 2.55, 3) + spinAt(y, 2.7, 4.5, 5)
-  const s = reduced ? 0.14 : 1
+    : spinAt(y, 0.02, 1.04, 3) - spinAt(y, 1.33, 2.55, 3) + spinAt(y, 2.7, 4.5, 5)
+  const s = reduced ? 0.67 : 1
   const compact = Math.min(1, g.camera.aspect)
   p.x +=
     compact *
@@ -182,8 +191,8 @@ export function cycleSheriff(g, m, t, kick) {
       0.027 * stuff)
   p.y +=
     -0.061 * eject +
-    0.215 * toss -
-    0.19 * low -
+    0.135 * toss -
+    0.086 * low -
     0.106 * roll -
     0.103 * tip -
     0.27 * (1 - smooth(0, draw ? 0.18 : 0.85, progress)) +
@@ -196,7 +205,7 @@ export function cycleSheriff(g, m, t, kick) {
     0.078 * sweepBack -
     0.062 * sweep -
     0.023 * showRound
-  p.z -= 0.07 * present + 0.083 * drawLift + 0.115 * show + 0.028 * inspectOpen
+  p.z -= 0.07 * present + 0.083 * drawLift + 0.164 * show + 0.028 * inspectOpen
   r.x +=
     0.45 * drawLift +
     0.45 * catchGun +
@@ -231,8 +240,12 @@ export function cycleSheriff(g, m, t, kick) {
     0.77 * showRound +
     0.83 * roll -
     (reduced ? 0.23 : 2.48) * sweepBack
-  m.joint.rotation.x = reduced ? 0 : spin
-  m.streak.visible = !classic && !reduced && spinning > 0.07
+  // The explicit inspect gesture stays legible with reduced effects.
+  // One slower turn per flourish, without a trail, camera shake or toss.
+  m.joint.rotation.x = reduced
+    ? spinAt(y, 0.035, 1.14, 1) - spinAt(y, 1.28, 2.54, 1) + spinAt(y, 2.72, 4.44, 1)
+    : spin
+  m.streak.visible = !reduced && spinning > 0.07
   m.streak.scale.y = sweep > 0.05 ? -1 : 1
   m.streak.material.opacity = spinning
   m.loose = spinning * s

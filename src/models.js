@@ -1,3 +1,4 @@
+import { finishSelector, skinIndex } from './finishes.js'
 import { remoteCarbon } from './carbon.js'
 import { remoteSheriff } from './sheriff.js'
 import { OP, guns } from './gun-stats.js'
@@ -37,12 +38,20 @@ export function avatar(parent, index, border) {
   const clip = group(wood, 0, -0.151, -0.084)
   clip.rotation.x = 0.128
   gaia(wood, clip)
+  const darkFinish = finishSelector(0, [dark]),
+    scopeFinish = finishSelector(2, [sniper])
+  sniper.setSkin = (i) => {
+    sniper.skin = +(i === 1)
+    scopeFinish(i === 1)
+  }
+  sniper.setSkin(1)
   rifle.setSkin = (skin) => {
-    rifle.skin = +(skin === 1)
-    wood.visible = !!rifle.skin
+    rifle.skin = skinIndex(skin)
+    darkFinish(rifle.skin === 2)
+    wood.visible = skin === 1
     dark.visible = !wood.visible
   }
-  rifle.setSkin(0)
+  rifle.setSkin(2)
   rifle.position.set(-0.095, 0.43, 0.185)
   rifle.rotation.y = Math.PI
   const muzzle = [fitWeapon(rifle, 0), fitWeapon(pistol, 1), 0.93, fitWeapon(sniper, OP)]

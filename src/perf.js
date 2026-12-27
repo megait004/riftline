@@ -200,7 +200,9 @@ export function recorder(mouse, coarse) {
       gunplay: currentGame
         ? {
             weapon:
-              currentGame.gun === 0 && currentGame.options.rifleSkin ? 'GAIA' : guns[currentGame.gun]?.name,
+              currentGame.gun === 0 && currentGame.options.rifleSkin === 1
+                ? 'GAIA'
+                : guns[currentGame.gun]?.name,
             valofySensitivity: +((currentGame.options.sens * 0.000022) / MOUSE_UNIT).toFixed(4),
             verticalFov: round(currentGame.camera.fov),
             horizontalFov: round(

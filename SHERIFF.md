@@ -1,6 +1,8 @@
 # Sheriff · Neo Frontier Old West
 
-Nhấn **2** để rút Sheriff, **R** để nạp lại và **Y** để xoay súng. Bấm bắn khi đang xem sẽ ngắt ngay động tác và âm thanh. Nếu đổi súng khi đang nạp, số đạn giữ nguyên. Muốn dùng lại kiểu dáng Arcane, vào **Cài đặt → Vị trí và chuyển động vũ khí → Sheriff → Kiểu Sheriff**. Hai kiểu dùng chung thông số bắn, âm thanh và thời điểm sẵn sàng.
+Nhấn **2** để rút Sheriff, **R** để nạp lại và **Y** để xoay súng. Bấm bắn khi đang xem sẽ ngắt ngay động tác và âm thanh. Nếu đổi súng khi đang nạp, số đạn giữ nguyên. Muốn dùng lại kiểu dáng Arcane, vào **Cài đặt → Vị trí và chuyển động vũ khí → Sheriff → Kiểu Sheriff**. Các kiểu dùng chung thông số bắn, âm thanh và thời điểm sẵn sàng.
+
+Có thể đổi giữa **Solstice**, **Old West** và **Arcane** ngay bên dưới thẻ súng trong menu **B**. Tất cả đều hỗ trợ Y khi súng đang rút. Ở chế độ giảm hiệu ứng vẫn có động tác xoay chậm. Hoạt ảnh ổ đạn dùng kiểu lật ngang cho Solstice và Old West, kiểu mở gập cho Arcane.
 
 ## Xem từng khung
 
@@ -21,7 +23,7 @@ Mở [Sheriff-review.html](Sheriff-review.html) ngay trong thư mục dự án c
 
 Video quay khi người chơi đứng yên. Phân tích dùng điểm đặc trưng trên nền đá và tường, theo dõi quang học từ mốc 4 giây và ước lượng phép chiếu qua RANSAC để đo độ dịch tại tâm. Khi nổ súng, nền dịch xuống và camera ngóc lên. Dịch ngang đo tại sáu đỉnh dưới 0,12 px nên không áp thêm lực giật ngang cố định.
 
-[Đường hồi tâm](src/spray.js) lấy trung vị của ba phát đơn, gồm 24 mẫu cách nhau 1/60 giây. Đỉnh 34,68 px ở 720p tương ứng khoảng 4° theo góc nhìn dọc 72° của RIFTLINE. Tâm trở lại sau khoảng 0,38 giây. Mô phỏng nội suy theo bước 1/128 giây. Khi bắn nhanh, xung tiếp theo cộng vào phần chưa hồi.
+[Đường hồi tâm](src/spray.js) lấy trung vị của ba phát đơn, gồm 24 mẫu cách nhau 1/60 giây. Đỉnh 34,68 px ở 720p tương ứng khoảng 4° theo góc nhìn dọc 72° lúc hiệu chỉnh. Hiện tại game giữ góc giật này và dùng FOV ngang 103°, vì vậy độ dịch pixel phụ thuộc màn hình. Tâm trở lại sau khoảng 0,38 giây. Mô phỏng nội suy theo bước 1/128 giây. Khi bắn nhanh, xung tiếp theo cộng vào phần chưa hồi.
 
 | Đỉnh trong loạt nhanh | Video ở 720p | Mô phỏng 128 tick ở 720p |
 | --- | ---: | ---: |

@@ -1,3 +1,4 @@
+import { finishSelector } from './finishes.js'
 import { OP } from './gun-stats.js'
 import { OP_BOLT_END, operator } from './operator.js'
 import { carbon } from './carbon.js'
@@ -55,21 +56,27 @@ export function weapon(parent, id) {
     clip = detail.clip
   } else {
     clip = group(root)
-    if (sniper) operator(chassis, clip, bolt)
-    else {
+    if (sniper) {
+      operator(chassis, clip, bolt)
+      const finish = finishSelector(2, [chassis, clip, bolt])
+      detail.select = (i) => finish(i === 1)
+      detail.select(1)
+    } else {
       const gaiaFrame = group(chassis),
         gaiaMag = group(clip)
       detail = gaia(gaiaFrame, gaiaMag)
       const dark = carbon(chassis, clip, bolt)
+      const finish = finishSelector(0, dark)
       detail.wood = [gaiaFrame, gaiaMag]
       detail.dark = dark
       detail.select = (skin) => {
         if (detail.skin === skin) return
         detail.skin = skin
+        finish(skin === 2)
         gaiaFrame.visible = gaiaMag.visible = skin === 1
         for (const part of dark) part.visible = skin !== 1
       }
-      detail.select(0)
+      detail.select(2)
     }
   }
   const flash = group(root, 0, pistol ? 0 : 0.002, sniper ? -1.012 : pistol ? -0.302 : -0.623)

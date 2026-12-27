@@ -115,6 +115,45 @@ try {
     assert.ok(result.sounds.some(([op, value, rate]) => op === 'start' && value === h && rate === 1))
   for (const h of [expected.reload, expected.inspect])
     assert.ok(result.sounds.some(([op, value]) => op === 'stop' && value === h))
+  // Use real keyboard events, including Y during the one-second draw.
+  for (const [skin, reduced] of [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [2, 1],
+  ]) {
+    await page.evaluate(
+      ([skin, reduced]) => {
+        const g = inspectMatch().game
+        g.options.sheriffSkin = skin
+        g.options.reduced = reduced
+        g.start()
+      },
+      [skin, reduced],
+    )
+    await page.keyboard.press('2')
+    await page.keyboard.press('y')
+    const pose = await page.evaluate(() => {
+      const g = inspectMatch().game,
+        model = g.models[1]
+      const advance = (n) => {
+        for (let i = 0; i < n; i++) g.update(1 / 128)
+        g.poseWeapon()
+      }
+      advance(118)
+      const queued = g.inspectPending && g.inspectGun === 0
+      advance(43)
+      const start = model.joint.rotation.x
+      advance(17)
+      const end = model.joint.rotation.x
+      g.shoot()
+      advance(1)
+      return [queued, start, end, g.ammo[1].mag, g.inspectGun, model.joint.rotation.x]
+    })
+    assert.ok(pose[0] && Math.abs(pose[1] - pose[2]) > 0.1, JSON.stringify(pose))
+    assert.deepEqual(pose.slice(3), [5, 0, 0])
+  }
+  console.log('PASS 2 → Y, actual rotation and fire interruption across three Sheriff finishes')
   assert.deepEqual(errors, [])
   console.log('PASS four Sheriff WAVs, cylinder, interrupted reload and inspect, Arcane switch')
 } finally {

@@ -60,10 +60,10 @@ async function open(n, url) {
     await p.click('[data-open="settings"]:visible')
     await p.click('#settings [data-open="viewmodel"]')
     await p.click('#vmGuns [data-gun="0"]')
-    assert.equal(await p.inputValue('#rifleSkin'), '0')
+    assert.equal(await p.inputValue('#rifleSkin'), '2')
     await p.selectOption('#rifleSkin', '1')
     await p.click('#vmGuns [data-gun="1"]')
-    assert.equal(await p.inputValue('#sheriffSkin'), '0')
+    assert.equal(await p.inputValue('#sheriffSkin'), '2')
     await p.selectOption('#sheriffSkin', '1')
     await p.click('#vmDone')
     await p.click('#close')
@@ -177,6 +177,7 @@ try {
                   r.m.pistol.visible &&
                   r.m.pistol.skin === id &&
                   r.m.rifle.skin === id &&
+                  r.m.sniper.skin === id &&
                   r.m.pistol.children[id].visible &&
                   !r.m.pistol.children[1 - id].visible,
               ),
@@ -188,6 +189,7 @@ try {
     await guest.evaluate(() => {
       inspectMatch().game.options.sheriffSkin = 0
       inspectMatch().game.options.rifleSkin = 0
+      inspectMatch().game.options.opSkin = 0
     })
     await checkSkin(0)
     console.log('PASS rifle and Sheriff skins on late join and live swap without changing weapon')

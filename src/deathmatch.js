@@ -1,3 +1,4 @@
+import { skinIndex } from './finishes.js'
 import { scorePortraits, killRow } from './skill-bar.js'
 import { acceptPower } from './ability-host.js'
 import { jet, neon, stock, award, abilityDamage, ultCost } from './abilities.js'
@@ -108,8 +109,9 @@ export class Deathmatch {
     return {
       agent: g.agent,
       primary: g.primary,
-      rifleSkin: +(g.options.rifleSkin === 1),
-      sheriffSkin: +(g.options.sheriffSkin === 1),
+      opSkin: +(g.options.opSkin === 1),
+      rifleSkin: skinIndex(g.options.rifleSkin),
+      sheriffSkin: skinIndex(g.options.sheriffSkin),
       name: clean(g.options.nickname),
     }
   }
@@ -135,8 +137,9 @@ export class Deathmatch {
       id,
       name: clean(data.name) || 'Player ' + (id + 1),
       agent: +(data.agent === 1),
-      rifleSkin: +(data.rifleSkin === 1),
-      sheriffSkin: +(data.sheriffSkin === 1),
+      opSkin: +(data.opSkin === 1),
+      rifleSkin: skinIndex(data.rifleSkin),
+      sheriffSkin: skinIndex(data.sheriffSkin),
       primary: data.primary === OP ? OP : 0,
       kills: 0,
       deaths: 0,
@@ -160,6 +163,7 @@ export class Deathmatch {
       slot.glow.visible = false
       p.m = slot.m
       p.m.select(p.agent)
+      p.m.sniper.setSkin(p.opSkin)
       p.m.rifle.setSkin(p.rifleSkin)
       p.m.pistol.setSkin(p.sheriffSkin)
       if (!slot.guard) {
@@ -182,6 +186,7 @@ export class Deathmatch {
       name,
       agent,
       primary,
+      opSkin: p.opSkin,
       rifleSkin: p.rifleSkin,
       sheriffSkin: p.sheriffSkin,
       gun,
@@ -334,6 +339,7 @@ export class Deathmatch {
       agent: m.agent,
       name: m.name,
       primary: m.primary,
+      opSkin: m.opSkin,
       rifleSkin: m.rifleSkin,
       sheriffSkin: m.sheriffSkin,
     })
@@ -423,6 +429,7 @@ export class Deathmatch {
       this.me.gun = m.gun
       this.me.primary = this.game.primary
     } else if (op === 'skin') {
+      this.me.opSkin = m.opSkin
       this.me.sheriffSkin = m.skin
       this.me.rifleSkin = m.rifleSkin
     } else if (op !== 'reload' && op !== 'cancelReload' && op !== 'steer') this.me.shield = 0
@@ -473,10 +480,18 @@ export class Deathmatch {
   }
   handle(p, m) {
     if (m.op === 'skin') {
-      if (m.skin !== 0 && m.skin !== 1) return
+      if (m.skin !== skinIndex(m.skin)) return
       if (p !== this.me) this.play(p, m)
       this.room.send(
-        { op: 'skin', epoch: this.epoch, id: p.id, life: p.life, skin: m.skin, rifleSkin: p.rifleSkin },
+        {
+          op: 'skin',
+          epoch: this.epoch,
+          id: p.id,
+          life: p.life,
+          skin: m.skin,
+          rifleSkin: p.rifleSkin,
+          opSkin: p.opSkin,
+        },
         p.id,
       )
       return
@@ -534,9 +549,11 @@ export class Deathmatch {
   play(p, m) {
     const g = this.game
     if (m.op === 'skin') {
-      p.rifleSkin = +(m.rifleSkin === 1)
+      p.opSkin = +(m.opSkin === 1)
+      p.rifleSkin = skinIndex(m.rifleSkin)
+      p.m.sniper.setSkin(p.opSkin)
       p.m.rifle.setSkin(p.rifleSkin)
-      p.sheriffSkin = +(m.skin === 1)
+      p.sheriffSkin = skinIndex(m.skin)
       p.m.pistol.setSkin(p.sheriffSkin)
     } else if (m.op === 'equip') {
       p.gun = m.gun
@@ -748,7 +765,7 @@ export class Deathmatch {
       this.me,
       this.name(attacker),
       this.name(victim),
-      m.gun === 0 && attacker.rifleSkin ? 'GAIA' : weapons[m.gun],
+      m.gun === 0 && attacker.rifleSkin === 1 ? 'GAIA' : weapons[m.gun],
       m.gun,
       m.part === 'head',
     )
@@ -866,10 +883,11 @@ export class Deathmatch {
     if (!this.me || this.finished) return
     this.tick++
     // Cosmetics only travel on a change, never in the 128 Hz movement stream.
-    const skin = +(g.options.sheriffSkin === 1)
-    const rifleSkin = +(g.options.rifleSkin === 1)
-    if (this.me.sheriffSkin !== skin || this.me.rifleSkin !== rifleSkin)
-      this.emit('skin', { skin, rifleSkin })
+    const skin = skinIndex(g.options.sheriffSkin)
+    const rifleSkin = skinIndex(g.options.rifleSkin)
+    const opSkin = +(g.options.opSkin === 1)
+    if (this.me.sheriffSkin !== skin || this.me.rifleSkin !== rifleSkin || this.me.opSkin !== opSkin)
+      this.emit('skin', { skin, rifleSkin, opSkin })
     this.notice = Math.max(0, this.notice - dt)
     if (this.room.host && this.running && !this.delay) {
       g.time = Math.max(0, g.time - dt)

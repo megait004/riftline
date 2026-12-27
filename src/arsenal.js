@@ -6,6 +6,33 @@ const counts = cards.map((card) => card.querySelector('.weaponAmmo'))
 export function weaponPicker(restoreMouse, pause, savePrimary) {
   const resetSheet = gunSheet(panel)
   let game
+  const paints = [...panel.querySelectorAll('[data-paint]')]
+  const icons = [0, 3, 1].map((id) => panel.querySelector('[data-slot="' + id + '"] img'))
+  const images = icons.map((img, i) => {
+    img.dataset.original = img.src
+    return i === 1
+      ? [img.src, img.dataset.finish]
+      : [img.src, img.dataset.gaia || img.dataset.classic, img.dataset.finish]
+  })
+  function showPaints() {
+    paints.forEach((select, i) => {
+      const id = game.options[select.dataset.paint] || 0
+      select.value = String(id)
+      icons[i].src = images[i][id] || images[i][0]
+    })
+    document.getElementById('rifleName').textContent = game.options.rifleSkin === 1 ? 'GAIA VANDAL' : 'VANDAL'
+  }
+  for (const select of paints) {
+    const source = document.getElementById(select.dataset.paint)
+    for (const option of source.options) select.append(option.cloneNode(true))
+    select.onchange = () => {
+      if (!game) return
+      game.options[select.dataset.paint] = Number(select.value)
+      savePrimary()
+      showPaints()
+      resetSheet(game)
+    }
+  }
   function update() {
     if (!panel.open) return
     if (!game.canEquip()) return close()
@@ -50,6 +77,13 @@ export function weaponPicker(restoreMouse, pause, savePrimary) {
   panel.onkeydown = (e) => {
     e.stopPropagation()
     if (
+      e.target.matches('select') &&
+      ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space', 'Home', 'End', 'Tab'].includes(
+        e.code,
+      )
+    )
+      return
+    if (
       (e.altKey && !e.code.startsWith('Alt')) ||
       e.metaKey ||
       (e.code === 'Tab' && !['KeyB', 'Digit1', 'Digit2', 'Digit3'].includes(keyAction(e.code)))
@@ -84,13 +118,7 @@ export function weaponPicker(restoreMouse, pause, savePrimary) {
     },
     open(match) {
       game = match
-      const icon = panel.querySelector('[data-slot="1"] img')
-      icon.dataset.west ??= icon.src
-      icon.src = game.options.sheriffSkin === 1 ? icon.dataset.classic : icon.dataset.west
-      const rifle = panel.querySelector('[data-slot="0"] img')
-      rifle.dataset.carbon ??= rifle.src
-      rifle.src = game.options.rifleSkin ? rifle.dataset.gaia : rifle.dataset.carbon
-      document.getElementById('rifleName').textContent = game.options.rifleSkin ? 'GAIA VANDAL' : 'VANDAL'
+      showPaints()
       resetSheet(game)
       panel.showModal()
       update()

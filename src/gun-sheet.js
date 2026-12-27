@@ -1,3 +1,4 @@
+import { skinName } from './finishes.js'
 import { guns, KNIFE, timeToKill } from './gun-stats.js'
 import { keyLabel } from './keymap.js'
 const number = (n) => n.toLocaleString('vi-VN', { maximumFractionDigits: 3 })
@@ -33,7 +34,7 @@ function entry(k, v) {
 function row(label, values, unit = '°') {
   return entry(label, values.map((n) => number(n) + unit).join(' / '))
 }
-function sheet(id, ads, classic, gaia) {
+function sheet(id, ads, options) {
   const s = guns[id],
     fire = ads ? s.ads : s,
     spread = ads ? fire.spread : s.hip
@@ -91,7 +92,9 @@ function sheet(id, ads, classic, gaia) {
     entry('Nhà sản xuất · Giá tham khảo', s.maker + ' · ' + number(s.credits) + ' cr')
   return (
     '<div class="gunHeadline"><b>' +
-    (id === 0 && gaia ? 'Vandal · Gaia' : id === 1 && classic ? 'Sheriff · Arcane' : s.title) +
+    (['Vandal', 'Sheriff', '', 'Operator'][id] +
+      ' · ' +
+      skinName[id][options[['rifleSkin', 'sheriffSkin', '', 'opSkin'][id]] || 0]) +
     '</b><span>' +
     (ads ? 'Ngắm' : 'Bắn thường') +
     '</span>' +
@@ -113,12 +116,11 @@ export function gunSheet(panel) {
   const grid = panel.querySelector('.armoryGrid'),
     tabs = [...panel.querySelectorAll('[data-spec]')]
   let selected = 0,
-    classic = false,
-    gaia = false
+    options
   function render(id, ads = false) {
     selected = id
     for (const tab of tabs) tab.setAttribute('aria-pressed', Number(tab.dataset.spec) === id)
-    content.innerHTML = sheet(id, ads, classic, gaia)
+    content.innerHTML = sheet(id, ads, options)
     const toggle = content.querySelector('#switchStats')
     if (toggle) toggle.onclick = () => render(id, !ads)
   }
@@ -135,8 +137,7 @@ export function gunSheet(panel) {
   for (const tab of tabs) tab.onclick = () => render(Number(tab.dataset.spec))
   button.onclick = () => display(details.hidden)
   return (game) => {
-    gaia = game.options.rifleSkin === 1
-    classic = game.options.sheriffSkin === 1
+    options = game.options
     selected = game.gun === KNIFE ? game.primary : game.gun
     display(false)
   }

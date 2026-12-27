@@ -1875,7 +1875,16 @@ body:has(#veil.fitting) #scope {
 #keysDone {
   margin-top: 0.5em;
 }
-#valoSens {width:6em;padding:.25em .35em;background:#112839;color:#eefffd;border:1px solid #546879;border-radius:3px;font:inherit}
+#valoSens {
+  width: 6em;
+  padding: 0.25em 0.35em;
+  background: #112839;
+  color: #eefffd;
+  border: 1px solid #546879;
+  border-radius: 3px;
+  font: inherit;
+}
+#opSkin,
 #rifleSkin,
 #sheriffSkin,
 #vmStyle {
@@ -2198,4 +2207,53 @@ body:has(#veil.fitting) #scope {
 }
 #skillGuide p {
   margin: 0.53em 0;
+}
+.paints {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1em;
+  margin: 0 0 1.15em;
+}
+.paints label {
+  display: grid;
+  gap: 0.4em;
+  color: #9ebdc9;
+  font: 600 0.84em UI;
+  min-width: 0;
+}
+.paints select {
+  width: 100%;
+  color: #e5f6f7;
+  background: #153542;
+  border: 1px solid #8daebb55;
+  border-radius: 3px;
+  font: 600 1.12em UI;
+  padding: 0.6em;
+}
+.paints select:hover,
+.paints select:focus {
+  border-color: var(--aqua);
+}
+#arsenal:has(#gunDetails:not([hidden])) .paints {
+  display: none;
+}
+@media (max-width: 540px) {
+  .paints {
+    gap: 0.4em;
+  }
+  .paints select {
+    padding: 0.52em 0.3em;
+    font-size: 1em;
+  }
+}
+@media (max-height: 535px) and (orientation: landscape) {
+  .paints {
+    margin: 0 0 0.5em;
+  }
+  .paints label {
+    gap: 0.15em;
+  }
+  .paints select {
+    padding: 0.23em 0.32em;
+  }
 }

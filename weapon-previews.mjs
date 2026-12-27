@@ -28,7 +28,7 @@ try {
   const page = await browser.newPage()
   await page.addScriptTag({ content: await bundle.outputs[0].text() })
   const pictures = await page.evaluate(
-    async ([onlySheriff, onlyCarbon]) => {
+    async ([onlySheriff, onlyCarbon, finishes]) => {
       const { T, weapon, prime } = window.assets
       const r = new T.WebGLRenderer({ alpha: true, antialias: true })
       r.setSize(840, 300)
@@ -43,6 +43,7 @@ try {
       const images = []
       for (let id = 0; id < 4; id++) {
         if ((onlySheriff && id !== 1) || (onlyCarbon && id !== 0)) continue
+        if (finishes && id === 2) continue
         let model
         if (id === 2) {
           model = new T.Group()
@@ -52,15 +53,17 @@ try {
         } else {
           const { root, flash, clip, classic, cases, loader, streak, wood, dark, select } = weapon(scene, id)
           if (id === 0) {
-            select(onlyCarbon ? 0 : 1)
-            for (const part of onlyCarbon ? wood : dark) part.removeFromParent()
+            select(finishes ? 2 : onlyCarbon ? 0 : 1)
+            for (const part of finishes || onlyCarbon ? wood : dark) part.removeFromParent()
           }
           if (id === 1) {
+            select(finishes ? 2 : 0)
             classic.body.removeFromParent()
             cases.removeFromParent()
             loader.removeFromParent()
             streak.removeFromParent()
           }
+          if (id === 3) select(finishes ? 1 : 0)
           flash.removeFromParent()
           if (id !== 1) clip.rotation.x = [0.128, 0, 0, 0][id]
           if (id !== 1) clip.position.set(0, [-0.151, 0, 0, -0.121][id], [-0.084, 0, 0, -0.115][id])
@@ -80,14 +83,24 @@ try {
         camera.updateProjectionMatrix()
         r.render(scene, camera)
         images.push([
-          onlyCarbon ? 'carbon' : id === 1 ? 'west' : id,
+          finishes
+            ? ['ember', 'solstice', null, 'aurora'][id]
+            : onlyCarbon
+              ? 'carbon'
+              : id === 1
+                ? 'west'
+                : id,
           r.domElement.toDataURL('image/webp', 0.93).split(',')[1],
         ])
         model.removeFromParent()
       }
       return images
     },
-    [process.argv.includes('--sheriff'), process.argv.includes('--carbon')],
+    [
+      process.argv.includes('--sheriff'),
+      process.argv.includes('--carbon'),
+      process.argv.includes('--finishes'),
+    ],
   )
   for (const [id, picture] of pictures)
     await writeFile('assets/weapon-' + id + '.webp', Buffer.from(picture, 'base64'))

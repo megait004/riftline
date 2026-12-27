@@ -149,6 +149,7 @@ export class Match {
     }
   }
   cancelInspect() {
+    this.inspectPending = false
     this.inspectGun = this.inspectKnife = 0
     fx.stopInspect()
   }
@@ -297,13 +298,17 @@ export class Match {
   }
   action(key) {
     const equip = ['Digit1', 'Digit2', 'Digit3', 'KeyV'].includes(key)
-    if (!this.canEquip() || (this.dm?.blocked && !equip)) return
+    if (!this.canEquip() || (this.dm?.blocked && !equip && !(key === 'KeyY' && this.hp > 0))) return
     if (key === 'KeyZ' && this.gun === OP && !this.power.ult) {
       this.zoomLevel = 1 - this.zoomLevel
       fx.click()
       return
     }
     if (key === 'KeyY') {
+      if (this.gun === SHERIFF && (this.swap || this.shotDelay || this.reload) && !this.power.ult) {
+        this.inspectPending = true
+        return
+      }
       if (
         this.reload ||
         this.swap ||
@@ -316,6 +321,7 @@ export class Match {
         (this.agent && this.boost)
       )
         return
+      this.inspectPending = false
       this.power.steering = null
       if (this.gun === 2) {
         this.inspectKnife = 4.08
@@ -541,6 +547,18 @@ export class Match {
         a.reserve -= n
       }
     }
+    if (
+      this.inspectPending &&
+      !this.swap &&
+      !this.shotDelay &&
+      !this.reload &&
+      !this.fire &&
+      !this.buffered &&
+      !this.dash &&
+      !this.power.cast &&
+      !this.power.ult
+    )
+      this.action('KeyY')
     this.syncCamera()
     if (
       ((this.fire && (guns[this.gun].auto || this.power.ult)) || this.buffered) &&
@@ -852,7 +870,7 @@ export class Match {
       prev.gun = this.gun
       $('hud').classList.toggle('blade', this.gun === 2)
       prev.skin = this.options.rifleSkin
-      $('gun').textContent = this.gun === 0 && prev.skin ? 'GAIA' : g.name
+      $('gun').textContent = this.gun === 0 && prev.skin === 1 ? 'GAIA' : g.name
       $('mag').textContent = prev.mag = a.mag
       $('reserve').textContent = prev.reserve = a.reserve
       $('mag').style.color = a.mag <= Math.max(1, Math.floor(g.size * 0.2)) ? '#ff745c' : 'white'
@@ -966,6 +984,7 @@ export class Match {
       sniper = this.gun === OP
     this.models.forEach((v, i) => (v.root.visible = i === this.gun))
     if (this.gun === 0) m.select(this.options.rifleSkin)
+    if (sniper) m.select(this.options.opSkin)
     if (this.gun === 2) return wield(this, m, this.options.reduced ? 0 : 1)
     const t = 1 - this.reload / guns[this.gun].reload
     const drop = pistol ? 0 : T.MathUtils.smootherstep(this.swap / this.swapDuration, 0.53, 1) * 0.425
@@ -987,7 +1006,7 @@ export class Match {
     const x = lerp((sniper ? 0.239 : pistol ? 0.18 : 0.274) * Math.min(1, this.camera.aspect), 0, a)
     const y = lerp(
       sniper ? -0.172 : pistol ? -0.082 : -0.166,
-      sniper ? -0.063 : pistol ? -0.079 : this.options.rifleSkin ? -0.093 : -0.083,
+      sniper ? -0.063 : pistol ? -0.079 : this.options.rifleSkin === 1 ? -0.093 : -0.083,
       a,
     )
     m.root.position.set(

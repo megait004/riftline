@@ -84,6 +84,16 @@ try {
   await m.tap('#openArsenal')
   await m.waitForSelector('#arsenal[open]')
   await m.screenshot({ path: 'test-results/arsenal-touch.png' })
+  const looks = await m.evaluate(() => [...document.querySelectorAll('[data-paint]')].map((e) => e.value))
+  assert.deepEqual(looks, ['2', '1', '2'])
+  for (const [select, skin] of [
+    ['#paintRifle', '1'],
+    ['#paintOp', '0'],
+    ['#paintSheriff', '1'],
+  ]) {
+    await m.selectOption(select, skin)
+    assert.ok(await m.isVisible('#arsenal'))
+  }
   await m.tap('[data-slot="2"]')
   await m.waitForFunction(() => document.getElementById('gun').textContent === 'PRIME')
   await m.setViewportSize({ width: 390, height: 844 })
@@ -94,6 +104,11 @@ try {
   await m.reload()
   await m.tap('#start')
   await m.waitForFunction(() => document.getElementById('gun').textContent === 'OPERATOR')
+  await m.tap('#openArsenal')
+  assert.deepEqual(
+    await m.evaluate(() => [...document.querySelectorAll('[data-paint]')].map((e) => e.value)),
+    ['1', '0', '1'],
+  )
   assert.deepEqual(errors, [])
   console.log('PASS B menu, live timer, ammo, mouse lock, keyboard, pause and touch')
 } finally {

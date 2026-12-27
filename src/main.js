@@ -23,8 +23,9 @@ const coarse = matchMedia('(pointer:coarse)').matches
 const defaults = {
   ...viewDefaults,
   primary: 0,
-  sheriffSkin: 0,
-  rifleSkin: 0,
+  sheriffSkin: 2,
+  rifleSkin: 2,
+  opSkin: 1,
   agent: 0,
   sens: 100,
   raw: 1,
@@ -52,6 +53,11 @@ function save(id, data) {
   } catch {}
 }
 const prefs = load('settings', defaults)
+if (!prefs.finishVersion) {
+  if (!prefs.sheriffSkin) prefs.sheriffSkin = 2
+  if (!prefs.rifleSkin) prefs.rifleSkin = 2
+  prefs.finishVersion = 1
+}
 if (!prefs.motionVersion) {
   if (!prefs.vmStyle) prefs.vmStyle = 2
   prefs.motionVersion = 1

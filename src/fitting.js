@@ -15,6 +15,11 @@ export function fitting(prefs, save, close) {
     moving = false,
     changed = false,
     loadingUntil = 0
+  $('opSkin').oninput = () => {
+    prefs.opSkin = +$('opSkin').value
+    update()
+    save()
+  }
   $('rifleSkin').oninput = () => {
     prefs.rifleSkin = +$('rifleSkin').value
     update()
@@ -32,6 +37,8 @@ export function fitting(prefs, save, close) {
     save()
   }
   function update() {
+    $('opSkin').value = prefs.opSkin || 0
+    $('opSkin').hidden = $('opLabel').hidden = sample.gun !== 3
     $('rifleSkin').value = prefs.rifleSkin || 0
     $('rifleSkin').hidden = $('rifleLabel').hidden = sample.gun !== 0
     $('sheriffSkin').value = prefs.sheriffSkin || 0
