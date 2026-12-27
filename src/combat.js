@@ -47,22 +47,8 @@ export class Match {
   constructor(options, finish) {
     this.options = options
     this.finish = finish
-    const canvas = $('gl')
-    // Surfaces that can go straight to the display controller skip the
-    // compositor queue and one frame of presentation latency. Chrome refuses
-    // the hint on some GPU paths and reports desynchronized: false, which is
-    // harmless: the context keeps every other attribute we ask for.
-    const context = canvas.getContext('webgl2', {
-      alpha: false,
-      antialias: false,
-      depth: true,
-      stencil: false,
-      desynchronized: true,
-      powerPreference: 'high-performance',
-    })
     this.renderer = new T.WebGLRenderer({
-      canvas,
-      context,
+      canvas: $('gl'),
       antialias: false,
       alpha: false,
       powerPreference: 'high-performance',
