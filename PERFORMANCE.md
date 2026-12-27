@@ -132,3 +132,19 @@ Máy trong dump: **Intel Iris Xe 0x9A49, driver 32.0.101.7092, Windows 10 19044,
 
 Kiểm chứng bằng cách giả lập đúng chuỗi renderer của máy đó trong Playwright (ghi đè `UNMASKED_RENDERER_WEBGL`): `device.quality = 3`, `shadows = false`, buffer `1605×903`, không pageerror. Từ nay `devMode().device.gpu` ghi luôn chuỗi renderer để lần sau `copy(devMode())` là biết máy nào chạy nhánh nào.
 
+
+## Vật thể GPU đang sống (đo trên build 1fdf5e5+)
+
+RIFTLINE **không tạo render target nào** (`grep WebGLRenderTarget|PMREM|CubeCamera src/` = 0). Toàn bộ texture của game: **25** (lớn nhất 840×300 = 1,0 MB RGBA, 256² noise 0,06 MB) ≈ **15 MB VRAM kể cả mipmap**. Geometry **161**, shader program **42** (calls 60, 166k tam giác).
+
+Khói / tường điện / choáng / orb đều lấy từ pool theo loại (`Powers.zone`), mỗi loại một mesh và một material; noise khói là **một** `DataTexture` 256² R8 dùng chung. Đo sau khi bắn đủ 4 chiêu hai lượt + 5 giây mô phỏng: textures **25 → 25**, geometries **161 → 162**, programs **42 → 42**.
+
+`devMode()` có thêm:
+
+```js
+resources: { textures, geometries, programs, calls, triangles, zones, pooled, smokes, texturePeak, geometryPeak }
+previous: { at, gpu, quality, heapMB, heapPeakMB, resources, errors }   // mẫu cuối của phiên trước
+```
+
+`previous` được ghi 2 giây một lần vào `localStorage['riftline.lastState']`, nên **renderer bị kill không kịp chạy dòng nào** thì mở lại trang vẫn đọc được số texture/geometry/program/heap ngay trước lúc chết.
+

@@ -109,13 +109,43 @@ export function recorder(mouse, coarse) {
     clamped = 0
   const errors = []
   let heapPeak = 0
-  let rendererName = '',
+  let texturePeak = 0,
+    geometryPeak = 0,
+    rendererName = '',
     software = null,
     device = null,
     startTime = 0,
     source = '',
     raw = false,
     online = false
+  // The renderer can be killed without running another line of script, so the
+  // last second of state is written where the next page can still read it.
+  const SAMPLE = 'riftline.lastState'
+  let lastWrite = 0,
+    previous = null
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAMPLE) || 'null')
+    if (saved && Date.now() - Date.parse(saved.at) < 600000) previous = saved
+  } catch {}
+  function persist() {
+    const t = performance.now()
+    if (t - lastWrite < 2000) return
+    lastWrite = t
+    try {
+      localStorage.setItem(
+        SAMPLE,
+        JSON.stringify({
+          at: new Date().toISOString(),
+          gpu: rendererName,
+          quality: currentGame?.optionsQuality ?? null,
+          heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
+          heapPeakMB: Math.round(heapPeak / 1048576),
+          resources: gpuResources(),
+          errors: errors.slice(-4),
+        }),
+      )
+    } catch {}
+  }
   const canObserve =
     typeof PerformanceObserver !== 'undefined' && PerformanceObserver.supportedEntryTypes.includes('longtask')
   function note(kind, message = '') {
@@ -146,7 +176,7 @@ export function recorder(mouse, coarse) {
   function report(mode) {
     if (mode === 'reset') {
       reset()
-      return 'Đã xóa mẫu. Chơi khoảng 15 giây, nhấn P rồi chạy copy(devMode()).'
+      return { status: 'Đã xóa mẫu. Chơi khoảng 15 giây, nhấn P rồi chạy copy(devMode()).', previous }
     }
     const end = total ? rows[(seq - 1) % capacity].time : 0
     const data = []
@@ -155,7 +185,7 @@ export function recorder(mouse, coarse) {
       if (r.time >= end - windowMs && r.dt > 0) data.push(r)
     }
     if (!data.length)
-      return { status: 'Chưa có mẫu. Vào trận, chơi khoảng 15 giây, nhấn P rồi chạy copy(devMode()).' }
+      return { status: 'Chưa có mẫu. Vào trận, chơi khoảng 15 giây, nhấn P rồi chạy copy(devMode()).', previous }
     const ms = data.reduce((n, r) => n + r.dt, 0),
       first = data[0].time - data[0].dt
     const metric = (key) => stats(data, key)
@@ -309,6 +339,8 @@ export function recorder(mouse, coarse) {
         triangles: r.tri,
         action: r.action,
       })),
+      resources: gpuResources(),
+      previous,
       errors: errors.slice(),
       heap: performance.memory
         ? {
@@ -323,6 +355,28 @@ export function recorder(mouse, coarse) {
   }
   // A console call returns a detached object and never grants gameplay access.
   window.devMode = report
+  // WebGL objects the driver is holding right now, plus the worst seen this session.
+  function gpuResources() {
+    const r = currentGame?.renderer
+    if (!r) return null
+    const info = r.info,
+      zones = currentGame.power?.zones ?? [],
+      out = {
+        textures: info.memory.textures,
+        geometries: info.memory.geometries,
+        programs: info.programs?.length ?? 0,
+        calls: info.render.calls,
+        triangles: info.render.triangles,
+        zones: zones.length,
+        pooled: currentGame.power?.pool?.length ?? 0,
+        smokes: zones.filter((z) => z.kind === 'smoke').length,
+        texturePeak,
+        geometryPeak,
+      }
+    texturePeak = Math.max(texturePeak, out.textures)
+    geometryPeak = Math.max(geometryPeak, out.geometries)
+    return out
+  }
   return {
     connect(game) {
       currentGame = game
@@ -393,6 +447,7 @@ export function recorder(mouse, coarse) {
       clamped += lost
     },
     poll() {
+      persist()
       backlog?.poll()
       const heap = performance.memory
       if (heap && heap.usedJSHeapSize > heapPeak) heapPeak = heap.usedJSHeapSize
