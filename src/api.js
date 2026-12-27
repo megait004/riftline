@@ -1,10 +1,21 @@
-import { visible as sightline } from './arena.js'
+import { clamp, visible as sightline } from './arena.js'
 import { regions, stance } from './hitboxes.js'
 import { createRecorder } from './recorder.js'
+import { V } from './mesh.js'
 
 let match = () => null
 const listeners = new Map()
 const session = () => match()?.dm || null
+const DEG = Math.PI / 180
+const held = new Set(),
+  timers = new Map(),
+  until = new Map()
+let lock = null
+
+function look(id) {
+  const dm = session()
+  return dm?.byId?.get(id) || dm?.players?.find((p) => p.id === id)
+}
 
 export function publish(event, data) {
   const set = listeners.get(event)
@@ -85,8 +96,7 @@ function me() {
 
 // The same three boxes combat.js traces, in world space.
 function hitboxes(id) {
-  const dm = session(),
-    p = dm?.byId.get(id)
+  const p = look(id)
   if (!p) return null
   const [base, scale] = stance(p.pos.y, p.crouch)
   return regions.map(([part, h, w, d]) => ({
@@ -98,10 +108,128 @@ function hitboxes(id) {
 
 function visible(id) {
   const dm = session(),
-    p = dm?.byId.get(id)
+    p = look(id)
   return (
     !!p && !!p.hp && (p === dm.me || (!dm.game.power.blocks(dm.me.pos, p.pos) && sightline(dm.me.pos, p.pos)))
   )
+}
+
+// Camera assist for the coach overlay. combat.js calls it inside syncCamera
+// before the rotation is written, so a locked shot follows the correction.
+function aimAt(target, opt = {}) {
+  if (!target || (target.id == null && (target.yaw == null || target.pitch == null)))
+    throw new TypeError('riftline.aim.lock(target) needs {id, part} or {yaw, pitch}')
+  const state = {
+    target,
+    opt: { strength: 0.28, maxRadPerTick: 0.018, fovDeg: 6, visible: true, ...opt },
+    tick: -1,
+  }
+  lock = state
+  const handle = {
+    update(next = state.target, more = {}) {
+      state.target = next
+      Object.assign(state.opt, more)
+      lock = state
+      return handle
+    },
+    release() {
+      if (lock === state) lock = null
+    },
+    get active() {
+      return lock === state
+    },
+  }
+  return handle
+}
+
+function aimRelease() {
+  lock = null
+}
+
+export function steer(g) {
+  const state = lock
+  if (!state) return
+  const dm = g.dm
+  if (!dm || dm.blocked || g.end || g.hp <= 0) return aimRelease()
+  if (state.tick === dm.tick) return
+  state.tick = dm.tick
+  const target = state.target
+  let yaw, pitch
+  if (target.id != null) {
+    const p = look(target.id)
+    if (!p || p.hp <= 0) return aimRelease()
+    const [base, scale] = stance(p.pos.y, p.crouch)
+    const box = regions.find(([part]) => part === (target.part || 'body')) || regions[1]
+    const point = V(p.pos.x, base + scale * box[1], p.pos.z)
+    if (state.opt.visible && !sightline(g.p, point)) return aimRelease()
+    const dx = point.x - g.p.x,
+      dy = point.y - g.p.y,
+      dz = point.z - g.p.z
+    yaw = Math.atan2(-dx, -dz)
+    pitch = Math.atan2(dy, Math.hypot(dx, dz))
+  } else {
+    yaw = target.yaw
+    pitch = target.pitch
+  }
+  const camYaw = g.yaw - g.kickSide,
+    dYaw = Math.atan2(Math.sin(yaw - camYaw), Math.cos(yaw - camYaw))
+  const dPitch = pitch - clamp(g.pitch + g.kick, -89 * DEG, 89 * DEG)
+  const err = Math.hypot(dYaw, dPitch)
+  if (!(err <= state.opt.fovDeg * DEG)) return aimRelease()
+  if (err < 1e-6) return
+  const step = Math.min(err * state.opt.strength, state.opt.maxRadPerTick) / err
+  g.yaw += dYaw * step
+  g.pitch = clamp(g.pitch + dPitch * step, -89 * DEG, 89 * DEG)
+}
+
+function down(action) {
+  const g = match()
+  if (!g?.keys || g.end || typeof action !== 'string' || !action) return false
+  g.keys.add(action)
+  g.action(action)
+  held.add(action)
+  return true
+}
+
+function up(action) {
+  clearTimeout(timers.get(action))
+  timers.delete(action)
+  until.delete(action)
+  held.delete(action)
+  match()?.keys.delete(action)
+}
+
+function press(action, opt = {}) {
+  if (!down(action)) return false
+  clearTimeout(timers.get(action))
+  if (opt.ms > 0) timers.set(action, setTimeout(() => up(action), opt.ms))
+  else if (opt.ticks > 0) until.set(action, (session()?.tick ?? 0) + opt.ticks)
+  return true
+}
+
+function releaseDue() {
+  const dm = session()
+  if (!dm) return
+  for (const [action, at] of until) if (dm.tick >= at) up(action)
+}
+
+// Pause, menus and a blurred window must not leave the overlay holding keys.
+export function suspend() {
+  aimRelease()
+  for (const id of timers.values()) clearTimeout(id)
+  timers.clear()
+  until.clear()
+  const g = match()
+  for (const action of held) g?.keys?.delete(action)
+  held.clear()
+}
+
+const aim = { lock: aimAt, release: aimRelease }
+const input = {
+  press,
+  release: up,
+  tap: (action, ms = 40) => press(action, { ms }),
+  hold: (action, on) => (on ? press(action) : up(action)),
 }
 
 function on(event, fn) {
@@ -112,10 +240,12 @@ function on(event, fn) {
   return () => set.delete(fn)
 }
 
-export const api = { version: 1, state, players, me, camera, hitboxes, visible, on }
+export const api = { version: 1, state, players, me, camera, hitboxes, visible, on, aim, input }
 api.record = createRecorder(api, () => match())
+on('tick', releaseDue)
 
 export function install(get) {
   match = get
   window.riftline = api
+  window.addEventListener('blur', suspend)
 }

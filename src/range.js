@@ -117,6 +117,7 @@ export class Range {
   }
   shot(dir, part, end, gun, ads, burst = false) {
     const g = this.game
+    publish('shot', { id: 0, gun, from: g.p.toArray(), dir: dir.toArray(), tick: this.tick, seen: 0 })
     if (!g.shotCount) this.marks.length = 0
     const spec = shotSpec(gun)
     const { target, part: hit, closest, retained } = g.trace(g.p, dir, g.rivals, spec)

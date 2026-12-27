@@ -133,7 +133,23 @@ Cả đấu trường luyện lẫn Deathmatch dùng [quy tắc Skirmish](src/sk
 
 ## Ghi phiên và phân tích
 
-`window.riftline` (đặt trong `src/api.js`) mở trạng thái trận ra ngoài: `state()`, `players()`, `me()`, `camera()`, `hitboxes(id)`, `visible(id)`, `on('tick'|'hit'|'kill'|'respawn')` và `record()`.
+`window.riftline` (đặt trong `src/api.js`) mở trạng thái trận ra ngoài: `state()`, `players()`, `me()`, `camera()`, `hitboxes(id)`, `visible(id)`, `on('tick'|'hit'|'kill'|'respawn'|'shot'|'flash')`, `record()`, `aim` và `input`.
+
+`aim` và `input` phục vụ overlay huấn luyện: không phát `KeyboardEvent`, không đổi giao thức mạng. `lock` chỉnh `yaw`/`pitch` ngay trong `syncCamera` mỗi tick — tối đa `strength` (0.28) phần sai số, chặn ở `maxRadPerTick` (0.018 rad) — và tự nhả khi mục tiêu chết, lệch quá `fovDeg` (6°), mất đường ngắm, `dm.blocked` hoặc pause.
+
+```js
+const h = window.riftline.aim.lock({ id: 3, part: 'head' })   // hoặc { yaw, pitch }
+h.update({ id: 3, part: 'body' }, { strength: 0.4, fovDeg: 8 })
+h.active                                                      // còn bám hay đã nhả
+h.release()
+
+window.riftline.input.tap('Space', 55)                        // bhop: chạm mỗi 55 ms
+window.riftline.input.press('KeyA', { ticks: 19 })            // giữ 19 tick rồi tự nhả
+window.riftline.input.hold('KeyD', true)                      // giữ tới khi hold(..., false)
+window.riftline.input.release('KeyD')
+```
+
+`input` ghi thẳng vào `game.keys` + `game.action` và tự nhả khi pause hoặc cửa sổ mất focus. Sự kiện `shot` (`{id, gun, from, dir, tick, seen}`) và `flash` (`{id, pos, v}`) phát cho mọi phát bắn, kể cả phát bắn của đối thủ nhận qua mạng.
 
 ```js
 const session = window.riftline.record({ hz: 32 })   // bắt đầu ghi

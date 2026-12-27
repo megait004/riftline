@@ -16,7 +16,7 @@ import { Range } from './range.js'
 import { points } from './deathmatch.js'
 import { drawMap, spawn, clamp } from './arena.js'
 import { fx, volume, fadeGaia } from './sound.js'
-import { install } from './api.js'
+import { install, suspend } from './api.js'
 
 const $ = (id) => document.getElementById(id)
 const coarse = matchMedia('(pointer:coarse)').matches
@@ -360,6 +360,7 @@ function nav(active) {
   gl.hidden = $('hud').hidden = $('hold').hidden = !active
 }
 function unlock() {
+  suspend()
   arsenal.close(false)
   fx.stopInspect()
   fx.stopMechanism()

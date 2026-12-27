@@ -36,6 +36,8 @@ try {
     board: getComputedStyle(document.getElementById('dmScore')).display,
     ammo: [g.ammo[0].mag, g.ammo[0].reserve],
     metrics: [g.dm.metrics.received, g.dm.metrics.rtt],
+    parts: window.riftline.hitboxes(1).map((b) => b.part),
+    missing: [window.riftline.hitboxes(99), window.riftline.visible(99)],
   }))
   assert.deepEqual(boot, {
     mode: true,
@@ -45,6 +47,8 @@ try {
     board: 'none',
     ammo: [25, 50],
     metrics: [0, 0],
+    parts: ['head', 'body', 'leg'],
+    missing: [null, false],
   })
 
   const hits = await run(() => {

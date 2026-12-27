@@ -48,8 +48,10 @@ try {
     }
   })
   assert.deepEqual(shape.api.sort(), [
+    'aim',
     'camera',
     'hitboxes',
+    'input',
     'me',
     'on',
     'players',

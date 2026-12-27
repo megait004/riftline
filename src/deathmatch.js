@@ -438,14 +438,16 @@ export class Deathmatch {
     else this.room.send(m)
   }
   shot(dir, part, end, gun, ads = false, burst = false) {
-    this.emit('shot', {
+    const m = {
       gun,
       burst,
       ads,
       dir: dir.toArray(),
       from: this.game.p.toArray(),
       seen: Math.max(0, this.hostTick - 2),
-    })
+    }
+    this.emit('shot', m)
+    publish('shot', { ...m, id: this.me?.id ?? 0, tick: this.tick })
   }
   command(id, m) {
     if (this.finished) return
@@ -580,12 +582,14 @@ export class Deathmatch {
       } else if (m.key === 'KeyC' || m.key === 'KeyQ')
         g.power.project(m.key, p.agent, V(...m.p), V(...m.dir), true, p.id)
     } else if (m.op === 'shot') {
+      publish('shot', { id: p.id, gun: m.gun, from: m.from, dir: m.dir, tick: this.tick, seen: m.seen })
       if (m.gun === 2 || m.gun === 5) {
         p.swing = 0.32
         fx.slice()
         return
       }
       p.flash = 0.068
+      publish('flash', { id: p.id, pos: p.m.flare.getWorldPosition(V()).toArray(), v: 1 })
       p.marked = 0.82
       const dx = p.pos.x - g.p.x,
         dz = p.pos.z - g.p.z,

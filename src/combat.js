@@ -35,6 +35,7 @@ import { fx } from './sound.js'
 import { regions, stance } from './hitboxes.js'
 import { skillBar } from './skill-bar.js'
 import { spray, settleSheriff } from './spray.js'
+import { publish, steer } from './api.js'
 
 const $ = (id) => document.getElementById(id),
   lerp = T.MathUtils.lerp
@@ -580,6 +581,7 @@ export class Match {
   }
   syncCamera() {
     const c = this.camera
+    steer(this)
     c.position.copy(this.p)
     c.rotation.set(clamp(this.pitch + this.kick, -89 * DEG, 89 * DEG), this.yaw - this.kickSide, 0, 'YXZ')
     const fov =
@@ -749,6 +751,7 @@ export class Match {
     this.effects.trail(muzzle, end, 0xffe795)
     this.unseen = true
     this.recoilTime = 0
+    publish('flash', { id: this.dm?.me?.id ?? 0, pos: gun.flash.getWorldPosition(V()).toArray(), v: 1 })
     if (this.gun === 0 && !this.options.reduced)
       this.effects.eject(gun.root.localToWorld(V(0.044, 0.054, -0.095)), false)
     const shotId = sniper ? OP_HIT : this.gun
