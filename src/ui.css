@@ -2296,3 +2296,18 @@ body:has(#veil.fitting) #scope {
     padding: 0.23em 0.32em;
   }
 }
+
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+#home .tagline{max-width:24rem;margin:.55rem 0 0;font:400 .78rem/1.45 var(--ui,system-ui);letter-spacing:.02em;color:#a9bccb;opacity:.86}
+#help h2{margin:1.1rem 0 .35rem;font-size:.92rem;letter-spacing:.08em;text-transform:uppercase;color:#8fe8ff}
+#help h3{margin:.8rem 0 .25rem;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;color:#cfe0ee}
+#help p{margin:0 0 .55rem;line-height:1.55;color:#c2d2e0}
+
+@media (max-height: 800px) {
+  #home .netNote { display: none }
+  .setup { margin-top: 0.8vh }
+  #home .links { bottom: 2.1vh }
+  .cta { height: 2.06em; font-size: 1.78em }
+  #online, #practice { padding: 0.58em 1em }
+  #home .tagline { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+}

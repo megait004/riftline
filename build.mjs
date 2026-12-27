@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 
 import { shot as rifle, shotDemo } from './vandal-shot.mjs'
 import { cues, preview, recorded } from './gaia-cues.mjs'
@@ -110,7 +110,7 @@ function scriptTag(code) {
 }
 const portraits = await Promise.all(['jett', 'neon'].map((id) => base64('assets/' + id + '.webp')))
 const weapons = await Promise.all([0, 1, 2, 3].map((i) => base64('assets/weapon-' + i + '.webp')))
-const html = (await read('src/shell.html'))
+let html = (await read('src/shell.html'))
   .replace('weapon-ember.webp', 'data:image/webp;base64,' + (await base64('assets/weapon-ember.webp')))
   .replace('weapon-solstice.webp', 'data:image/webp;base64,' + (await base64('assets/weapon-solstice.webp')))
   .replace('weapon-aurora.webp', 'data:image/webp;base64,' + (await base64('assets/weapon-aurora.webp')))
@@ -130,6 +130,8 @@ const html = (await read('src/shell.html'))
       scriptTag(resultText),
   )
   .replace('<!--license-->', () => '<!--\n' + licenses.join('\n').replaceAll('-->', '-- >') + '\n-->')
+// Icon files live beside the Worker, not in the file:// test harness.
+if (testing) html = html.replace(/<link rel="(?:icon|apple-touch-icon|manifest)"[^>]*>/g, '')
 const filename = testing ? 'test-results/simulation.html' : 'Riftline.html'
 if (testing) await mkdir('test-results', { recursive: true })
 else {
@@ -137,9 +139,63 @@ else {
   await writeFile('Gaia.wav', shotDemo())
   await mkdir('dist', { recursive: true })
   await writeFile('dist/index.html', html)
+  const site = 'https://valorant-pha-ce.joy1m.store'
+  await writeFile(
+    'dist/robots.txt',
+    'User-agent: *\nAllow: /\n\nSitemap: ' + site + '/sitemap.xml\n',
+  )
+  await writeFile(
+    'dist/sitemap.xml',
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      '  <url>\n' +
+      '    <loc>' + site + '/</loc>\n' +
+      '    <lastmod>' + new Date().toISOString().slice(0, 10) + '</lastmod>\n' +
+      '    <changefreq>weekly</changefreq>\n' +
+      '    <priority>1.0</priority>\n' +
+      '  </url>\n' +
+      '</urlset>\n',
+  )
+  await writeFile(
+    'dist/manifest.webmanifest',
+    JSON.stringify(
+      {
+        name: 'RIFTLINE — FPS 3D trên trình duyệt',
+        short_name: 'RIFTLINE',
+        description: 'Game bắn súng FPS 3D chơi trực tiếp trên trình duyệt: Cảng Mây, 128 tick, Jett và Neon.',
+        lang: 'vi-VN',
+        start_url: '/',
+        scope: '/',
+        display: 'fullscreen',
+        orientation: 'landscape',
+        background_color: '#07131d',
+        theme_color: '#0b1a24',
+        categories: ['games', 'entertainment'],
+        icons: [
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      null,
+      2,
+    ),
+  )
+  await writeFile(
+    'dist/favicon.svg',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 57 48"><rect width="57" height="48" rx="10" fill="#07131d"/><path fill="#f2f6ff" d="M11 42L25 8H40L35 17H29L18 42Z"/><path fill="#ff503e" d="M26 30L43 14L38 24H51L26 44L33 31Z"/><path fill="#ff503e" d="M45 8H57L51 19H41Z"/></svg>',
+  )
+  for (const asset of ['og.jpg', 'icon-512.png', 'icon-192.png', 'apple-touch-icon.png'])
+    await copyFile('assets/seo/' + asset, 'dist/' + asset)
   await writeFile(
     'dist/_headers',
-    '/*\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  Permissions-Policy: camera=(), microphone=(self)\n  X-Frame-Options: DENY\n  Cache-Control: no-cache\n',
+    '/*\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  Permissions-Policy: camera=(), microphone=(self)\n  X-Frame-Options: DENY\n  Cache-Control: no-cache\n' +
+      '\n/og.jpg\n  Cache-Control: public, max-age=86400\n' +
+      '\n/*.png\n  Cache-Control: public, max-age=604800\n' +
+      '\n/*.svg\n  Cache-Control: public, max-age=604800\n' +
+      '\n/sitemap.xml\n  Cache-Control: public, max-age=3600\n' +
+      '\n/robots.txt\n  Cache-Control: public, max-age=3600\n' +
+      '\n/manifest.webmanifest\n  Cache-Control: public, max-age=3600\n',
   )
 }
 await writeFile(filename, html)
