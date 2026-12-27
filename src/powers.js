@@ -9,15 +9,56 @@ import { jet, neon, stock, award, signatureKills, ultCost } from './abilities.js
 const tint = 0x73f9ff
 
 const clock = () => ({ value: 0 })
+// Seamless, repeatable turbulence shared by all active clouds. Bake the
+// octaves once so the fragment shader only needs a pair of filtered samples.
+let wisps
+function smokeNoise() {
+  if (wisps) return wisps
+  const side = 256,
+    data = new Uint8Array(side * side)
+  let seed = 2027
+  for (const scale of [8, 16, 32, 64]) {
+    const grid = Float32Array.from({ length: scale * scale }, () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      return seed / 4294967296
+    })
+    const size = side / scale,
+      mask = scale - 1
+    for (let y = 0; y < side; y++) {
+      const v = y / size,
+        j = v | 0,
+        ty = v - j,
+        b = ty * ty * (3 - 2 * ty)
+      for (let x = 0; x < side; x++) {
+        const u = x / size,
+          i = u | 0,
+          tx = u - i,
+          a = tx * tx * (3 - 2 * tx)
+        const k = (i + 1) & mask,
+          m = j * scale,
+          n = ((j + 1) & mask) * scale
+        const sample =
+          (grid[m + i] * (1 - a) + grid[m + k] * a) * (1 - b) + (grid[n + i] * (1 - a) + grid[n + k] * a) * b
+        data[y * side + x] += Math.round(sample * (1080 / scale))
+      }
+    }
+  }
+  wisps = new T.DataTexture(data, side, side, T.RedFormat)
+  wisps.wrapS = wisps.wrapT = T.RepeatWrapping
+  wisps.minFilter = wisps.magFilter = T.LinearFilter
+  wisps.needsUpdate = true
+  return wisps
+}
 // Flowing surface coordinates stay attached to the wall and the smoke sphere.
 function veil(wall) {
   const material = new T.ShaderMaterial({
     side: T.DoubleSide,
-    transparent: true,
-    depthWrite: false,
-    uniforms: { time: clock(), opacity: clock() },
-    vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec2 v;uniform float time,opacity;
+    transparent: wall,
+    depthWrite: !wall,
+    forceSinglePass: true,
+    uniforms: { time: clock(), opacity: clock(), wisps: { value: wall ? null : smokeNoise() } },
+    vertexShader: `varying vec2 v;varying float edge;void main(){v=uv;vec4 mv=modelViewMatrix*vec4(position,1.);edge=1.-abs(dot(normalize(normalMatrix*normal),normalize(-mv.xyz)));gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: `varying vec2 v;varying float edge;uniform float time,opacity; uniform sampler2D wisps;
  void main(){
  float x=v.x*6.283185,y=v.y,t=time;
  float a=sin(4.*x+t*2.+sin(y*11.-t))*.05+sin(x*11.-t*5.+y*14.)*.024;
@@ -36,15 +77,58 @@ function veil(wall) {
  rgb+=vec3(1.,1.,.83)*(1.-smoothstep(.02,.052,y));
  gl_FragColor=vec4(rgb,opacity*(1.-smoothstep(crest-.008,crest,y))); `
      : `
- float f=sin(p*18.+x*2.-t*3.+sin(x*2.+t));
- vec3 rgb=mix(vec3(.28,.47,.61),vec3(.72,.91,.96),.52+.19*f+.24*sin(p*9.+x*2.-t));
- rgb+=.18*smoothstep(.8,1.,f);
- gl_FragColor=vec4(rgb,opacity);`
+ vec2 coord=vec2(v.x*2.+t*.14,y*1.58);
+ float a1=texture2D(wisps,coord).r;
+ float a2=texture2D(wisps,coord*2.+vec2(-t*.20,a1*.29)).r;
+ float wispy=(a1-.5)*.68+(a2-.5)*.34;
+ float band=sin(y*29.+x*2.+wispy*4.-t*4.+a*6.);
+ float lit=clamp(.25+y*.44+wispy+band*.108,0.,1.);
+ vec3 rgb=mix(vec3(.18,.30,.48),vec3(.74,.87,.94),lit);
+ rgb+=vec3(.105,.135,.137)*smoothstep(.78,.96,band)*smoothstep(.28,.62,a2);
+ rgb+=vec3(.25,.29,.25)*smoothstep(.42,.99,edge);
+ gl_FragColor=vec4(rgb,1.);`
  }
  }`,
   })
   const o = new T.Mesh(wall ? new T.PlaneGeometry(1, 1) : new T.SphereGeometry(1, 32, 20), material)
+  if (!wall) o.renderOrder = -5
   return o
+}
+
+// Once the eye enters the cloud, the shell is behind nearby actors and
+// terrain. Render fog instead of the world, leaving the viewmodel and HUD
+// intact. This also avoids submitting the hidden scene during a smoke.
+function smokeInterior() {
+  const scene = new T.Scene()
+  const time = clock()
+  const material = new T.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    uniforms: { time, wisps: { value: smokeNoise() } },
+    vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader: `varying vec2 v;uniform float time;uniform sampler2D wisps;
+    void main(){
+      vec2 p=v-.5;
+      float a=sin(6.*p.x+time*.73+sin(5.*p.y+time*.51));
+      float b=sin(9.*p.y+time*.8+1.7*a);
+      float d=dot(p,p)+.29*(texture2D(wisps,v*.67+vec2(time*.027,.03*a)).r-.5);
+      vec3 rgb=mix(vec3(.33,.49,.60),vec3(.66,.8,.84),.69+.13*a+.08*b-d);
+      gl_FragColor=vec4(rgb,1.);
+    }`,
+  })
+  const fill = new T.Mesh(new T.PlaneGeometry(2, 2), material)
+  fill.frustumCulled = false
+  scene.add(fill)
+  return { scene, time }
+}
+// Grow an opaque boundary and contract it on expiry. The gameplay radius,
+// radar mask and renderer must always use the same value.
+function sizeSmoke(z) {
+  const grow = clamp(z.age / jet.smoke.deploy, 0, 1)
+  const radius = jet.smoke.radius * (1 - (1 - grow) ** 3) * clamp((z.life - z.age) / 0.09, 0, 1)
+  z.mesh.scale.setScalar(radius)
+  z.mesh.visible = radius > 0
+  z.mesh.material.uniforms.time.value = z.age
 }
 // Batch the solids and share the meshes among the five viewmodel blades.
 let knife
@@ -129,6 +213,7 @@ export class Powers {
     this.g = g
     this.zones = []
     this.pool = []
+    this.interior = smokeInterior()
     this.knives = group(g.view)
     this.blades = Array.from({ length: jet.knives.count }, () => shard(this.knives))
     this.arcs = [bolt(g.scene), bolt(g.scene), bolt(g.scene)]
@@ -255,7 +340,9 @@ export class Powers {
       }
       return true
     }
-    if ((this.cast && !(key === 'KeyE' && !agent && !this.window)) || g.dash) return true
+    // A prepared Tailwind can carry Jett across cover during Updraft.
+    const windAction = key === 'KeyE' && !agent && (!this.window || this.ascent > 0)
+    if ((this.cast && !windAction) || g.dash) return true
     if (key === 'KeyX') {
       if (this.ult) return true
       this.gesture = key
@@ -362,7 +449,9 @@ export class Powers {
     z.nextTurn = 0
     z.mesh.position.copy(p)
     z.mesh.visible = false
+    if (kind === 'smoke') this.g.radarIn = 0
     Object.assign(z, { age: -delay, life, activated: false })
+    if (kind === 'smoke') sizeSmoke(z)
     this.zones.push(z)
     return z
   }
@@ -478,6 +567,7 @@ export class Powers {
       if (row.kind === 'orb' && (!Array.isArray(row.from) || !Array.isArray(row.to))) continue
       const z = this.zone(row.kind, V(...row.point), row.life)
       z.age = row.age
+      if (z.kind === 'smoke') sizeSmoke(z)
       z.activated = z.age >= neon.stun.windup
       if (row.kind === 'wall') {
         z.start = V(...row.start)
@@ -494,14 +584,28 @@ export class Powers {
       }
     }
   }
+  inSmoke(eye) {
+    for (const z of this.zones) {
+      if (z.kind !== 'smoke' || !z.mesh.visible) continue
+      // Cover the camera near plane while crossing the boundary.
+      const r = z.mesh.scale.x + 0.055
+      if (eye.distanceToSquared(z.mesh.position) <= r * r) return true
+    }
+    return false
+  }
   blocks(a, b) {
     for (const z of this.zones) {
       if (!z.mesh.visible) continue
       if (z.kind === 'smoke') {
-        const d = b.clone().sub(a),
-          v = z.mesh.position.clone().sub(a)
-        const t = clamp(v.dot(d) / (d.lengthSq() || 1), 0, 1)
-        if (v.addScaledVector(d, -t).length() < z.mesh.scale.x) return true
+        const dx = b.x - a.x,
+          dy = b.y - a.y,
+          dz = b.z - a.z
+        const center = z.mesh.position
+        const x = center.x - a.x,
+          y = center.y - a.y,
+          h = center.z - a.z
+        const t = clamp((dx * x + dy * y + dz * h) / (dx * dx + dy * dy + dz * dz || 1), 0, 1)
+        if ((x - dx * t) ** 2 + (y - dy * t) ** 2 + (h - dz * t) ** 2 <= z.mesh.scale.x ** 2) return true
       } else if (z.kind === 'wall') {
         const u = a.clone().sub(z.edge),
           v = b.clone().sub(z.edge)
@@ -572,11 +676,10 @@ export class Powers {
         }
         continue
       }
-      m.material.uniforms.time.value = t
+      m.material.uniforms.time.value = g.options.reduced ? 0 : t
       if (z.kind === 'smoke') {
-        const progress = Math.min(1, t / jet.smoke.deploy)
-        m.scale.setScalar(jet.smoke.radius * (1 - (1 - progress) ** 3))
-        m.material.uniforms.opacity.value = Math.min(1, t * 14, (z.life - t) * 12)
+        sizeSmoke(z)
+        if (g.options.reduced) m.material.uniforms.time.value = 0
       } else {
         const tail = Math.max(0, (t - neon.wall.duration) / (neon.wall.dissolve / 2))
         const growth = Math.min(1, t / neon.wall.deploy)

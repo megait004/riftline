@@ -134,7 +134,7 @@ export function fitting(prefs, save, close) {
       setViewFov(sample, 1)
       sample.poseWeapon()
       const r = sample.renderer
-      r.render(sample.scene, sample.camera)
+      sample.visibility.draw(r, sample.scene, sample.camera, sample.rivals)
       r.clearDepth()
       r.render(sample.view, sample.hands)
     },

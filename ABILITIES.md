@@ -13,6 +13,12 @@ RIFTLINE dùng quãng lướt 11 m cho Jett và 7 m cho Neon. Choáng làm tốc
 
 Trong Deathmatch, mỗi lần hạ hoặc bị hạ cộng 1 điểm X, giữ đến khi đủ 8. Thời gian chiêu điện tiếp tục trôi sau khi cất. Khi chờ người chơi và trong phòng luyện, có thể thử chiêu cuối ngay. Đặc vụ có cùng điều kiện sử dụng kỹ năng trên máy chủ phòng và máy khách.
 
+## Khói và độ cao
+
+Giữ **C** để lái Cloudburst. Khi khói nở, mặt khói che cảnh, nhân vật và đường viền. Bên trong, màn sương che cả vật thể ở gần nhưng giữ súng và HUD. Vẫn bắn xuyên được. Minimap và truy vấn tầm nhìn cũng xét vùng khói.
+
+Để vượt thùng, bấm **E**, chờ sẵn sàng, bấm **Q**, rồi bấm lại **E** khi chân đã cao hơn mặt thùng. Có thể lướt trong lúc đang bay lên. Lướt dưới thấp vẫn va vào thành. Khi rơi từ trên xuống, có thể đứng, nhảy hoặc bước khỏi mặt thùng gỗ và container. Lan can và tường nhà vẫn chặn lối.
+
 ## Kiến trúc
 
 - [Cấu hình chung](src/abilities.js) quy định thời gian, bán kính, lượt dùng và sát thương. [Mô phỏng](src/powers.js) cập nhật theo bước 1/128 giây. Máy người chơi bắt đầu động tác ngay, tái sử dụng các hiệu ứng đã cấp phát và chỉ gửi thay đổi hướng khói khi cần.

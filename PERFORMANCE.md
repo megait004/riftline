@@ -1,5 +1,22 @@
 # Đo FPS và tìm nguyên nhân khựng trong RIFTLINE
 
+## Kết quả sau khi tối ưu khung cảnh và smoke
+
+So sánh với bản `4258f9f` ở 1920 × 1080, mức đồ họa 1, có bóng, bốn đối thủ mô phỏng, cùng đường quay camera. Chrome dùng ANGLE D3D11 trên AMD Radeon Graphics (0x1638), màn hình 165 Hz. Đây là kết quả cục bộ. Chưa có phép đo trên Intel HD Graphics 4000.
+
+| Chỉ số | Trước | Sau |
+| --- | ---: | ---: |
+| FPS khi chạy qua requestAnimationFrame | 165 | 165 |
+| Thời gian CPU của render, phân vị 95 | 2,2 ms | 1,9 ms |
+| Thời gian giữa hai khung, phân vị 95 | 7,1 ms | 7,1 ms |
+| Thời gian mỗi khung của phép dựng ngoài màn hình, trung vị 3 lượt | 2,950 ms | 2,836 ms |
+| Số khung dựng mỗi giây trong phép đo ngoài màn hình | 339 | 353 |
+| Số tam giác gửi GPU trung bình mỗi khung trong phép đo trên | 208.484 | 141.765 |
+
+Chạy `bun run bench` để đo vòng lặp trình duyệt và `bun run bench:frames` để đo khả năng dựng khung. [Bài đo thứ hai](tests/frame-budget.mjs) chạy ba lượt, mỗi lượt dựng 360 khung ở độ phân giải cố định, chờ GPU sau mỗi 30 khung. Trình duyệt thử nghiệm không đợi đồng bộ màn hình. Nó cập nhật mô phỏng theo tỷ lệ 128 tick trên 300 khung. Phép đo này không tính phiên WebRTC thực tế hay toàn bộ chi phí hiển thị lên màn hình. 300 FPS đòi hỏi trung bình 3,33 ms mỗi khung.
+
+[Mã lọc bề mặt](src/visibility.js) dùng 16 vùng vị trí camera gần mặt đất. Mỗi vùng có một danh sách chỉ số tam giác dùng chung dữ liệu đỉnh, bỏ các tam giác quay lưng trong toàn bộ vùng. Vẽ bóng và camera trên cao dùng danh sách đầy đủ. Danh sách chỉ số cần thêm bộ nhớ. Các khối bị che hoàn toàn bởi một mặt tường hoặc nằm ngoài tầm nhìn cũng được bỏ qua. [Kiểm tra bằng đọc pixel](tests/visibility.mjs) so 64 góc nhìn với bộ lọc bật và tắt, nhận 0 byte màu khác nhau trong lần đo. Mức đồ họa, bóng, kích thước texture và cơ chế tự điều chỉnh độ phân giải được giữ nguyên.
+
 ## Lấy báo cáo trên máy đang chơi
 
 1. Mở [game](https://riftline-duel-7f42.code0411.workers.dev/) trong Chrome hoặc Edge. Chơi khoảng 15 giây, thử quay nhanh, bắn, đổi vũ khí và di chuyển như lúc bạn thấy trễ.

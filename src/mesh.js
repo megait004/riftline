@@ -1,8 +1,16 @@
 import * as T from 'three'
 
 export const V = (...p) => new T.Vector3(...p)
+// Three updates hidden subtrees before draw-list construction. Defer those
+// matrix multiplications until the next visible traversal. Explicit queries
+// (localToWorld, getWorldPosition) still use updateWorldMatrix as usual.
+class RenderGroup extends T.Group {
+  updateMatrixWorld(force) {
+    if (this.visible) super.updateMatrixWorld(force)
+  }
+}
 export function group(parent, x = 0, y = 0, z = 0) {
-  const g = new T.Group()
+  const g = new RenderGroup()
   if (parent) parent.add(g)
   g.position.set(x, y, z)
   return g

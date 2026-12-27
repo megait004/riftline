@@ -267,6 +267,26 @@ try {
     await guest.waitForFunction(() => inspectMatch().game.dm.me.deaths === 1)
     await host.waitForFunction(() => inspectMatch().game.dm.me.kills === 1)
     console.log('PASS host stationary shot')
+    // The third player just respawned with a fresh dash charge.
+    const flyer = await third.evaluate(() => {
+      const g = inspectMatch().game
+      g.p.set(14.5, 1.63, 9.25)
+      g.ground = 0
+      g.yaw = g.pitch = 0
+      g.syncCamera()
+      return g.dm.me.id
+    })
+    await third.waitForTimeout(300)
+    await third.keyboard.press('e')
+    await third.waitForFunction(() => inspectMatch().game.power.window > 0)
+    await third.keyboard.press('q')
+    await third.waitForFunction(() => inspectMatch().game.jump > 2.9)
+    await third.keyboard.press('e')
+    await host.waitForFunction((id) => {
+      const r = inspectMatch().game.rivals.find((p) => p.id === id)
+      return r.pos.z < 2 && r.pos.y > 4.6
+    }, flyer)
+    console.log('PASS replicated Jett Updraft and Tailwind over the crate')
   }
   await third.close()
   await Promise.all([size(host, 2), size(guest, 2)])

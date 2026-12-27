@@ -4,6 +4,8 @@ Nhấn **2** để rút Sheriff, **R** để nạp lại và **Y** để xoay s�
 
 Có thể đổi giữa **Solstice**, **Old West** và **Arcane** ngay bên dưới thẻ súng trong menu **B**. Tất cả đều hỗ trợ Y khi súng đang rút. Ở chế độ giảm hiệu ứng vẫn có động tác xoay chậm. Hoạt ảnh ổ đạn dùng kiểu lật ngang cho Solstice và Old West, kiểu mở gập cho Arcane.
 
+Ở chế độ đầy đủ, Y xoay 5 vòng thuận, 6 vòng ngược và 8 vòng thuận. Động tác và âm xoay chạy ở 1,25× nên đoạn 8,55 giây còn 6,84 giây và âm cao hơn. Chế độ giảm hiệu ứng dùng 10 vòng và tắt vệt sáng. Nạp đạn vẫn mất 2,25 giây.
+
 ## Xem từng khung
 
 Mở [Sheriff-review.html](Sheriff-review.html) ngay trong thư mục dự án có video gốc. Nếu đã di chuyển video, bấm **Chọn video gốc**. Phím ← và → chuyển từng khung. Nút **Loạt nhanh** tới khung 433. Dùng các nút bên phải để nhảy tới mỗi lần nạp và nghe lại các âm đã tách.

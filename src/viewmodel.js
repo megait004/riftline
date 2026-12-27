@@ -2,7 +2,8 @@ import { DEG } from './skirmish.js'
 import { OP } from './gun-stats.js'
 import { MathUtils } from 'three'
 const { lerp, smootherstep } = MathUtils
-export const inspectDuration = [3.4, 8.55, 0, 3.65]
+export const sheriffTempo = 1.25
+export const inspectDuration = [3.4, 8.55 / sheriffTempo, 0, 3.65]
 export const viewDefaults = {
   vmFov: 58,
   vmX: 0,

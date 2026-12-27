@@ -205,22 +205,32 @@ function forearm(view, s) {
   finish(cuff, true)
   return { base, sleeve, cuff, s }
 }
+const jointPos = V(),
+  elbowPos = V(),
+  wristAxis = V(),
+  wristSide = V(),
+  wristNormal = V(),
+  outward = V(),
+  cuffBasis = new T.Matrix4()
+const elbowReach = V(0.64, -0.234, -0.15)
 function follow(arm, wrist, open = false, reach = 0) {
-  const p = wrist.getWorldPosition(V())
+  const p = wrist.getWorldPosition(jointPos)
   const elbow =
-    arm.s < 0 ? (open ? V(-0.37, -0.39, -0.097) : V(0.028, -0.473, -0.137)) : V(0.38, -0.43, -0.07)
-  if (arm.s > 0 && reach) elbow.lerp(V(0.64, -0.234, -0.15), reach)
-  const axis = p.clone().sub(elbow)
+    arm.s < 0
+      ? open
+        ? elbowPos.set(-0.37, -0.39, -0.097)
+        : elbowPos.set(0.028, -0.473, -0.137)
+      : elbowPos.set(0.38, -0.43, -0.07)
+  if (arm.s > 0 && reach) elbow.lerp(elbowReach, reach)
+  const axis = wristAxis.subVectors(p, elbow)
   arm.base.position.copy(elbow)
   arm.sleeve.scale.y = axis.length()
   arm.base.quaternion.setFromUnitVectors(up, axis.normalize())
   arm.cuff.position.copy(p).addScaledVector(axis, -0.014)
   // The cuff's display faces the outside of the arm.
-  const side = V()
-    .crossVectors(axis, V(-arm.s * 0.24, 1, 0.42))
-    .normalize()
+  const side = wristSide.crossVectors(axis, outward.set(-arm.s * 0.24, 1, 0.42)).normalize()
   arm.cuff.quaternion.setFromRotationMatrix(
-    new T.Matrix4().makeBasis(side, axis, V().crossVectors(side, axis)),
+    cuffBasis.makeBasis(side, axis, wristNormal.crossVectors(side, axis)),
   )
 }
 export function arms(view) {

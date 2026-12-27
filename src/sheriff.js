@@ -1,3 +1,4 @@
+import { sheriffTempo, inspectDuration } from './viewmodel.js'
 import { finishSelector, skinIndex } from './finishes.js'
 import * as T from 'three'
 import { group } from './mesh.js'
@@ -148,7 +149,7 @@ export function cycleSheriff(g, m, t, kick) {
   const reduced = g.options.reduced
   const progress = g.swap ? 1 - g.swap / g.swapDuration : 1
   const draw = g.swap && g.swapDuration > 0.35 && !reduced
-  const y = g.inspectGun ? 8.55 - g.inspectGun : 0
+  const y = g.inspectGun ? (inspectDuration[1] - g.inspectGun) * sheriffTempo : 0
   const rel = t * 2.25
   const reach = windowAt(rel, 0.035, 0.23, 0.37, 0.59) + windowAt(rel, 0.77, 0.92, 1.11, 1.26)
   const opened = windowAt(rel, 0.21, 0.42, 1.66, 1.85)
@@ -171,10 +172,14 @@ export function cycleSheriff(g, m, t, kick) {
   const catchGun = windowAt(rel, 1.67, 1.87, 1.94, 2.23) + windowAt(y, 5.79, 6.02, 6.05, 6.28)
   const toss = reduced ? 0 : windowAt(y, 0.96, 1.24, 1.28, 1.62) + windowAt(y, 4.11, 4.45, 4.51, 4.73)
   const low = reduced ? 0 : windowAt(y, 1.53, 2.05, 2.18, 2.48) + windowAt(y, 2.58, 2.9, 3.11, 3.49)
-  const spinning = draw ? windowAt(progress, 0, 0.07, 0.41, 0.49) : Math.max(first, sweep, sweepBack)
+  const spinning = draw
+    ? windowAt(progress, 0, 0.07, 0.41, 0.49)
+    : windowAt(y, 0, 0.05, 1.075, 1.12) +
+      windowAt(y, 1.22, 1.28, 2.52, 2.57) +
+      windowAt(y, 2.64, 2.7, 4.45, 4.49)
   const spin = draw
     ? spinAt(progress, 0, 0.44, 1)
-    : spinAt(y, 0.02, 1.04, 3) - spinAt(y, 1.33, 2.55, 3) + spinAt(y, 2.7, 4.5, 5)
+    : spinAt(y, 0, 1.12, 5) - spinAt(y, 1.22, 2.57, 6) + spinAt(y, 2.64, 4.49, 8)
   const s = reduced ? 0.67 : 1
   const compact = Math.min(1, g.camera.aspect)
   p.x +=
@@ -191,8 +196,8 @@ export function cycleSheriff(g, m, t, kick) {
       0.027 * stuff)
   p.y +=
     -0.061 * eject +
-    0.135 * toss -
-    0.086 * low -
+    0.078 * toss -
+    0.06 * low -
     0.106 * roll -
     0.103 * tip -
     0.27 * (1 - smooth(0, draw ? 0.18 : 0.85, progress)) +
@@ -241,12 +246,12 @@ export function cycleSheriff(g, m, t, kick) {
     0.83 * roll -
     (reduced ? 0.23 : 2.48) * sweepBack
   // The explicit inspect gesture stays legible with reduced effects.
-  // One slower turn per flourish, without a trail, camera shake or toss.
+  // Shorter bursts without a trail, camera shake or toss.
   m.joint.rotation.x = reduced
-    ? spinAt(y, 0.035, 1.14, 1) - spinAt(y, 1.28, 2.54, 1) + spinAt(y, 2.72, 4.44, 1)
+    ? spinAt(y, 0, 1.12, 3) - spinAt(y, 1.22, 2.57, 3) + spinAt(y, 2.64, 4.49, 4)
     : spin
   m.streak.visible = !reduced && spinning > 0.07
-  m.streak.scale.y = sweep > 0.05 ? -1 : 1
+  m.streak.scale.y = y >= 1.22 && y <= 2.57 ? -1 : 1
   m.streak.material.opacity = spinning
   m.loose = spinning * s
   m.present = Math.max(present, show)

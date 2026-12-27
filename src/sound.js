@@ -1,3 +1,4 @@
+import { sheriffTempo } from './viewmodel.js'
 // Layered Web Audio effects and an embedded transient, started on a user gesture.
 let ctx, master, buffer, sheriff, op, gaia, killSounds, ringing
 const embeddedGaia = '__GAIA_CUES__'.split('|')
@@ -58,6 +59,7 @@ async function playInspect(pistol = false) {
   const source = ctx.createBufferSource()
   const gain = ctx.createGain()
   source.buffer = clip
+  if (pistol) source.playbackRate.value = sheriffTempo
   gain.gain.value = 0.72
   source.connect(gain).connect(master)
   source.onended = () => {

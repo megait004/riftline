@@ -24,6 +24,10 @@ Mỗi lần hồi sinh làm mới các lượt kỹ năng cơ bản và di chuy�
 
 [Tiếng bắn Gaia](Gaia.wav) · [Bảy âm báo hạ gục](Gaia-7K.wav) · [Xem phân tích chuyển động Prime Karambit](KARAMBIT.md)
 
+### Jett
+
+Chuẩn bị **E**, bấm **Q** rồi nhấn **E** lần hai khi đã cao hơn thùng để vượt qua. [Xem cách khói và va chạm hoạt động](ABILITIES.md#khói-và-độ-cao). [Đo FPS và so sánh khung hình trước và sau tối ưu](PERFORMANCE.md).
+
 ### Sheriff · Neo Frontier Old West
 
 Phím **2** rút Sheriff, **R** nạp sáu viên và **Y** xoay súng. Đổi về Arcane tại **Cài đặt → Vị trí và chuyển động vũ khí → Sheriff → Kiểu Sheriff**. [Xem số đo và các đoạn âm](SHERIFF.md) hoặc mở [trình xem 1.260 khung](Sheriff-review.html) cạnh bản MP4 gốc.
@@ -97,7 +101,7 @@ Sau khi bắn, nhấn **3** để rút dao và ngắt động tác cùng tiếng
 
 Bấm **B**, chọn kiểu Vandal, Sheriff hoặc Operator dưới các thẻ súng. Ảnh thay ngay và lựa chọn được lưu trên trình duyệt. Chọn chính thẻ súng để rút súng. Mẫu Ember sơn đỏ, đen và vàng. Solstice có khung ngà, ổ đạn xanh và họa tiết mặt trời. Aurora có các vân tím và lam. Gaia, Carbon, Arcane và Old West vẫn có trong danh sách. Màu sơn không thay đổi sát thương hay độ giật.
 
-Với Sheriff, bấm **2** rồi **Y** ngay để xoay súng sau khi rút. Bấm Y khi nạp hoặc đang chờ phát bắn tiếp theo cũng được ghi nhớ. Đổi súng hoặc bắn sẽ ngắt động tác. Khi chọn giảm hiệu ứng, Sheriff xoay chậm hơn, không hất súng hay tạo vệt sáng.
+Với Sheriff, bấm **2** rồi **Y** ngay để xoay súng sau khi rút. Động tác đầy đủ có 19 vòng trong 3,6 giây đầu và kết thúc sau khoảng 6,84 giây. Bấm Y khi nạp hoặc đang chờ phát bắn tiếp theo cũng được ghi nhớ. Đổi súng hoặc bắn sẽ ngắt động tác. Khi chọn giảm hiệu ứng, Sheriff xoay chậm hơn, không hất súng hay tạo vệt sáng.
 
 ## Góc cầm và chuyển động
 

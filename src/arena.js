@@ -83,13 +83,32 @@ for (const [z, center] of [
     }
   }
 }
-export function walk(p, dx, dz, r = 0.39) {
+// The painted top is at box.max.y, including the raised central landing.
+const crates = blocks.filter((b) => b.kind === 'box' || b.kind === 'cargo')
+export const BODY_RADIUS = 0.39
+function overlaps(x, z, box, r) {
+  const dx = x - clamp(x, box.min.x, box.max.x)
+  const dz = z - clamp(z, box.min.z, box.max.z)
+  return dx * dx + dz * dz < r * r - 1e-7
+}
+// Only a surface already below the player's feet may support them.
+export function floorAt(x, z, feet = Infinity, r = BODY_RADIUS) {
+  let height = elevation(z)
+  for (const { box } of crates) {
+    if (box.max.y <= feet + 0.00001 && box.max.y > height && overlaps(x, z, box, r)) height = box.max.y
+  }
+  return height
+}
+export function walk(p, dx, dz, r = BODY_RADIUS, feet = 0) {
+  if (!dx && !dz) return
   // Substeps keep dash and low-frame-rate movement inside the arena.
   const n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.19) || 1
   for (let i = 0; i < n; i++) {
     p.x += dx / n
     p.z += dz / n
-    for (const { box: b } of blocks) {
+    for (const { box: b, kind } of blocks) {
+      if ((kind === 'box' || kind === 'cargo') && feet + 0.00001 >= b.max.y) continue
+      if (p.x <= b.min.x - r || p.x >= b.max.x + r || p.z <= b.min.z - r || p.z >= b.max.z + r) continue
       const qx = p.x - clamp(p.x, b.min.x, b.max.x),
         qz = p.z - clamp(p.z, b.min.z, b.max.z)
       const dist = qx * qx + qz * qz

@@ -92,9 +92,9 @@ try {
     g.action('KeyY')
     advance(42)
     const spin = m.streak.visible && m.joint.rotation.x
-    advance(580)
+    advance(456)
     const five = m.cases.visible && m.cases.count === 5
-    advance(58)
+    advance(46)
     const loaded = m.cases.count === 6 && m.cases.visible && !m.loader.visible && g.ammo[1].mag === 5
     g.shoot()
     advance(2)
@@ -112,7 +112,11 @@ try {
   assert.equal(result.ammo, 5)
   assert.equal(result.settled, 0)
   for (const h of Object.values(expected))
-    assert.ok(result.sounds.some(([op, value, rate]) => op === 'start' && value === h && rate === 1))
+    assert.ok(
+      result.sounds.some(
+        ([op, value, rate]) => op === 'start' && value === h && rate === (h === expected.inspect ? 1.25 : 1),
+      ),
+    )
   for (const h of [expected.reload, expected.inspect])
     assert.ok(result.sounds.some(([op, value]) => op === 'stop' && value === h))
   // Use real keyboard events, including Y during the one-second draw.
@@ -154,6 +158,32 @@ try {
     assert.deepEqual(pose.slice(3), [5, 0, 0])
   }
   console.log('PASS 2 → Y, actual rotation and fire interruption across three Sheriff finishes')
+  const inspect = await page.evaluate(() => {
+    const g = inspectMatch().game
+    g.options.reduced = 0
+    g.start()
+    g.action('Digit2')
+    const step = () => {
+      g.update(1 / 128)
+      g.poseWeapon()
+    }
+    for (let i = 0; i < 130; i++) step()
+    g.action('KeyY')
+    let angle = 0,
+      total = 0,
+      count = 0
+    while (g.inspectGun > 0 && count < 1000) {
+      step()
+      const next = g.models[1].joint.rotation.x
+      if (count < 466) total += Math.abs(next - angle)
+      angle = next
+      count++
+    }
+    return [total / (2 * Math.PI), count / 128, g.ammo[1].mag]
+  })
+  assert.ok(Math.abs(inspect[0] - 19) < 0.001 && Math.abs(inspect[1] - 6.84) < 1 / 128)
+  assert.equal(inspect[2], 6)
+  console.log('PASS Sheriff inspect total turns, seconds and rounds', inspect)
   assert.deepEqual(errors, [])
   console.log('PASS four Sheriff WAVs, cylinder, interrupted reload and inspect, Arcane switch')
 } finally {

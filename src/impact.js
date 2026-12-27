@@ -99,6 +99,7 @@ export class Effects {
     this.reset()
   }
   reset() {
+    this.particleTime = 0
     this.scars.count = this.nextMark = this.streaks.count = 0
     for (const e of this.pool) e.life = 0
     for (const c of this.casings) {
@@ -131,6 +132,7 @@ export class Effects {
   particle(p, life, tint) {
     const e = this.pool[this.at++ % this.pool.length]
     e.p.copy(p)
+    this.particleTime = Math.max(this.particleTime, life)
     e.life = e.full = life
     e.tint = tint
     return e
@@ -173,6 +175,8 @@ export class Effects {
         c.o.rotation.z += dt * 25
         c.o.rotation.y += dt * 18
       }
+    if (this.particleTime <= 0) return
+    this.particleTime -= dt
     for (const e of this.pool)
       if (e.life > 0) {
         e.life -= dt
@@ -189,6 +193,11 @@ export class Effects {
       this.follow.localToWorld(this.hitGlow.position)
       this.hitGlow.material.opacity = f * (reduced ? 0.48 : 1)
       this.hitGlow.scale.setScalar(this.strength * (1.9 - f))
+    }
+    if (this.particleTime <= 0) {
+      this.streaks.visible = false
+      this.streaks.count = 0
+      return
     }
     let n = 0
     for (const e of this.pool)

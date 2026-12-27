@@ -683,7 +683,7 @@ export function harbor(scene) {
   mergeSigns(city)
   pack(city, true, true, true, 11)
   masonry(city)
-  pack(garden, true, true, false, 0)
+  pack(garden, true, true, false, 64)
   pack(isles, false, false, false, 34)
   // The scenery never moves. Drop empty construction groups and bake
   // world transforms just once, leaving the sun and actors independent.

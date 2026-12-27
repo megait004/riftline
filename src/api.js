@@ -33,7 +33,8 @@ function view(dm, p) {
     pitch: p.pitch,
     crouch: p.crouch,
     alive: p.hp > 0,
-    visible: !!p.hp && (p === dm.me || sightline(dm.me.pos, p.pos)),
+    visible:
+      !!p.hp && (p === dm.me || (!dm.game.power.blocks(dm.me.pos, p.pos) && sightline(dm.me.pos, p.pos))),
     velocity: [p.vx || 0, p.vz || 0],
   }
 }
@@ -98,7 +99,9 @@ function hitboxes(id) {
 function visible(id) {
   const dm = session(),
     p = dm?.byId.get(id)
-  return !!p && !!p.hp && (p === dm.me || sightline(dm.me.pos, p.pos))
+  return (
+    !!p && !!p.hp && (p === dm.me || (!dm.game.power.blocks(dm.me.pos, p.pos) && sightline(dm.me.pos, p.pos)))
+  )
 }
 
 function on(event, fn) {

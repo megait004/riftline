@@ -61,7 +61,13 @@ try {
             n = 0
           obj.traverseVisible((m) => {
             if (m.isMesh) {
-              tri += (m.geometry.index?.count || m.geometry.attributes.position.count) / 3
+              const geometry = m.geometry
+              // Ground-view index ranges share the same static vertex data.
+              tri +=
+                Math.min(
+                  geometry.drawRange.count,
+                  geometry.index?.count ?? geometry.attributes.position.count,
+                ) / 3
               n++
             }
           })

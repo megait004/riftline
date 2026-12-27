@@ -4,7 +4,7 @@ import { acceptPower } from './ability-host.js'
 import { jet, neon, stock, award, abilityDamage, ultCost } from './abilities.js'
 import { Mesh, RingGeometry } from 'three'
 import { V, group, box, mat, pack } from './mesh.js'
-import { elevation, visible, clamp } from './arena.js'
+import { elevation, floorAt, visible, clamp } from './arena.js'
 import { fx } from './sound.js'
 import { halo } from './impact.js'
 import { OP, OP_HIT, guns, shotSpec, interval, damageAt, drawTime } from './gun-stats.js'
@@ -274,6 +274,7 @@ export class Deathmatch {
       g.power.stock = { ...p.stock }
       g.hp = Math.min(100, p.hp)
       g.armor = Math.max(0, p.hp - 100)
+      g.ground = elevation(point.z)
       g.yaw = p.yaw
       this.wait = this.notice = 0
     } else {
@@ -287,7 +288,7 @@ export class Deathmatch {
       m.body.rotation.set(0, 0, 0)
       m.flare.visible = m.dazed.visible = false
       m.root.rotation.y = p.yaw + Math.PI
-      m.root.position.set(point.x, elevation(point.z), point.z)
+      m.root.position.set(point.x, state ? point.y - 1.63 + 0.51 * p.crouch : elevation(point.z), point.z)
       p.guard.visible = p.shield > 0
     }
     p.pos.set(point.x, state ? point.y : 1.63 + elevation(point.z), point.z)
@@ -781,7 +782,8 @@ export class Deathmatch {
     if (!kit) return
     kit.visible = true
     kit.life = life
-    kit.position.set(x, elevation(z) + 0.63, z)
+    kit.floor = floorAt(x, z)
+    kit.position.set(x, kit.floor + 0.63, z)
   }
   heal(id, i) {
     const p = this.byId.get(id)
@@ -806,12 +808,18 @@ export class Deathmatch {
           kit.visible = false
           continue
         }
-        kit.position.y = elevation(kit.position.z) + 0.66 + 0.055 * Math.sin(this.tick / 32)
+        kit.position.y = kit.floor + 0.66 + 0.055 * Math.sin(this.tick / 32)
         kit.rotation.y = Math.atan2(g.p.x - kit.position.x, g.p.z - kit.position.z)
         kit.scale.setScalar(Math.min(1, kit.life * 2))
         if (this.room.host)
           for (const p of this.players) {
-            if (!p.hp || p.hp >= 150 || dist2(p.pos, kit.position) > 1.45 || !visible(p.pos, kit.position))
+            if (
+              !p.hp ||
+              p.hp >= 150 ||
+              dist2(p.pos, kit.position) > 1.45 ||
+              Math.abs(p.pos.y - kit.position.y) > 1.65 ||
+              !visible(p.pos, kit.position)
+            )
               continue
             this.room.send({ op: 'heal', epoch: this.epoch, id: p.id, kit: i })
             this.heal(p.id, i)

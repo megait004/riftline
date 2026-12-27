@@ -68,7 +68,8 @@ function queue(b, t, x, y, z, yaw, pitch, crouch) {
     Math.abs(x) > 21.1 ||
     Math.abs(z) > 23.1 ||
     y < 0.95 ||
-    y > 9 ||
+    // Updraft can start on the 2.775 m cargo or immediately after a jump.
+    y > 10.6 ||
     Math.abs(pitch) > 1.9 ||
     Math.abs(yaw) > 1e5 ||
     crouch < 0 ||
