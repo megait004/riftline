@@ -84,3 +84,31 @@ hoặc trong Blender: File → Export → glTF 2.0 (.glb), tắt Camera/Light. G
 
 Ánh sáng nằm ở `scripts/main.gd` (DirectionalLight + WorldEnvironment ACES, exposure 0.62) chứ không lấy từ Blender, để chỉnh được lúc chạy.
 
+
+## Model thật (Telegram Downloads)
+
+Đã copy từ `C:\Telegram Downloads` vào `godot/assets/models/`:
+
+| Tệp | Dùng cho | Số liệu |
+| --- | --- | --- |
+| `jett__valorant.glb` | bot (2 con) | 27k verts, 43k tris, có armature |
+| `neon__valorant.glb` | bot (1 con) | skinned |
+| `gaia_vandal_red.glb` | viewmodel | 5k verts, 5,2k tris |
+| `arcane_sheriff.glb`, `operator.glb` | chưa gắn | 7k / 12k verts |
+
+`scripts/model_util.gd` chuẩn hoá: đo AABB trong hệ của root (an toàn với transform của exporter), scale theo trục mong muốn, dời tâm về gốc. Bot dùng Jett/Neon cao 1,8 m (đặt `position.y = 0.9` để chân chạm đất), viewmodel dùng Gaia Vandal dài 0,62 m xoay `(0, -90, -25)`.
+
+**Còn lệch:** pose tay cầm súng chưa khớp trục nòng của model (model ở tư thế nghỉ bị nghiêng), chưa có animation nạp/rút/chạy, súng giữ nguyên tư thế khi ADS.
+
+Khi cần chỉnh nhanh hướng súng, sửa `vandal.rotation_degrees` trong `scripts/viewmodel.gd`.
+
+## Blender
+
+`blender/harbor.blend` là file nguồn của map (đặt ngoài thư mục Godot để Godot không cố import .blend). Xuất lại:
+
+```sh
+python -c "import bpy; bpy.ops.wm.open_mainfile(filepath=r'blender/harbor.blend'); bpy.ops.export_scene.gltf(filepath=r'godot/assets/harbor.glb', export_format='GLB', export_apply=True, export_cameras=False, export_lights=False)"
+```
+
+Texture (đá lát, thạch cao, kim loại, gỗ) được sinh procedural bằng bpy và nhúng thẳng vào GLB, không có tệp ảnh rời.
+

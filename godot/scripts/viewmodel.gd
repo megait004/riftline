@@ -1,5 +1,6 @@
 extends Node3D
 
+const MODEL := preload("res://scripts/model_util.gd")
 const FLASH_TIME := 0.055
 
 var player: CharacterBody3D
@@ -54,6 +55,13 @@ func setup(owner: CharacterBody3D) -> void:
 	flash_light.light_energy = 0.0
 	flash_light.position = Vector3(0, 0.02, -0.5)
 	gun.add_child(flash_light)
+	var vandal := MODEL.fit("res://assets/models/gaia_vandal_red.glb", 0.62, 0)
+	vandal.rotation_degrees = Vector3(0.0, -90.0, -25.0)
+	vandal.position += Vector3(0.03, 0.0, -0.18)
+	gun.add_child(vandal)
+	for child in gun.get_children():
+		if child is MeshInstance3D and child != flash_mesh:
+			child.visible = false
 
 func box(parent: Node3D, size: Vector3, at: Vector3, colour: Color) -> void:
 	var mesh := MeshInstance3D.new()

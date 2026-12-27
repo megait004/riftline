@@ -7,6 +7,7 @@ const TARGET := preload("res://scripts/target.gd")
 const CROSSHAIR := preload("res://scripts/crosshair.gd")
 const NET := preload("res://scripts/net.gd")
 const RTC := preload("res://scripts/webrtc_net.gd")
+const MODEL := preload("res://scripts/model_util.gd")
 const WEAPON_FILE := "res://data/vandal.json"
 
 var player: CharacterBody3D
@@ -118,15 +119,13 @@ func build_targets() -> void:
 		body.call("setup", mesh)
 
 func build_bots(spawns: Array) -> void:
+	var avatars := ["res://assets/models/jett__valorant.glb", "res://assets/models/neon__valorant.glb"]
 	for index in 3:
-		var mesh := MeshInstance3D.new()
-		var capsule := CapsuleMesh.new()
-		capsule.radius = 0.34
-		capsule.height = 1.8
-		mesh.mesh = capsule
-		mesh.position.y = 0.9
 		var bot := BOT.new()
-		bot.add_child(mesh)
+		var avatar := MODEL.fit(avatars[index % 2], 1.8, 1)
+		avatar.position.y = 0.9
+		avatar.rotation.y = PI
+		bot.add_child(avatar)
 		var shape := CollisionShape3D.new()
 		var capsule_shape := CapsuleShape3D.new()
 		capsule_shape.radius = 0.34
@@ -136,7 +135,7 @@ func build_bots(spawns: Array) -> void:
 		bot.add_child(shape)
 		bot.position = spawns[3 + index % 3]
 		add_child(bot)
-		bot.call("setup", mesh, player, spawns, func() -> Array: return player.smokes, on_bot_killed)
+		bot.call("setup", avatar, player, spawns, func() -> Array: return player.smokes, on_bot_killed)
 		bots.append(bot)
 
 func build_hud() -> void:

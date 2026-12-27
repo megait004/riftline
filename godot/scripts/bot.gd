@@ -12,10 +12,10 @@ var dead := 0.0
 var cooldown := 1.0
 var strafe := 1.0
 var think := 0.0
-var mesh: MeshInstance3D
+var mesh: Node3D
 var material := StandardMaterial3D.new()
 
-func setup(body: MeshInstance3D, player: CharacterBody3D, points: Array, smoke_source: Callable, killed: Callable) -> void:
+func setup(body: Node3D, player: CharacterBody3D, points: Array, smoke_source: Callable, killed: Callable) -> void:
 	mesh = body
 	target = player
 	spawns = points
@@ -25,7 +25,7 @@ func setup(body: MeshInstance3D, player: CharacterBody3D, points: Array, smoke_s
 	material.emission_enabled = true
 	material.emission = Color(0.8, 0.2, 0.16)
 	material.emission_energy_multiplier = 0.4
-	body.material_override = material
+	pass
 
 func _physics_process(delta: float) -> void:
 	if dead > 0.0:
@@ -97,10 +97,10 @@ func take_hit(damage: int, part: String) -> void:
 	if dead > 0.0:
 		return
 	health -= damage
-	material.emission_energy_multiplier = 4.0
+	mesh.scale = Vector3.ONE * 1.04
 	await get_tree().create_timer(0.08).timeout
-	if is_instance_valid(self):
-		material.emission_energy_multiplier = 0.4
+	if is_instance_valid(self) and mesh != null:
+		mesh.scale = Vector3.ONE
 	if health <= 0:
 		dead = 1.6
 		mesh.visible = false
