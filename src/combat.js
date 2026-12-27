@@ -57,6 +57,11 @@ export class Match {
       alpha: false,
       powerPreference: 'high-performance',
     })
+    // three checks every program's COMPILE_STATUS and reads the info log right
+    // after linking (WebGLProgram.getShaderErrors). On ANGLE/D3D11 that blocks
+    // until the driver finishes the link, which is the classic way to blow the
+    // 2 s TDR budget on Intel. Keep it only for deliberate shader debugging.
+    this.renderer.debug.checkShaderErrors = location.search.includes('shaderdebug')
     this.resolution = new Resolution(this.renderer)
     this.renderer.autoClear = false
     this.renderer.info.autoReset = false

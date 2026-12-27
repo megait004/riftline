@@ -148,3 +148,20 @@ previous: { at, gpu, quality, heapMB, heapPeakMB, resources, errors }   // mẫu
 
 `previous` được ghi 2 giây một lần vào `localStorage['riftline.lastState']`, nên **renderer bị kill không kịp chạy dòng nào** thì mở lại trang vẫn đọc được số texture/geometry/program/heap ngay trước lúc chết.
 
+
+## Đọc three.js để truy nguyên crash (three 0.180.0, WebGLRenderer)
+
+**Trước tiên: game không dùng WebGPU.** Toàn bộ render đi qua `T.WebGLRenderer` (WebGL2); `grep -rn 'navigator.gpu' src/` = 0, không có `GPUDevice`, `GPUCanvasContext` hay `WebGPURenderer`. Chrome có liệt kê WebGPU adapter trong chrome://gpu nhưng trang này chưa từng tạo device, nên Dawn/D3D12 không chạy → **WebGPU không liên quan**.
+
+Ba điểm trong three.js có thể chạm vào crash, và cách xử lý:
+
+1. **`renderer.debug.checkShaderErrors` (mặc định `true`)** — trong `WebGLProgram.getShaderErrors` three gọi ngay `gl.getShaderParameter(COMPILE_STATUS)` và `gl.getShaderInfoLog`, tức là **chặn đồng bộ cho tới khi driver link xong** chương trình. Trên ANGLE/D3D11 + Intel, link shader đầu tiên có thể mất vài trăm ms; cộng dồn trong một frame là cách phổ biến nhất để vượt ngưỡng TDR 2 giây của Windows. Đã tắt ở bản phát hành: `renderer.debug.checkShaderErrors = location.search.includes('shaderdebug')` (bật lại khi cần soi shader).
+2. **Warmup compile đồng bộ** — `Match.warmup()` render mọi biến thể skin/dao/scope ở viewport 2×2 để shader không biên dịch giữa trận. Đây là chủ ý; khi (1) đã tắt thì các lần link đó không còn đọc info log nữa.
+3. **`WEBGL_lose_context` trong `integrated()`** — `main.js` tạo một context WebGL2 thứ hai để đọc tên GPU rồi `loseContext()`. Đây là API mô phỏng mất context, **không** phải device-removed, nên không kích hoạt workaround `exit_on_context_lost`. Giữ nguyên, nhưng đây là chỗ duy nhất trong game chủ động làm mất context.
+
+**Cơ chế phía Chrome** (đọc từ chrome://gpu của máy Intel): `exit_on_context_lost` + `loseContextOnOutOfMemory` được bật → khi D3D11 device bị remove (TDR, OOM) Chrome **thoát GPU process**, mọi renderer dùng nó chết theo, **không** phát `webglcontextlost` cho trang. Vì thế "pagehide rồi im" không mâu thuẫn với việc GPU là thủ phạm — nó chỉ có nghĩa là sự kiện xảy ra ở tầng process, không tới được JS.
+
+**Thêm để bắt tại trận:** `devMode().errors` ghi mã `gl` đầu tiên khác 0 (ví dụ `5` = OUT_OF_MEMORY) nhờ `gl.getError()` lấy mẫu 1 lần/giây trong `perf.poll()`, và vẫn giữ bản ghi `context-lost`/`context-restored`.
+
+**Kết luận thứ tự nghi phạm:** (a) shader link chặn đồng bộ → TDR — đã loại bằng (1); (b) extension của Chrome (browse relay chèn content script vào mọi tab) — phải test bằng profile sạch; (c) lỗi driver Intel 32.0.101.7092 với ANGLE — đổi Firefox để đối chứng, cập nhật driver; (d) OOM GPU — số liệu hiện tại (31 texture, 160 geometry, ~15 MB) loại trừ.
+

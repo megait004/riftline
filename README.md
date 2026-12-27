@@ -10,7 +10,7 @@ Chọn Jett, Neon hoặc [Chamber](CHAMBER.md) và nhập biệt danh. **Ghép n
 
 Hồi sinh sau 1,5 giây. Vòng xanh báo bảo vệ hồi sinh. Bảo vệ kéo dài tối đa hai giây và mất khi di chuyển hoặc bắn. Nhặt dấu cộng xanh để hồi đầy máu và giáp. Hạ mục tiêu bằng Gaia hoặc Sheriff sẽ nạp đầy băng, còn Operator được cộng tối đa hai viên. Mở menu không dừng trận. Nếu chỉ còn chủ phòng, game quay lại trạng thái chờ. Chủ phòng rời trận sẽ đóng phòng.
 
-**Thoại trong phòng:** bấm nút **MIC** ở góc trên trái (hoặc phím **M**) để bật micro; bấm lần nữa để tắt tiếng, bấm tiếp để mở lại. Ai bật mic thì nói và nghe được những người cùng bật — âm thanh đi thẳng P2P, không qua máy chủ. Trình duyệt cần quyền micro và trang phải chạy trên HTTPS hoặc `localhost`.
+**Thoại trong phòng** tự kết nối khi vào trận online. Nếu đã cấp quyền micro, cả phòng nghe được bạn ngay khi kết nối. Bấm **MIC** hoặc **M** để tắt hoặc mở lại tiếng của mình. Nếu chặn quyền micro, bạn vẫn có thể nghe người khác. Âm thanh đi trực tiếp qua WebRTC. Trình duyệt cần HTTPS hoặc `localhost` để dùng micro.
 
 Xem [prompt đặc tả cảm giác FPS và kiểm thử độ trễ](FPS-BRIEF.md).
 

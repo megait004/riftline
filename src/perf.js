@@ -355,6 +355,19 @@ export function recorder(mouse, coarse) {
   }
   // A console call returns a detached object and never grants gameplay access.
   window.devMode = report
+  // A driver that is running out of memory answers OUT_OF_MEMORY here a moment
+  // before it takes the context (and, with exit_on_context_lost, the tab) down.
+  let glCheck = 0
+  function watchGl() {
+    const gl = currentGame?.renderer?.getContext()
+    if (!gl || gl.isContextLost?.()) return
+    const t = performance.now()
+    if (t - glCheck < 1000) return
+    glCheck = t
+    const code = gl.getError()
+    if (code && !errors.some((e) => e.kind === 'gl' && e.message === String(code)))
+      note('gl', String(code))
+  }
   // WebGL objects the driver is holding right now, plus the worst seen this session.
   function gpuResources() {
     const r = currentGame?.renderer
@@ -448,6 +461,7 @@ export function recorder(mouse, coarse) {
     },
     poll() {
       persist()
+      watchGl()
       backlog?.poll()
       const heap = performance.memory
       if (heap && heap.usedJSHeapSize > heapPeak) heapPeak = heap.usedJSHeapSize
