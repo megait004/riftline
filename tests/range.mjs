@@ -92,6 +92,33 @@ try {
   assert.deepEqual(hits.back, [100, true, -14, 15])
   assert.deepEqual(hits.stats, [4, 1, 4])
 
+  const error = await run(() => {
+    const t = g.rivals[0]
+    t.hp = 100
+    t.pos.set(0, 1.63, 9)
+    g.yaw = g.pitch = 0
+    g.movePenalty = g.moveError = 0
+    g.shotDelay = 0
+    g.syncCamera()
+    g.shoot()
+    const still = [g.lastCone > 0, g.lastMove]
+    g.keys.add('KeyW')
+    tick(0.25)
+    g.shotDelay = 0
+    g.shoot()
+    const moving = [g.lastCone, +g.lastMove.toFixed(2)]
+    g.keys.delete('KeyW')
+    const c = document.getElementById('rangeError').getContext('2d')
+    const pixels = c.getImageData(0, 0, c.canvas.width, c.canvas.height).data
+    let painted = 0
+    for (let i = 3; i < pixels.length; i += 4) if (pixels[i]) painted++
+    return { still, moving, painted, shots: g.dm.errors.length }
+  })
+  assert.equal(error.still[1], 0, 'standing shots carry no movement error: ' + JSON.stringify(error.still))
+  assert.equal(error.still[0], true)
+  assert.ok(error.moving[1] > 1, 'walking must add movement error: ' + JSON.stringify(error.moving))
+  assert.ok(error.painted > 20, 'the shooting-error strip paints bars: ' + error.painted)
+
   const spray = await run(() => {
     const sample = () => {
       Object.assign(g, {

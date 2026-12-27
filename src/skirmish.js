@@ -106,10 +106,14 @@ export function rifleBloom(count, age, interval) {
   const maximum = Math.min(VANDAL_PROFILE.limit, (count - 2) * VANDAL_PROFILE.bloom)
   return maximum * clip((RESET_TIME - age) / (RESET_TIME - interval))
 }
+// Degrees the shot is thrown off by walking, sliding or leaving the ground.
+export function movementError(g) {
+  return g.jump > 0 || g.vy !== 0 ? 10 : g.agent && g.dash ? 0.4 : g.movePenalty * g.moveError
+}
 export function rifleSpread(g, ads = false) {
   const bloom = rifleBloom(g.shotCount, g.recoilTime, 1 / (ads ? 8.775 : 9.75))
   const cone = (0.25 + bloom) * (1 - 0.15 * g.crouch)
-  const movement = g.jump > 0 || g.vy !== 0 ? 10 : g.agent && g.dash ? 0.4 : g.movePenalty * g.moveError
+  const movement = movementError(g)
   return movement + (ads ? Math.max(0, cone * 1.15 - 0.13) : cone)
 }
 // The Skirmish weapon animation peaks after 26 ms, then returns over 104 ms.

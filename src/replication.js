@@ -176,6 +176,12 @@ export function interpolate(b, dt) {
   rig.legs[0].rotation.x = Math.sin(b.pace) * 0.51 * speed
   rig.legs[1].rotation.x = -rig.legs[0].rotation.x
   rig.body.rotation.x = -clamp(lerp(6) * 0.6, -0.5, 0.5) - b.stun
+  // Brief flinch so a hit reads on the body, not only in the HUD.
+  b.flinch = Math.max(0, (b.flinch || 0) - dt)
+  const flinch = b.flinch / 0.15
+  rig.body.rotation.x -= flinch * 0.34
+  rig.body.rotation.z = flinch * 0.19 * (b.hitSide || 1)
+  rig.body.position.z = -flinch * 0.055
   b.swing = Math.max(0, b.swing - dt)
   rig.body.rotation.y = b.swing ? Math.sin((b.swing * Math.PI) / 0.32) * 0.85 : 0
   rig.flare.visible = b.flash > 0 && !rig.knife.visible

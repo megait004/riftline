@@ -39,6 +39,7 @@ export class Range {
     this.stats = { hits: 0, head: 0, streak: 0, best: 0 }
     this.metrics = { received: 0, sent: 0, skipped: 0, buffered: 0, rtt: 0 }
     this.marks = []
+    this.errors = []
     game.prepare()
     // The range owns the arena: a previous match or the test fixture may have
     // left avatars behind, and their slots are needed for the dummies.
@@ -121,7 +122,12 @@ export class Range {
   shot(dir, part, end, gun, ads, burst = false) {
     const g = this.game
     publish('shot', { id: 0, gun, from: g.p.toArray(), dir: dir.toArray(), tick: this.tick, seen: 0 })
-    if (!g.shotCount) this.marks.length = 0
+    if (!g.shotCount) {
+      this.marks.length = 0
+      this.errors.length = 0
+    }
+    this.errors.push([g.lastCone || 0, g.lastMove || 0])
+    if (this.errors.length > 30) this.errors.shift()
     const spec = shotSpec(gun)
     const { target, part: hit, closest, retained } = g.trace(g.p, dir, g.rivals, spec)
     if (!target) {
@@ -230,6 +236,30 @@ export class Range {
     $('rangeHits').textContent = s.hits
     $('rangeHead').textContent = s.hits ? Math.round((s.head / s.hits) * 100) + '%' : '0%'
     $('rangeBest').textContent = s.best
+    this.strip()
+  }
+  // One bar per shot: yellow is spray/recoil error, cyan on top is movement.
+  strip() {
+    const c = $('rangeError').getContext('2d'),
+      w = c.canvas.width,
+      h = c.canvas.height
+    c.clearRect(0, 0, w, h)
+    const shots = this.errors.slice(-30)
+    const peak = Math.max(0, ...shots.map(([total]) => total))
+    // Fixed steps keep a bar's height meaning the same thing across bursts.
+    const top = [0.5, 1, 2, 3, 5, 8, 12, 20, 30, 45].find((step) => step >= peak) ?? 45
+    c.fillStyle = '#79e7ff33'
+    c.fillRect(0, h - 3, w, 1)
+    for (let i = 0; i < shots.length; i++) {
+      const [total, move] = shots[i],
+        x = w - (shots.length - i) * 6 + 1,
+        bar = ((h - 6) * total) / top,
+        lift = ((h - 6) * move) / top
+      c.fillStyle = '#ffd25a'
+      c.fillRect(x, h - 3 - bar, 5, bar)
+      c.fillStyle = '#5ce1e6'
+      c.fillRect(x, h - 3 - bar, 5, lift)
+    }
   }
   hud() {}
 }

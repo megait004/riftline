@@ -111,3 +111,14 @@ Mẫu người chơi gửi có độ phân giải 1280 × 720, 30 khung hình/gi
 | Bên phải, false | 18 px | 34 px | Cổ điển | 33,98 px |
 
 Chỉ dùng khoảng dao động dọc làm mục tiêu. Đoạn tham chiếu có cả đổi hướng di chuyển và lia chuột. Trong game, [bài kiểm tra](tests/controls.mjs) chiếu đầu nòng Gaia lên màn hình ở 180 pha của một chu kỳ, giữ camera đứng yên, FOV vũ khí 58°, độ nhún 100%. Nhịp theo tốc độ chạy, mỗi bước dài 2,25 m ở thiết lập mặc định. Độ nhún bằng 0 khi ngắm hoàn toàn. Đây là phép so chuyển động hình ảnh, không đo độ trễ đầu vào hay FPS.
+
+## Tham chiếu openVaim và các thay đổi đi kèm
+
+[openVaim](https://github.com/unkwsr/open-aim) là aim trainer mã nguồn mở dùng chính mô hình viewmodel và bảng giật của Valorant. Đọc mã của họ cho ba điểm đáng bê về RIFTLINE:
+
+1. **Giật tách khỏi camera.** openVaim giữ riêng `recoilYaw/Pitch` (hướng đạn) và `camRecoilYaw/Pitch` (camera nhìn thấy). RIFTLINE chưa tách được vì bài kiểm tra [Skirmish](tests/skirmish.mjs) đo trực tiếp độ giật qua `camera.rotation.x`; thay vào đó cú giật khi bắn dồn vào **tay và súng** (`viewPunch`/`viewRoll`, tắt dần 16 và 11 1/s) nên người chơi vẫn thấy lực giật mà hướng đạn giữ nguyên như bảng đã hiệu chuẩn.
+2. **Lớp cộng thêm theo trạng thái.** Họ xếp lớp idle / walk / run / crouch riêng. RIFTLINE thêm lớp ngồi (`crouch`) vào `skirmishMotion` và `gunMotion`: hạ nòng và nghiêng nhẹ khi ngồi, cộng vào nhịp thở và nhịp bước sẵn có.
+3. **Biểu đồ sai số bắn.** `app/shooting-error.js` của họ vẽ mỗi phát một cột: vàng là độ tản của loạt, xanh là phần do di chuyển. RIFTLINE làm lại bằng canvas nhỏ trong đấu trường luyện (`Range.strip`): `g.lastCone` là tổng sai số, `g.lastMove` là phần do đang chạy/nhảy, lấy từ `movementError()` trong [skirmish.js](src/skirmish.js) — cùng công thức mà `rifleSpread` dùng để tính đạn thật.
+
+Ngoài ra, người trúng đạn giờ giật người 0,15 giây (`flinch`) để phản hồi đọc được trên thân nhân vật, không chỉ ở HUD.
+

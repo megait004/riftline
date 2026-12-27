@@ -60,6 +60,12 @@ function skirmishMotion(g, root, hip, weight) {
   const contact = t < 0.03 ? smootherstep(t, 0, 0.03) : 1 - smootherstep(t, 0.03, 0.18)
   const xSwing = MathUtils.clamp(-g.swingYaw * 0.00006, -0.028, 0.028)
   const ySwing = MathUtils.clamp(-g.swingPitch * 0.00006, -0.028, 0.028)
+  // Firing punch rides the hands, not the camera, so aim stays where the player put it.
+  const punch = {
+    z: (g.viewPunch || 0) * 0.019,
+    rx: -(g.viewPunch || 0) * 0.042 - g.crouch * 0.02,
+    rz: (g.viewRoll || 0) * 0.05,
+  }
   const aspect = Math.min(1, g.camera.aspect)
   // Normalize the reference's 900 px offsets against its 1080 px design height.
   const unit = (2 * Math.tan((g.hands.fov * DEG) / 2) * 0.82 * 900) / 1080
@@ -76,10 +82,10 @@ function skirmishMotion(g, root, hip, weight) {
     unit *
       (sway * (ySwing + 0.00255 * Math.sin(time * 2 * Math.PI * 1.4)) + bob * 0.012 * sidestep * contact) -
     bob * (g.land * 0.025 + g.vy * 0.002)
-  pos.z += hip * prefs.vmZ * 0.01
-  rot.x += sway * 0.35 * 0.85 * DEG * Math.sin(time * 2 * Math.PI * 0.62)
+  pos.z += hip * prefs.vmZ * 0.01 + punch.z
+  rot.x += sway * 0.35 * 0.85 * DEG * Math.sin(time * 2 * Math.PI * 0.62) + punch.rx
   rot.y -= sway * xSwing * 90 * DEG
-  rot.z -= 2 * DEG * g.lean * bob
+  rot.z -= 2 * DEG * g.lean * bob + punch.rz
 }
 export function gunMotion(g, root, hip, weight) {
   if (g.options.vmStyle === 2) return skirmishMotion(g, root, hip, weight)
@@ -101,10 +107,10 @@ export function gunMotion(g, root, hip, weight) {
       sx) *
     compact
   pos.y += hip * prefs.vmY * 0.01 + rise * 0.018 + sy - g.land * 0.029 * bob - g.vy * 0.002 * bob
-  pos.z += hip * prefs.vmZ * 0.01 + Math.sin(2 * g.walkTime) * 0.008 * stride
-  rot.x += sy * 1.34 + rise * 0.015 - g.land * 0.035 * bob
+  pos.z += hip * prefs.vmZ * 0.01 + Math.sin(2 * g.walkTime) * 0.008 * stride + (g.viewPunch || 0) * 0.017
+  rot.x += sy * 1.34 + rise * 0.015 - g.land * 0.035 * bob - (g.viewPunch || 0) * 0.038 - g.crouch * 0.02
   rot.y += sx * 1.55 - side * (prefs.vmStyle ? 0.002 : 0.007)
-  rot.z += sx * 1.85 - g.lean * 0.065 * bob + side * (prefs.vmStyle ? 0.01 : 0.038)
+  rot.z += sx * 1.85 - g.lean * 0.065 * bob + side * (prefs.vmStyle ? 0.01 : 0.038) + (g.viewRoll || 0) * 0.045
 }
 
 // Raise, show the broad side, roll the sights toward the eye, and settle.

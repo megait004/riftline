@@ -14,6 +14,7 @@ import {
   rifleSpread,
   recoverAngle,
   settleOperator,
+  movementError,
   RESET_TIME,
   weaponPulse,
 } from './skirmish.js'
@@ -213,6 +214,7 @@ export class Match {
       moveError: 0,
       movePenalty: 0,
       lastCone: null,
+      lastMove: 0,
       contactAge: 1,
       idleAge: 0,
       turnYaw: 0,
@@ -267,6 +269,8 @@ export class Match {
       repath: 0,
       swayX: 0,
       swayY: 0,
+      viewPunch: 0,
+      viewRoll: 0,
     })
     this.ammo = guns.map((g) => ({ mag: g.size, reserve: g.stock }))
     this.power.reset(keepWorld)
@@ -639,6 +643,8 @@ export class Match {
     this.stats.hits++
     target.stun = 0.115
     target.marked = 1.1
+    target.flinch = 0.15
+    target.hitSide = Math.random() < 0.5 ? -1 : 1
     const dead = target.hp <= 0
     // Use the weapon that caused the hit, even if a peer's confirmation
     // arrives after the shooter has already switched weapons.
@@ -742,6 +748,7 @@ export class Match {
     } else fx.trigger(this.gun === 1)
     const cone = (this.gun === 0 ? rifleSpread(this, ads) : spreadDegrees(g, this, ads)) * DEG
     this.lastCone = cone / DEG
+    this.lastMove = this.gun === 0 ? Math.min(this.lastCone, movementError(this)) : 0
     const radius = Math.sqrt(Math.random()) * cone,
       angle = Math.random() * 2 * Math.PI
     const dir = V(Math.tan(radius * Math.cos(angle)), Math.tan(radius * Math.sin(angle)), -1)
@@ -792,6 +799,8 @@ export class Match {
     this.kickSide += side * damp
     this.shove = 1
     this.roll = Math.max(-1, Math.min(1, side * 80))
+    this.viewPunch = Math.min(1.8, this.viewPunch + 0.42 + up * 5.2)
+    this.viewRoll = Math.max(-1.1, Math.min(1.1, this.viewRoll + side * 3.4))
     this.spread =
       this.gun === 0
         ? rifleBloom(this.shotCount, 0, interval(g, ads)) / 3
@@ -981,6 +990,8 @@ export class Match {
     )
       this.effects.eject(this.models[OP].root.localToWorld(V(0.047, 0, -0.051)), false)
     this.recoilTime += dt
+    this.viewPunch *= Math.exp(-dt * 16)
+    this.viewRoll *= Math.exp(-dt * 11)
     if (this.end) {
       this.end = Math.max(0, this.end - dt)
       this.shove = 0

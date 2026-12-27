@@ -1226,6 +1226,15 @@ select,
   border: 1px solid #79e7ff2e;
   border-radius: 0.3em;
 }
+#rangeError {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0.15em 0 0;
+  background: #031a2499;
+  border: 1px solid #79e7ff2e;
+  border-radius: 0.3em;
+}
 #range .rangeStats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

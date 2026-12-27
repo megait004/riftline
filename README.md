@@ -129,7 +129,7 @@ Xem [phân tích SpikeAtlas, game feel và số đo trước/sau](GAME-FEEL.md).
 
 ## Đấu trường luyện và độ tụ
 
-Chọn **ĐẤU TRƯỜNG LUYỆN** để thử súng và kỹ năng với bốn bia, đạn không giới hạn và không đồng hồ. Góc trên phải vẽ lại **độ tụ** của loạt vừa bắn (tự co giãn theo cụm đạn) kèm số bắn/trúng/đầu/chuỗi.
+Chọn **ĐẤU TRƯỜNG LUYỆN** để thử súng và kỹ năng với bốn bia, đạn không giới hạn và không đồng hồ. Góc trên phải vẽ lại **độ tụ** của loạt vừa bắn (tự co giãn theo cụm đạn) kèm số bắn/trúng/đầu/chuỗi. Dưới cụm đạn là dải **sai số từng phát**: cột vàng là độ tản của loạt, phần xanh chồng lên là sai số do đang di chuyển — đứng yên bắn thì không có xanh.
 
 Cả đấu trường luyện lẫn Deathmatch dùng [quy tắc Skirmish](src/skirmish.js) cho Vandal. [Bảng 25 viên](Vandal-spray.csv) ghi cả bắn thường và ngắm. Chi tiết về giật, độ tản, góc nhìn và thao tác ghì chuột nằm trong [báo cáo](SKIRMISH.md).
 
