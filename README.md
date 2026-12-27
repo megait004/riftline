@@ -135,7 +135,7 @@ Cả đấu trường luyện lẫn Deathmatch dùng [quy tắc Skirmish](src/sk
 
 ## Ghi phiên và phân tích
 
-`window.riftline` (đặt trong `src/api.js`) mở trạng thái trận ra ngoài: `state()`, `players()`, `me()`, `camera()`, `hitboxes(id)`, `visible(id)`, `on('tick'|'hit'|'kill'|'respawn'|'shot'|'flash'|'equip'|'ability')`, `record()`, `aim`, `input`, `replay` và `voice`.
+`window.riftline` (đặt trong `src/api.js`) mở trạng thái trận ra ngoài: `state()`, `players()`, `me()`, `camera()`, `hitboxes(id)`, `visible(id)`, `on('tick'|'hit'|'kill'|'respawn'|'shot'|'flash'|'equip'|'ability')`, `record()`, `aim`, `input` và `voice`.
 
 `aim` và `input` phục vụ overlay huấn luyện: không phát `KeyboardEvent`, không đổi giao thức mạng. `lock` chỉnh `yaw`/`pitch` ngay trong `syncCamera` mỗi tick — tối đa `strength` (0.28) phần sai số, chặn ở `maxRadPerTick` (0.018 rad) — và tự nhả khi mục tiêu chết, lệch quá `fovDeg` (6°), mất đường ngắm, `dm.blocked` hoặc pause. `lead` bắn đón đầu theo vận tốc (bù đúng 2 tick, bằng watermark lag-comp của mạng), `tremor` rung tay ±rad mỗi tick, `skip` là tỉ lệ tick bỏ không sửa góc.
 
@@ -160,8 +160,6 @@ const session = window.riftline.record({ hz: 32 })   // bắt đầu ghi
 session.stop()                                        // → { session, actions, states, cameras, events }
 session.save('riftline-session.json')                 // tải về máy
 ```
-
-Mở lại bản ghi để soi pha bắn: thêm `?replay=<đường dẫn tệp JSON>` vào địa chỉ game (hoặc bấm **MỞ TỆP** ở thanh dưới) — camera, vị trí đồng đội/đối thủ và súng của họ được dựng lại từ `cameras` + `states`, có thanh tua, phát/tạm dừng và tốc độ 0,5×–4×. Trong trang đó overlay gọi được `window.riftline.replay` với `start(data)`, `stop()`, `seek(giây)`, `time`, `duration`, `playing`.
 
 Tên cột theo đúng bảng nhãn của CounterStrike-25K (delta góc + bitmask nút bấm, state 64 Hz, event có `hitgroup`, `dmg_health`, toạ độ người bắn/người trúng, ma trận camera) nên đọc được bằng cùng một bộ công cụ phân tích. In thống kê nhanh:
 

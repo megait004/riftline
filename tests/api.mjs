@@ -56,7 +56,6 @@ try {
     'on',
     'players',
     'record',
-    'replay',
     'state',
     'version',
     'visible',

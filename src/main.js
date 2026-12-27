@@ -17,7 +17,6 @@ import { points } from './deathmatch.js'
 import { drawMap, spawn, clamp } from './arena.js'
 import { fx, volume, fadeGaia } from './sound.js'
 import { install, suspend } from './api.js'
-import { createReplay } from './replay.js'
 
 const $ = (id) => document.getElementById(id)
 const coarse = matchMedia('(pointer:coarse)').matches
@@ -670,7 +669,6 @@ function advance(now) {
 function frame() {
   requestAnimationFrame(frame)
   if (dialog === 'viewmodel') return fittingRoom.draw(performance.now())
-  if (phase === 'replay') return replay.tick(performance.now())
   if (phase !== 'live') return
   const t = performance.now()
   perf.poll()
@@ -685,30 +683,6 @@ function frame() {
 }
 apply()
 install(() => game)
-const replay = createReplay(() => (ensureGame(), game))
-function startReplay(data, options) {
-  ensureGame()
-  replay.start(data, options)
-  phase = 'replay'
-  clearInterval(pump)
-  $('home').hidden = $('actions').hidden = true
-  $('gl').hidden = false
-  $('hud').hidden = $('hold').hidden = true
-}
-window.riftline.replay = {
-  start: startReplay,
-  stop: () => replay.stop(),
-  seek: (seconds) => replay.seek(seconds),
-  get time() {
-    return replay.time
-  },
-  get duration() {
-    return replay.duration
-  },
-  get playing() {
-    return replay.playing
-  },
-}
 window.riftline.voice = {
   enable: () => room?.voice.enable() ?? false,
   disable: () => room?.voice.disable(),
@@ -731,26 +705,6 @@ window.riftline.voice = {
     return live
   },
 }
-$('replayToggle').onclick = () => replay.toggle()
-$('replaySpeed').onchange = (e) => replay.setSpeed(Number(e.target.value))
-$('replaySeek').oninput = (e) => replay.seek((Number(e.target.value) / 1000) * replay.duration)
-$('replayOpen').onclick = () => $('replayFile').click()
-$('replayFile').onchange = async (e) => {
-  const file = e.target.files[0]
-  e.target.value = ''
-  if (!file) return
-  try {
-    startReplay(JSON.parse(await file.text()))
-  } catch (err) {
-    toast('Không đọc được bản ghi: ' + err.message, 6000)
-  }
-}
-const replayParam = new URLSearchParams(location.search).get('replay')
-if (replayParam)
-  fetch(replayParam)
-    .then((response) => (response.ok ? response.json() : Promise.reject(new Error('HTTP ' + response.status))))
-    .then((data) => startReplay(data))
-    .catch((err) => toast('Không mở được bản ghi: ' + err.message, 6000))
 requestAnimationFrame(frame)
 // The user's first live turn shouldn't pay for the map, models and first-use shaders.
 if (location.protocol !== 'file:' && 'requestIdleCallback' in window) {
