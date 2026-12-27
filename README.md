@@ -4,7 +4,7 @@
 
 ## Deathmatch online
 
-Chọn Jett hoặc Neon và nhập biệt danh. **Ghép nhanh** tìm một phòng công khai còn chỗ hoặc tạo phòng mới. **Tạo phòng riêng** mở phòng chỉ vào được bằng link. Nhấn **I** để chép link hoặc mở **P → Sao chép**. Người nhận mở link, chọn đặc vụ rồi bấm **Vào phòng**. Cần kết nối trực tiếp với chủ phòng. WebRTC có thể để lộ địa chỉ IP cho người cùng phòng.
+Chọn Jett, Neon hoặc [Chamber](CHAMBER.md) và nhập biệt danh. **Ghép nhanh** tìm một phòng công khai còn chỗ hoặc tạo phòng mới. **Tạo phòng riêng** mở phòng chỉ vào được bằng link. Nhấn **I** để chép link hoặc mở **P → Sao chép**. Người nhận mở link, chọn đặc vụ rồi bấm **Vào phòng**. Cần kết nối trực tiếp với chủ phòng. WebRTC có thể để lộ địa chỉ IP cho người cùng phòng.
 
 Đây là chế độ chơi duy nhất. Phòng dành cho 2–8 người thật. Người đầu tiên có thể khởi động trong lúc chờ. Khi đủ hai người, trận đếm ngược và bắt đầu. Có thể tham gia giữa trận. Người chơi đạt 40 mạng trước hoặc dẫn đầu sau 9 phút sẽ thắng. Nếu bằng số mạng thì xét số lần chết ít hơn.
 
@@ -22,9 +22,13 @@ Game ưu tiên **Raw Input**. Nhấn **F3** trong trận để kiểm tra trạn
 
 [Xem động tác cầm súng, thay đạn và rút dao](Reload.webp). Bản đồ có bậc thang, sân cao và hai vòm cổng. Độ cao ảnh hưởng đến đường đạn và góc nhìn.
 
-Mỗi lần hồi sinh làm mới các lượt kỹ năng cơ bản và di chuyển. Trong Deathmatch, hạ đối thủ hoặc bị hạ đều cộng một điểm chiêu cuối. Cần 8 điểm để bật X. Đổi sang súng rồi bấm X để dùng tiếp nếu còn dao hoặc thời gian. Khi khởi động và trong phòng luyện, X sẵn sàng từ đầu. Xem [bảng kỹ năng và cách đồng bộ](ABILITIES.md).
+Mỗi lần hồi sinh làm mới các lượt kỹ năng cơ bản và di chuyển. Trong Deathmatch, mỗi lần hạ địch cho 3 điểm chiêu cuối. Jett và Chamber cần 70 điểm để bật X, Neon cần 60. Đổi sang súng rồi bấm X để dùng tiếp nếu còn dao, đạn hoặc thời gian. Khi khởi động và trong phòng luyện, X sẵn sàng từ đầu. Xem [bảng kỹ năng và cách đồng bộ](ABILITIES.md).
 
 [Tiếng bắn Gaia](Gaia.wav) · [Bảy âm báo hạ gục](Gaia-7K.wav) · [Xem phân tích chuyển động Prime Karambit](KARAMBIT.md)
+
+### Chamber
+
+Dùng **C** hoặc **E** rồi nhấn chuột trái để đặt bẫy hoặc neo. Nhấn **E** lần nữa để trở về neo. Nhắm vào thiết bị rồi nhấn **G** để thu hồi. **Q** rút Headhunter và **X** rút Tour De Force. [Xem thông số, phím ngắm và cách thử Chamber](CHAMBER.md).
 
 ### Jett
 
@@ -196,7 +200,7 @@ bun run test
 
 ## Hồi chiêu và điểm ult (bảng TDM chính thức)
 
-Lấy từ bảng Team Deathmatch trên wiki VALORANT, áp cho Jett và Neon trong RIFTLINE:
+Lấy từ bảng Team Deathmatch trên wiki VALORANT, áp cho Jett, Neon và Chamber trong RIFTLINE.
 
 | Kỹ năng | Phím | Hồi chiêu |
 | --- | --- | --- |
@@ -206,8 +210,11 @@ Lấy từ bảng Team Deathmatch trên wiki VALORANT, áp cho Jett và Neon tro
 | Fast Lane (Neon) | C | 44 s |
 | Relay Bolt (Neon) | Q | 48 s |
 | High Gear (Neon) | E | 36 s |
+| Trademark (Chamber) | C | 46 s |
+| Headhunter (Chamber) | Q | 9 s mỗi viên |
+| Rendezvous (Chamber) | E | 51 s |
 
-Hạ gục = **3 điểm ult**, mỗi điểm ult cần **70 (Jett)** hoặc **60 (Neon)**; orb ult (nếu có) 10 điểm. Thanh kỹ năng hiện đồng hồ hồi chiêu của E và 10 vạch cho ult (trước đây vẽ đủ số điểm nên tràn sang nút bên cạnh).
+Mỗi mạng cho **3 điểm**. Chiêu cuối cần **70 điểm với Jett và Chamber** hoặc **60 điểm với Neon**. Thanh kỹ năng hiện đồng hồ hồi chiêu của E và 10 vạch cho ult (trước đây vẽ đủ số điểm nên tràn sang nút bên cạnh).
 
 Sát thương súng đã khớp wiki: Vandal 160/40/34, Sheriff 159/55/46 (xa: 145/50/42), Operator 255/150/120.
 

@@ -88,7 +88,7 @@ const jettSfx = await Promise.all(
 const op = await base64('assets/operator.pcm')
 const inspect = await base64('assets/onetap-ora-vandal.mp3')
 const abilities = await Promise.all(
-  [0, 1, 2, 3, 4, 5, 6, 7].map((i) => base64('assets/ability-' + i + '.webp')),
+  Array.from({ length: 12 }, (_, i) => base64('assets/ability-' + i + '.webp')),
 )
 const resultText = (await result.outputs[0].text())
   .replace('__INSPECT_MP3__', () => inspect)
@@ -98,7 +98,7 @@ const resultText = (await result.outputs[0].text())
   .replace('__VANDAL_SHOT__', () => Buffer.from(rifle.buffer).toString('base64'))
   .replace('__GAIA_FILES__', () => recorded.join(','))
   .replace('__GAIA_CUES__', () => cues.map((pcm) => Buffer.from(pcm.buffer).toString('base64')).join('|'))
-  .replace(/ability-(\d)\.webp/g, (_, id) => 'data:image/webp;base64,' + abilities[id])
+  .replace(/ability-(\d+)\.webp/g, (_, id) => 'data:image/webp;base64,' + abilities[id])
 const backdrop = await base64('assets/bay.png')
 const street = await base64('assets/stone.png')
 const css = ((await read('src/ui.css')) + '\n' + (await read('src/hud.css'))).replace(
@@ -108,7 +108,7 @@ const css = ((await read('src/ui.css')) + '\n' + (await read('src/hud.css'))).re
 function scriptTag(code) {
   return '<script>' + code.replace(/<\/script/gi, '<\\/script') + '</script>'
 }
-const portraits = await Promise.all(['jett', 'neon'].map((id) => base64('assets/' + id + '.webp')))
+const portraits = await Promise.all(['jett', 'neon', 'chamber'].map((id) => base64('assets/' + id + '.webp')))
 const weapons = await Promise.all([0, 1, 2, 3].map((i) => base64('assets/weapon-' + i + '.webp')))
 let html = (await read('src/shell.html'))
   .replace('weapon-ember.webp', 'data:image/webp;base64,' + (await base64('assets/weapon-ember.webp')))
@@ -131,7 +131,11 @@ let html = (await read('src/shell.html'))
   )
   .replace('<!--license-->', () => '<!--\n' + licenses.join('\n').replaceAll('-->', '-- >') + '\n-->')
 // Icon files live beside the Worker, not in the file:// test harness.
-if (testing) html = html.replace(/<link rel="(?:icon|apple-touch-icon|manifest)"[^>]*>/g, '')
+if (testing) {
+  html = html
+    .replace(/<link rel="(?:icon|apple-touch-icon|manifest)"[^>]*>/g, '')
+    .replace('</head>', '<link rel="icon" href="data:,"></head>')
+}
 const filename = testing ? 'test-results/simulation.html' : 'Riftline.html'
 if (testing) await mkdir('test-results', { recursive: true })
 else {

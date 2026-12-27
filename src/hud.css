@@ -724,3 +724,136 @@
     animation: none !important;
   }
 }
+#hud.sentinel {
+  --mint: #ffca62;
+}
+#chamberEdges {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.anchorReach #chamberEdges,
+.warp #chamberEdges {
+  opacity: 1;
+  box-shadow: inset 0 0 4vw #f4a73c32;
+  background: linear-gradient(90deg, #fdbd4c77, transparent 3% 97%, #fdbd4c77);
+}
+.anchorReach #chamberEdges:before,
+.anchorReach #chamberEdges:after {
+  content: '';
+  position: absolute;
+  top: 22%;
+  bottom: 22%;
+  width: 1.7vw;
+  background: linear-gradient(0deg, transparent, #ffbe38 17%, #fff6c0 50%, #ffc342 82%, transparent);
+  clip-path: polygon(
+    15% 0,
+    20% 0,
+    20% 38%,
+    90% 47%,
+    90% 53%,
+    20% 62%,
+    20% 100%,
+    15% 100%,
+    15% 61%,
+    64% 52%,
+    64% 48%,
+    15% 39%
+  );
+}
+.anchorReach #chamberEdges:after {
+  right: 0;
+  transform: scaleX(-1);
+}
+.warp #chamberEdges {
+  background: radial-gradient(ellipse, transparent 22%, #ffac4355 65%, #37254eae);
+  animation: warpIn 0.55s ease-out;
+}
+@keyframes warpIn {
+  from {
+    opacity: 0.6;
+    transform: scale(0.66);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.slowed #chamberEdges {
+  opacity: 1;
+  box-shadow: inset 0 -6vh 8vh -4vh #ffc446a6;
+}
+#scope.goldScope {
+  background: linear-gradient(90deg, #251731e6, transparent 13% 87%, #251731e6);
+}
+#scope.goldScope svg {
+  display: none;
+}
+#scope.goldScope:before,
+#scope.goldScope:after {
+  content: '';
+  position: absolute;
+  inset: 6% 10%;
+  clip-path: polygon(6% 0, 94% 0, 100% 9%, 100% 91%, 94% 100%, 6% 100%, 0 91%, 0 9%);
+  background: #ffc237;
+}
+#scope.goldScope:before {
+  box-shadow: 0 0 3em #ff953a;
+}
+#scope.goldScope:after {
+  inset: calc(6% + 3px) calc(10% + 3px);
+  background: #140b2052;
+}
+#scope.goldScope:before {
+  background: linear-gradient(#ffda83, #ff882a);
+  clip-path: polygon(
+    6% 0,
+    94% 0,
+    100% 9%,
+    100% 91%,
+    94% 100%,
+    6% 100%,
+    0 91%,
+    0 9%,
+    6% 0,
+    6% 0.55%,
+    0.35% 9.2%,
+    0.35% 90.8%,
+    6% 99.45%,
+    94% 99.45%,
+    99.65% 90.8%,
+    99.65% 9.2%,
+    94% 0.55%,
+    6% 0.55%
+  );
+}
+#scope.goldScope #zoomLabel {
+  z-index: 1;
+  color: #ffe3a1;
+}
+#hud.sentinel .skill b:not(:empty) {
+  width: max-content;
+  height: auto;
+  clip-path: none;
+  top: -1.19em;
+  color: #ffe09c;
+  font: 700 max(10px, 12em) / 1 Display;
+}
+#hud.sentinel .skill[data-key='KeyQ'] .chargeStrip {
+  padding-inline: 8em;
+}
+#hud.sentinel .skill[data-key='KeyQ'] .chargeStrip i {
+  clip-path: none;
+}
+@media (pointer: coarse) {
+  #touch #recallTouch {
+    left: 20%;
+    bottom: 46%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .warp #chamberEdges {
+    animation: none;
+  }
+}

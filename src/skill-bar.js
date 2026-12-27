@@ -1,4 +1,4 @@
-import { abilityData, jet, neon, ultCost } from './abilities.js'
+import { abilityData, jet, neon, ultCostFor, CHAMBER, HEADHUNTER, TOUR, chamber } from './abilities.js'
 
 const ULT_PIPS = 10
 import { keyLabel } from './keymap.js'
@@ -14,6 +14,10 @@ const icons = [
   'ability-5.webp',
   'ability-6.webp',
   'ability-7.webp',
+  'ability-8.webp',
+  'ability-9.webp',
+  'ability-10.webp',
+  'ability-11.webp',
 ]
 const make = (tag, className) => {
   const el = document.createElement(tag)
@@ -26,7 +30,7 @@ function set(el, value) {
 function picture(index) {
   const image = make('img', 'avatar')
   image.src = document.querySelector('[data-agent="' + index + '"] img').src
-  image.alt = index ? 'Neon' : 'Jett'
+  image.alt = index === CHAMBER ? 'Chamber' : index ? 'Neon' : 'Jett'
   return image
 }
 function weaponImage(id, skin, rifle, op) {
@@ -68,14 +72,16 @@ export function killRow(attacker, victim, me, who, whom, title, id, head) {
   const caption = make('span', 'sr')
   caption.textContent = ' ' + title + (head ? ' · Trúng đầu ' : ' ')
   image.src =
-    id === 3 || id === 4
-      ? icons[id === 3 ? 3 : 7]
-      : weaponImage(
-          id === 6 ? 3 : id === 5 ? 2 : id,
-          attacker.sheriffSkin,
-          attacker.rifleSkin,
-          attacker.opSkin,
-        )
+    id === HEADHUNTER || id === TOUR
+      ? icons[id === HEADHUNTER ? 9 : 11]
+      : id === 3 || id === 4
+        ? icons[id === 3 ? 3 : 7]
+        : weaponImage(
+            id === 6 ? 3 : id === 5 ? 2 : id,
+            attacker.sheriffSkin,
+            attacker.rifleSkin,
+            attacker.opSkin,
+          )
   weapon.append(image, caption)
   if (head) weapon.append('◎')
   row.append(name, weapon, target)
@@ -152,10 +158,14 @@ export function skillBar(node) {
       stock = p.stock
     if (agent !== g.agent) {
       agent = g.agent
-      $('hud').classList.toggle('electric', !!agent)
-      const caps = agent
-        ? [neon.wall.charges, neon.stun.charges, 1, 1]
-        : [jet.smoke.charges, jet.lift.charges, 1, 1]
+      $('hud').classList.toggle('electric', agent === 1)
+      $('hud').classList.toggle('sentinel', agent === CHAMBER)
+      const caps =
+        agent === CHAMBER
+          ? [1, 8, 1, 1]
+          : agent
+            ? [neon.wall.charges, neon.stun.charges, 1, 1]
+            : [jet.smoke.charges, jet.lift.charges, 1, 1]
       rows.forEach((r, i) => {
         const [name, description, short] = abilityData[agent][i]
         r.icon.src = icons[agent * 4 + i]
@@ -167,51 +177,82 @@ export function skillBar(node) {
       })
     }
     const [c, q, e, x] = rows
-    slot(c, stock.c, !stock.c, stock.c ? String(stock.c) : '')
-    slot(q, stock.q, !stock.q, stock.q ? String(stock.q) : '')
-    const dashLeft = stock.timers ? stock.timers.e : 0
-    const primed = p.prime > 0 || p.window > 0
-    const busy = agent ? !!p.sprinting : primed
-    const ready = agent ? p.energy >= 10 || !!p.ult : dashLeft <= 0 || primed
-    const value = primed
-      ? String(Math.ceil(p.prime || p.window))
-      : dashLeft > 0
-        ? Math.ceil(dashLeft) + 's'
-        : ''
-    slot(e, +ready, !ready, value, busy)
-    if (!e.pips.hidden) e.pips.hidden = true
-    const running = !!(p.ult || p.suspended)
-    const available = stock.points >= ultCost || running
-    slot(
-      x,
-      +available,
-      !available,
-      p.ult
-        ? agent
-          ? Math.ceil(p.ult) + 's'
-          : String(Math.floor(p.ammo))
-        : p.suspended
-          ? '↩'
-          : stock.points + '/' + ultCost,
-      !!p.ult,
-    )
-    paint(x.pips, running ? ULT_PIPS : Math.round((stock.points / ultCost) * ULT_PIPS))
-    const show = !!agent || primed
-    if (gauge.hidden === show) gauge.hidden = !show
-    if (show) {
-      const amount = agent
-        ? p.energy
-        : p.prime
-          ? (1 - p.prime / jet.dash.prepare) * 100
-          : (p.window / jet.dash.window) * 100
-      const fill = Math.max(0, Math.min(100, Math.round(amount)))
-      if (gauge.fill !== fill) {
-        gauge.fill = fill
-        gauge.style.setProperty('--fill', fill + '%')
+    if (agent === CHAMBER) {
+      const k = p.kit,
+        trap = k.devices.has(k.owner + ':c'),
+        anchor = !!k.anchor
+      const time = (t) => (t > 0 ? Math.ceil(t) + 's' : '')
+      slot(c, stock.c, !stock.c && !trap, trap ? '◆' : time(stock.timers.c), trap || k.placing === 'c')
+      slot(q, stock.q, !stock.q, stock.q ? String(stock.q) : time(stock.timers.q), k.active === HEADHUNTER)
+      const ready = stock.timers.e <= 0 && (!anchor || k.inRange)
+      slot(
+        e,
+        +ready,
+        !ready,
+        time(stock.timers.e) || (anchor ? (ready ? '◆' : '18 m') : ''),
+        (anchor && ready) || k.placing === 'e',
+      )
+      e.pips.hidden = true
+      const xReady = stock.points >= chamber.cost || k.tour > 0
+      slot(
+        x,
+        +xReady,
+        !xReady,
+        k.tour ? String(k.tour) : stock.points + '/' + chamber.cost,
+        k.active === TOUR,
+      )
+      paint(x.pips, k.tour ? ULT_PIPS : Math.round((stock.points * ULT_PIPS) / chamber.cost))
+      gauge.hidden = true
+      $('recallTouch').hidden = !anchor && !trap
+    } else {
+      $('recallTouch').hidden = true
+      slot(c, stock.c, !stock.c, stock.c ? String(stock.c) : '')
+      slot(q, stock.q, !stock.q, stock.q ? String(stock.q) : '')
+      const dashLeft = stock.timers ? stock.timers.e : 0
+      const primed = p.prime > 0 || p.window > 0
+      const busy = agent ? !!p.sprinting : primed
+      const ready = agent ? p.energy >= 10 || !!p.ult : dashLeft <= 0 || primed
+      const value = primed
+        ? String(Math.ceil(p.prime || p.window))
+        : dashLeft > 0
+          ? Math.ceil(dashLeft) + 's'
+          : ''
+      slot(e, +ready, !ready, value, busy)
+      if (!e.pips.hidden) e.pips.hidden = true
+      const running = !!(p.ult || p.suspended)
+      const ultCost = ultCostFor(agent)
+      const available = stock.points >= ultCost || running
+      slot(
+        x,
+        +available,
+        !available,
+        p.ult
+          ? agent
+            ? Math.ceil(p.ult) + 's'
+            : String(Math.floor(p.ammo))
+          : p.suspended
+            ? '↩'
+            : stock.points + '/' + ultCost,
+        !!p.ult,
+      )
+      paint(x.pips, running ? ULT_PIPS : Math.round((stock.points / ultCost) * ULT_PIPS))
+      const show = !!agent || primed
+      if (gauge.hidden === show) gauge.hidden = !show
+      if (show) {
+        const amount = agent
+          ? p.energy
+          : p.prime
+            ? (1 - p.prime / jet.dash.prepare) * 100
+            : (p.window / jet.dash.window) * 100
+        const fill = Math.max(0, Math.min(100, Math.round(amount)))
+        if (gauge.fill !== fill) {
+          gauge.fill = fill
+          gauge.style.setProperty('--fill', fill + '%')
+        }
+        set(energy, agent ? String(fill) : p.prime ? '' : p.window.toFixed(1) + ' s')
       }
-      set(energy, agent ? String(fill) : p.prime ? '' : p.window.toFixed(1) + ' s')
     }
-    const current = p.ult ? -1 : g.gun
+    const current = p.ult || p.kit.busy ? -1 : g.gun
     if (
       gun !== current ||
       primary !== g.primary ||

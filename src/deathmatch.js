@@ -1,3 +1,5 @@
+import { startKit, authorizeShot } from './chamber.js'
+import { CHAMBER, HEADHUNTER, TOUR } from './abilities.js'
 import { skinIndex } from './finishes.js'
 import { scorePortraits, killRow } from './skill-bar.js'
 import { acceptPower } from './ability-host.js'
@@ -15,7 +17,17 @@ import { keyLabel } from './keymap.js'
 import { publish } from './api.js'
 const triple = (v, max = 27) =>
   Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && Math.abs(n) <= max)
-const weapons = [guns[0].name, guns[1].name, 'PRIME', 'PHI DAO', 'TIA ĐIỆN', 'PRIME', guns[OP].name]
+const weapons = [
+  guns[0].name,
+  guns[1].name,
+  'PRIME',
+  'PHI DAO',
+  'TIA ĐIỆN',
+  'PRIME',
+  guns[OP].name,
+  'HEADHUNTER',
+  'TOUR DE FORCE',
+]
 const clean = (s) =>
   typeof s === 'string'
     ? s
@@ -136,7 +148,7 @@ export class Deathmatch {
     const p = {
       id,
       name: clean(data.name) || 'Player ' + (id + 1),
-      agent: +(data.agent === 1),
+      agent: data.agent === CHAMBER ? CHAMBER : +(data.agent === 1),
       opSkin: +(data.opSkin === 1),
       rifleSkin: skinIndex(data.rifleSkin),
       sheriffSkin: skinIndex(data.sheriffSkin),
@@ -204,10 +216,12 @@ export class Deathmatch {
       rush: p === this.me ? this.game.dash : p.rush,
       ultLeft: Math.max(0, p.ult - this.tick),
       wielding: p.wielding,
+      held: p.special?.held || 0,
     }
   }
   spawn(p, point, state) {
     const g = this.game
+    g.power.kit.removeOwner(p.id)
     Object.assign(p, {
       hp: 150,
       shield: 2,
@@ -231,6 +245,7 @@ export class Deathmatch {
       directAt: -Infinity,
       relayed: false,
       lastDamageAt: -1,
+      warpUntil: 0,
       lastOp: -Infinity,
       lastShot: -Infinity,
       fireGap: 0,
@@ -238,6 +253,7 @@ export class Deathmatch {
       reloadAt: 0,
       ammo: guns.map((g) => ({ mag: g.size, reserve: g.stock })),
       lastGun: -1,
+      special: p.agent === CHAMBER ? startKit() : null,
       stock: stock(p.agent, state?.points ?? p.stock?.points ?? (this.running ? 0 : ultCost)),
       primeAt: -Infinity,
       steerUntil: 0,
@@ -266,6 +282,7 @@ export class Deathmatch {
       p.ult = state.ultLeft ? this.tick + state.ultLeft : 0
       p.aura = (state.ultLeft || 0) / HZ
       p.wielding = !!state.wielding
+      if (p.special) p.special.held = state.held || 0
     }
     p.hudFrame?.classList.toggle('down', !p.hp)
     p.frames.length = 0
@@ -280,7 +297,7 @@ export class Deathmatch {
     } else {
       const m = p.m
       p.slot.glow.visible = false
-      m.equip(p.wielding ? -1 : p.gun)
+      m.equip(p.special?.held || (p.wielding ? -1 : p.gun))
       m.root.visible = !!p.hp
       m.rig.rotation.set(0, 0, 0)
       m.rig.position.set(0, 0, 0)
@@ -329,6 +346,7 @@ export class Deathmatch {
       to === undefined ? this.room.send(packet) : this.room.links.get(to)?.send(packet)
     send(data)
     // Keep a crowded map below the reliable channel's 8 KiB packet limit.
+    for (const item of this.game.power.kit.snapshot()) send({ ...item, op: 'chamber', epoch: this.epoch })
     const zones = this.game.power.snapshot()
     for (let i = 0; i < zones.length; i += 8)
       send({ op: 'zones', epoch: this.epoch, zones: zones.slice(i, i + 8) })
@@ -363,6 +381,7 @@ export class Deathmatch {
     this.rank()
   }
   remove(p) {
+    this.game.power.kit.removeOwner(p.id)
     fx.stopOperator(p)
     p.slot.busy = p.m.root.visible = false
     this.byId.delete(p.id)
@@ -426,7 +445,8 @@ export class Deathmatch {
   emit(op, data = {}) {
     if (!this.me || this.finished) return
     const m = { ...data, op, id: this.me.id, epoch: this.epoch, life: this.me.life, tick: this.tick }
-    if (op === 'equip') publish('equip', { id: this.me.id, gun: m.gun, quick: m.quick === true, tick: this.tick })
+    if (op === 'equip')
+      publish('equip', { id: this.me.id, gun: m.gun, quick: m.quick === true, tick: this.tick })
     else if (op === 'power') publish('ability', { id: this.me.id, key: m.key, tick: this.tick })
     if (op === 'equip') {
       this.me.gun = m.gun
@@ -462,6 +482,7 @@ export class Deathmatch {
     if (id !== 0) return
     if (m.op === 'sync') return this.load(m)
     if (m.epoch !== this.epoch || !this.me) return
+    if (m.op === 'chamber') return this.game.power.kit.apply(m)
     if (m.op === 'zones' && Array.isArray(m.zones) && m.zones.length <= 8)
       return this.game.power.restore(m.zones)
     if (m.op === 'arrive') {
@@ -525,6 +546,7 @@ export class Deathmatch {
       if (p !== this.me) p.equippedAt = m.tick + Math.floor(drawTime(m.gun, p.gun, m.quick === true) * HZ)
       p.reloadAt = 0
       p.gun = m.gun
+      if (p.special) p.special.held = 0
       if (m.gun === 0 || m.gun === OP) p.primary = m.gun
       p.wielding = false
       if (p !== this.me) this.play(p, m)
@@ -532,6 +554,10 @@ export class Deathmatch {
       return
     }
     if (!p.hp || this.delay > 0) return
+    if (m.op === 'device') {
+      this.game.power.kit.command(p, m)
+      return
+    }
     if (m.op === 'shot') return this.resolve(p, m)
     if (m.op === 'steer') {
       if (
@@ -569,6 +595,13 @@ export class Deathmatch {
     } else if (m.op === 'steer') {
       g.power.steer(p.id, V(...m.dir))
     } else if (m.op === 'power') {
+      if (p.agent === CHAMBER) {
+        publish('ability', { id: p.id, key: m.key, tick: this.tick })
+        p.special.held = m.key === 'KeyQ' ? HEADHUNTER : m.key === 'KeyX' ? TOUR : 0
+        p.wielding = !!p.special.held
+        p.m.equip(p.special.held || p.gun)
+        return
+      }
       publish('ability', { id: p.id, key: m.key, tick: this.tick })
       if (m.key === 'KeyX' || m.key === 'resume') {
         p.wielding = true
@@ -599,7 +632,8 @@ export class Deathmatch {
         dz = p.pos.z - g.p.z,
         dist = Math.hypot(dx, dz)
       const pan = clamp((Math.cos(g.yaw) * dx - Math.sin(g.yaw) * dz) / Math.max(1, dist), -1, 1)
-      if (m.gun === OP_HIT) fx.operator(p, true, pan, dist)
+      if (m.gun === OP_HIT || m.gun === TOUR) fx.operator(p, true, pan, dist)
+      else if (m.gun === HEADHUNTER) fx.trigger(true, true, pan, dist)
       else if (m.gun >= 3) fx.pulse(m.gun === 4)
       else fx.trigger(!!m.gun, true, pan, dist)
       g.effects.trail(p.m.flare.getWorldPosition(V()), V(...m.end), m.gun === 4 ? 0x73f9ff : 0xffa853)
@@ -619,8 +653,13 @@ export class Deathmatch {
     const origin = V(...m.from),
       dir = V(...m.dir)
     if (Math.abs(dir.length() - 1) > 0.01 || origin.distanceTo(p.pos) > 5.6 || !visible(origin, p.pos)) return
+    const special = gun === HEADHUNTER || gun === TOUR
+    if (p.special && ((this.tick < p.special.lock && gun !== HEADHUNTER) || (!special && p.special.held)))
+      return
     const ult = gun === 3 || gun === 4
-    if (ult) {
+    if (special) {
+      if (p.agent !== CHAMBER || p.special.held !== gun) return
+    } else if (ult) {
       if (
         !p.wielding ||
         m.tick < p.castEnd ||
@@ -642,7 +681,9 @@ export class Deathmatch {
       (gun === OP_HIT && this.tick - p.lastOp < gap - 24)
     )
       return
-    if (p !== this.me && spec) {
+    if (special) {
+      if (!authorizeShot(p, m, this.tick)) return
+    } else if (p !== this.me && spec) {
       if (m.tick < p.equippedAt || p.reloadAt || !p.ammo[p.gun].mag) return
       p.ammo[p.gun].mag--
     }
@@ -677,6 +718,7 @@ export class Deathmatch {
     const event = { op: 'shot', epoch: this.epoch, id: p.id, life: p.life, gun, end: end.toArray() }
     if (p !== this.me) this.play(p, event)
     this.room.send(event, p.id)
+    if (this.game.power.kit.damage(origin, dir, closest, p.id, gun)) return
     if (!target || !this.running || ((gun === 2 || gun === 5) && closest > 2.18)) return
     do {
       const victim = target.player
@@ -731,6 +773,8 @@ export class Deathmatch {
       tick: m.tick,
     })
     if (m.hp) return
+    g.power.kit.removeOwner(victim.id)
+    if (m.gun === TOUR && this.room.host) g.power.kit.slowAt(victim.pos)
     if (victim === this.me) g.cancelOperatorCycle()
     attacker.kills++
     victim.deaths++
@@ -749,7 +793,7 @@ export class Deathmatch {
       deaths: victim.deaths,
     })
     if (m.gun === 3 && !m.burst) attacker.blades = jet.knives.count
-    if (attacker.agent && attacker.ult > this.tick) {
+    if (attacker.agent === 1 && attacker.ult > this.tick) {
       attacker.ult = this.tick + HZ * neon.beam.duration
       attacker.aura = neon.beam.duration
     }

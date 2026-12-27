@@ -1,3 +1,5 @@
+import { ChamberKit } from './chamber.js'
+import { CHAMBER, chamber } from './abilities.js'
 import * as T from 'three'
 import { V, group, pack, mesh } from './mesh.js'
 import { clamp, elevation, obstacle } from './arena.js'
@@ -243,6 +245,7 @@ function bolt(scene) {
 export class Powers {
   constructor(g) {
     this.g = g
+    this.kit = new ChamberKit(this)
     this.zones = []
     this.pool = []
     this.knives = group(g.view)
@@ -254,6 +257,7 @@ export class Powers {
     this.reset()
   }
   reset(keepWorld = false) {
+    this.kit.reset(keepWorld)
     if (!keepWorld) {
       for (const z of this.zones) z.mesh.visible = false
       this.pool.push(...this.zones)
@@ -291,7 +295,7 @@ export class Powers {
     this.g.buffered = false
   }
   get sprinting() {
-    return !!(this.g.agent && (this.g.boost || this.ult))
+    return !!(this.g.agent === 1 && (this.g.boost || this.ult))
   }
   get canSlideFire() {
     return !!(this.g.agent && this.g.dash && !this.slideLock)
@@ -299,7 +303,7 @@ export class Powers {
   credit(kill, gun, burst) {
     award(this.stock, kill ? killPoints : 0)
     if (!kill) return
-    if (this.g.agent && (this.ult || this.suspended)) {
+    if (this.g.agent === 1 && (this.ult || this.suspended)) {
       this.energy = 100
       if (this.ult) this.ult = neon.beam.duration
       else this.suspended = neon.beam.duration
@@ -317,6 +321,7 @@ export class Powers {
     }
   }
   holster() {
+    this.kit.stow()
     this.steering = null
     if (this.ult) {
       this.suspended = this.ult
@@ -328,6 +333,7 @@ export class Powers {
   action(key) {
     const g = this.g
     if (g.end || g.dm?.blocked) return true
+    if (g.agent === CHAMBER && (key !== 'AltFire' || this.kit.busy)) return this.kit.action(key)
     if (!['KeyC', 'KeyQ', 'KeyE', 'KeyX', 'AltFire'].includes(key)) return false
     if (key === 'AltFire' && this.cast) return true
     const agent = g.agent
@@ -675,14 +681,20 @@ export class Powers {
       const left = this.stock.timers[field]
       if (left <= 0) continue
       this.stock.timers[field] = Math.max(0, left - dt)
-      if (!this.stock.timers[field]) this.stock[field] = chargesOf(g.agent, field)
+      if (!this.stock.timers[field]) {
+        if (g.agent === CHAMBER && field === 'q') {
+          this.stock.q = Math.min(8, this.stock.q + 1)
+          if (this.stock.q < 8) this.stock.timers.q = chamber.q.cooldown
+        } else this.stock[field] = chargesOf(g.agent, field)
+      }
     }
     this.stock.timers.e = Math.max(0, this.stock.timers.e - dt)
+    this.kit.step(dt)
     if (this.prime > 0) {
       this.prime = Math.max(0, this.prime - dt)
       if (!this.prime) this.window = jet.dash.window
     }
-    if (g.agent) {
+    if (g.agent === 1) {
       if (this.ult || this.suspended) {
         const k = this.ult ? 'ult' : 'suspended'
         this[k] = Math.max(0, this[k] - dt)
@@ -813,6 +825,10 @@ export class Powers {
     }
   }
   remotePose(p, dt) {
+    if (p.agent === CHAMBER) {
+      p.slot.glow.visible = false
+      return
+    }
     const g = this.g
     p.wind = Math.max(0, p.wind - dt)
     p.rush = Math.max(0, p.rush - dt)
@@ -838,6 +854,7 @@ export class Powers {
   }
   pose() {
     const g = this.g
+    if (g.agent === CHAMBER) return this.kit.pose()
     const neon = g.agent
     const sprint = neon && g.boost && !this.ult
     const lift = !neon && this.ascent > 0

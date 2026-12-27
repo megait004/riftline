@@ -1,3 +1,4 @@
+import { remoteSpecial } from './chamber-view.js'
 import { finishSelector, skinIndex } from './finishes.js'
 import { remoteCarbon } from './carbon.js'
 import { remoteSheriff } from './sheriff.js'
@@ -33,6 +34,7 @@ export function avatar(parent, index, border) {
     pistol = remoteSheriff(body),
     knife = group(body)
   const sniper = remoteOperator(body)
+  let special = null
   const wood = group(rifle),
     dark = remoteCarbon(rifle)
   const clip = group(wood, 0, -0.151, -0.084)
@@ -75,7 +77,12 @@ export function avatar(parent, index, border) {
     rifle.visible = id === 0
     pistol.visible = id === 1
     knife.visible = id === 2
-    flare.position.z = muzzle[id]
+    if (id === 7 || id === 8) special ??= remoteSpecial(body)
+    if (special) {
+      special[7].visible = id === 7
+      special[8].visible = id === 8
+    }
+    flare.position.z = id === 7 ? 0.64 : id === 8 ? 1.36 : (muzzle[id] ?? 0.57)
     flare.position.y = id === 1 ? 0.48 : 0.43
     flare.visible = false
   }

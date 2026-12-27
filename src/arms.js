@@ -104,7 +104,7 @@ function glove(view, s) {
             [-0.071 * s, -0.003, -0.013 + i * 0.001],
           ]
     finger(digit, joints, thick, s, i)
-      fingers.push(digit)
+    fingers.push(digit)
     const open = group(palm, 0.035 * s, y, -0.014)
     const len = [0.075, 0.085, 0.078, 0.065][i]
     const path = [
@@ -354,7 +354,10 @@ export function arms(view) {
         s * (reach ? 1.1 : 0.92 - 0.47 * wave),
         'YXZ',
       )
-      if (cloud) {
+      if (gesture === 'card') {
+        hand.palm.position.set(s > 0 ? 0.189 : -0.2, s > 0 ? -0.154 - 0.105 * cast : -0.245, -0.432)
+        hand.palm.rotation.set(0.39, s * 0.28, s * 1.09, 'YXZ')
+      } else if (cloud) {
         hand.palm.position.set(s < 0 ? -0.132 : 0.32, s < 0 ? -0.049 : -0.36, -0.59)
         hand.palm.rotation.set(0.125, s * 0.54, s * 1.32, 'YXZ')
       } else if (crossing) {

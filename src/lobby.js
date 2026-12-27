@@ -55,9 +55,11 @@ export class Room {
         clearTimeout(this.timer)
         this.status = ''
         this.match.initHost()
+        this.voice.enable()
       } else {
         this.status = 'Đang kết nối với chủ phòng…'
         for (const other of m.peers) this.create(other)
+        this.voice.enable()
       }
       return
     }

@@ -111,6 +111,7 @@ export function receive(dm, id, a) {
       p.relayed = false
     }
     if (t <= p.received) return
+    if (p.warpUntil > dm.tick && Math.hypot(p.warpTarget.x - a[2], p.warpTarget.z - a[4]) > 3) return
     queue(p, t, a[2], a[3], a[4], a[5], a[6], a[7])
     if (p.received !== t) return
     p.ads = a[9] >= 0.82

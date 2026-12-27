@@ -1,3 +1,4 @@
+import { chamberGuns } from './abilities.js'
 // Weapon slots are separate from network hit IDs (3..5 are abilities/heavy melee).
 export const VANDAL = 0,
   SHERIFF = 1,
@@ -91,7 +92,8 @@ export const guns = [
     ads: { zoom: [2.5, 5], rps: 0.6, run: 3.694, speedRatio: 0.72, spread: [0, 0, 0, 0] },
   },
 ]
-export const shotSpec = (id) => (id === OP_HIT ? guns[OP] : id === VANDAL || id === SHERIFF ? guns[id] : null)
+export const shotSpec = (id) =>
+  chamberGuns[id] ?? (id === OP_HIT ? guns[OP] : id === VANDAL || id === SHERIFF ? guns[id] : null)
 export function interval(spec, ads = false) {
   return 1 / (ads && spec.ads ? spec.ads.rps : spec.rps)
 }

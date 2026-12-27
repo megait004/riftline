@@ -20,7 +20,7 @@ const groups = [
       Digit2: 'Súng lục',
       Digit3: 'Dao',
       KeyV: 'Đổi nhanh',
-      KeyZ: 'Đổi độ phóng đại OP',
+      KeyZ: 'Đổi độ phóng đại OP / Tour De Force',
       KeyR: 'Nạp đạn',
       KeyY: 'Xem vũ khí',
     },
@@ -28,9 +28,10 @@ const groups = [
   [
     'Kỹ năng',
     {
-      KeyC: 'Khói / Tường điện',
-      KeyQ: 'Bật cao / Cầu choáng',
-      KeyE: 'Lướt / Chạy nhanh',
+      KeyC: 'Khói / Tường điện / Bẫy',
+      KeyG: 'Thu hồi thiết bị Chamber',
+      KeyQ: 'Bật cao / Cầu choáng / Headhunter',
+      KeyE: 'Lướt / Chạy nhanh / Dịch chuyển',
       KeyX: 'Chiêu cuối',
     },
   ],
@@ -102,6 +103,21 @@ export function initKeys(prefs, save) {
   // Keep custom bindings made before the second scope level was introduced.
   const prior = { ...prefs.bindings }
   delete prior.KeyF
+  if (!prior.KeyG && Object.values(prior).includes('KeyG'))
+    prior.KeyG = [
+      'KeyF',
+      'KeyH',
+      'KeyJ',
+      'KeyN',
+      'KeyT',
+      'KeyL',
+      'KeyK',
+      'KeyU',
+      'KeyO',
+      'Digit0',
+      'F8',
+      ...Object.keys(actions),
+    ].find((k) => !Object.values(prior).includes(k) && !(k in actions && !prior[k]))
   if (!prior.KeyZ && Object.values(prior).includes('KeyZ')) {
     prior.KeyZ = ['KeyG', 'KeyH', 'KeyT', 'Mouse1', 'Mouse3', ...Object.keys(actions)].find(
       (key) => key !== 'KeyZ' && !Object.values(prior).includes(key) && !(key in actions && !prior[key]),

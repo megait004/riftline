@@ -14,7 +14,7 @@ export function movePlayer(g, wish, limit, dt) {
   const airborne = g.jump > 0 || g.vy !== 0 || g.power.ascent > 0
   if (g.dash) {
     const rate = g.agent ? neon.sprint.meters / neon.sprint.slide : jet.dash.meters / jet.dash.time
-    const step = Math.min(g.dash, dt) * rate * (g.power.shock ? 0.5 : 1)
+    const step = Math.min(g.dash, dt) * rate * (g.power.shock || g.power.kit?.slow ? 0.5 : 1)
     walk(g.p, g.dir.x * step, g.dir.z * step, BODY_RADIUS, feet)
     g.dash = Math.max(0, g.dash - dt)
     v.set(0, 0, 0)

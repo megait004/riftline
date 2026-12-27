@@ -131,6 +131,7 @@ export function fitting(prefs, save, close) {
       sample.swayX = moving ? Math.sin(t * 3.2) * 0.018 : 0
       sample.swayY = moving ? Math.cos(t * 2.4) * 0.009 : 0
       sample.power.core.visible = sample.power.knives.visible = sample.power.spark.visible = false
+      sample.power.kit.hideView()
       setViewFov(sample, 1)
       sample.poseWeapon()
       const r = sample.renderer

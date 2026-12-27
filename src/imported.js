@@ -3,14 +3,16 @@ import { outlineGeometry } from './outline.js'
 import { sheriffCredit } from './sheriff.js'
 import { opCredit } from './operator.js'
 import assets from '../assets/models.json'
+import chamber from '../assets/chamber.json'
 const decode = (s, Type) => new Type(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer)
 const library = new Map(),
   textures = new Map()
 const paint = { Gold: 0xffca62, Silver: 0xf1f4fe, Graphite: 0x262230, Blue: 0x72daff }
 function load(name) {
   if (library.has(name)) return library.get(name)
-  const actor = name === 'jett' || name === 'neon'
-  const parts = assets.parts[name].map(({ id, clip, p, uv, index }) => {
+  const actor = name === 'jett' || name === 'neon' || name === 'chamber'
+  const libraryData = name === 'chamber' ? chamber : assets
+  const parts = libraryData.parts[name].map(({ id, clip, p, uv, index }) => {
     const g = new T.BufferGeometry()
     const pos = new T.BufferAttribute(decode(p, Float32Array), 3)
     g.setAttribute('position', pos)
@@ -19,15 +21,15 @@ function load(name) {
     const bright = id.includes('Crystal') || id === 'Blue'
     if (uv) {
       g.setAttribute('uv', new T.BufferAttribute(decode(uv, Float32Array), 2))
-      if (!textures.has(id)) {
-        const tex = new T.TextureLoader().load('data:image/webp;base64,' + assets.textures[id])
+      if (libraryData.textures[id] && !textures.has(id)) {
+        const tex = new T.TextureLoader().load('data:image/webp;base64,' + libraryData.textures[id])
         tex.flipY = false
         tex.colorSpace = T.SRGBColorSpace
         tex.wrapS = tex.wrapT = T.RepeatWrapping
         textures.set(id, tex)
       }
     }
-    const params = { color: paint[id] || 0xffffff, map: textures.get(id) ?? null }
+    const params = { color: id === 'glass' ? 0x563c1a : paint[id] || 0xffffff, map: textures.get(id) ?? null }
     const material = bright
       ? new T.MeshBasicMaterial(params)
       : new T.MeshPhongMaterial({
@@ -142,11 +144,12 @@ export function agent(rig, body, legs, border) {
   outline.renderOrder = 100
   rig.add(outline)
   function select(id) {
-    const name = id ? 'neon' : 'jett'
+    const name = id === 2 ? 'chamber' : id ? 'neon' : 'jett'
     if (name === current) return
     current = name
     const parts = load(name)
     outline.geometry = outlineGeometry(parts)
+    for (let i = 0; i < slots.length; i++) slots[i].visible = i < parts.length
     for (let i = 0; i < parts.length; i++) {
       const { g, material } = parts[i]
       if (!slots[i]) {
@@ -163,4 +166,4 @@ export function agent(rig, body, legs, border) {
   }
   return { select, outline }
 }
-export const modelCredits = [...assets.credits, opCredit, sheriffCredit]
+export const modelCredits = [...assets.credits, opCredit, sheriffCredit, ...chamber.credits]

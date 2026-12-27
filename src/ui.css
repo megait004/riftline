@@ -2311,3 +2311,16 @@ body:has(#veil.fitting) #scope {
   #online, #practice { padding: 0.58em 1em }
   #home .tagline { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
 }
+/* Three agent portraits share a row without changing the height of the lobby. */
+#agents {grid-template-columns:repeat(3,minmax(0,1fr));gap:.48em}
+#agents [data-agent]{gap:.29em}
+#agents [data-agent] img{width:39%;height:4.65em}
+#agents [data-agent] span{font-size:1.14em;letter-spacing:.015em}
+#agents [data-agent] small{font-size:.59em;opacity:.84}
+#agents [data-agent="2"]{--c:#ffd787}
+#agents [data-agent="2"][aria-pressed=true]{background:linear-gradient(112deg,#875323,#362444 84%)}
+@media(max-height:600px) and (orientation:landscape){
+#agents [data-agent] img{height:3.55em}
+#agents [data-agent] span{font-size:1em}
+}
+@media(max-width:410px){#agents [data-agent] span{font-size:1em}}

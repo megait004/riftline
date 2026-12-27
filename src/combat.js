@@ -1,3 +1,4 @@
+import { CHAMBER, HEADHUNTER, TOUR, chamber } from './abilities.js'
 import { ArenaVisibility } from './visibility.js'
 import { jet, neon } from './abilities.js'
 import { keyLabel } from './keymap.js'
@@ -117,6 +118,7 @@ export class Match {
   }
   warmup() {
     if (this.ready) return
+    if (this.agent === CHAMBER) this.power.kit.ensure()
     if (!this.power.zones.length) {
       for (const kind of ['wall', 'smoke', 'orb', 'cloud', 'stun']) this.power.zone(kind, V(), 1)
       this.power.reset()
@@ -213,7 +215,8 @@ export class Match {
     this.agent = this.options.agent || 0
     $('hud').classList.add('deathmatch')
     $('hud').classList.remove('respawning')
-    $('wind').classList.toggle('neon', !!this.agent)
+    $('wind').classList.toggle('neon', this.agent === 1)
+    if (this.agent === CHAMBER) this.power.kit.ensure()
     $('countIn').textContent = ''
     $('feed').replaceChildren()
     $('roundMsg').hidden = $('ribbon').hidden = true
@@ -301,9 +304,15 @@ export class Match {
     this.ammo = guns.map((g) => ({ mag: g.size, reserve: g.stock }))
     this.power.reset(keepWorld)
   }
+  currentZoom() {
+    const kit = this.power.kit
+    return kit.active
+      ? kit.zoom
+      : (guns[this.gun].ads?.zoom[this.zoomLevel] ?? guns[this.gun].ads?.zoom[0] ?? 1)
+  }
   look(dx, dy) {
     if (this.end) return
-    const zoom = guns[this.gun].ads?.zoom[this.zoomLevel] ?? guns[this.gun].ads?.zoom[0] ?? 1
+    const zoom = this.currentZoom()
     const rate = this.options.sens * 0.000022 * (1 + (1 / zoom - 1) * this.aim)
     const yaw = dx * rate,
       pitch = -dy * rate
@@ -335,7 +344,8 @@ export class Match {
   action(key) {
     const equip = ['Digit1', 'Digit2', 'Digit3', 'KeyV'].includes(key)
     if (!this.canEquip() || (this.dm?.blocked && !equip && !(key === 'KeyY' && this.hp > 0))) return
-    if (key === 'KeyZ' && this.gun === OP && !this.power.ult) {
+    if (this.power.kit.busy && (key === 'KeyY' || key === 'KeyR')) return
+    if (key === 'KeyZ' && this.gun === OP && !this.power.ult && !this.power.kit.busy) {
       this.zoomLevel = 1 - this.zoomLevel
       fx.click()
       return
@@ -444,7 +454,11 @@ export class Match {
     )
       fx.latch()
     if (this.inspectKnife > 2.36 && this.inspectKnife - dt <= 2.36) fx.slice(true)
-    if (this.gun === 0) {
+    const kit = this.power.kit
+    if (kit.busy) {
+      this.spread = Math.max(0, this.spread - dt * 2.6)
+      this.viewPunch *= Math.exp(-dt * 12)
+    } else if (this.gun === 0) {
       const period = interval(guns[0], this.aim === 1)
       const firing =
         !this.power.ult &&
@@ -501,26 +515,37 @@ export class Match {
       +(k.has('ControlLeft') || !!(this.agent && this.dash)),
       1 - Math.exp(-dt * 19),
     )
-    const wantAim = !!(
-      !this.power.ult &&
-      !!guns[this.gun].ads &&
-      this.zoom &&
-      (this.gun !== OP || (this.options.opAds !== 0 && this.recoilTime >= OP_BOLT_END)) &&
-      !this.reload &&
-      !this.swap &&
-      !this.dash &&
-      !this.power.cast &&
-      !this.power.sprinting
-    )
+    const wantAim = kit.busy
+      ? !!(
+          kit.active &&
+          this.zoom &&
+          !kit.lock &&
+          !this.power.cast &&
+          (kit.active !== TOUR || kit.shotAge > 0.82)
+        )
+      : !!(
+          !this.power.ult &&
+          !!guns[this.gun].ads &&
+          this.zoom &&
+          (this.gun !== OP || (this.options.opAds !== 0 && this.recoilTime >= OP_BOLT_END)) &&
+          !this.reload &&
+          !this.swap &&
+          !this.dash &&
+          !this.power.cast &&
+          !this.power.sprinting
+        )
     this.aim =
-      this.gun === 0 ? advanceADS(this, wantAim, dt) : lerp(this.aim, +wantAim, 1 - Math.exp(-dt * 21))
+      this.gun === 0 && !kit.busy
+        ? advanceADS(this, wantAim, dt)
+        : lerp(this.aim, +wantAim, 1 - Math.exp(-dt * 21))
     const dir = this.direction(),
       speed =
         (this.power.sprinting
           ? this.jump || this.vy
             ? guns[2].run
             : neon.sprint.speed
-          : movementSpeed(guns[this.gun], this.aim)) *
+          : movementSpeed(kit.spec ?? guns[this.gun], this.aim)) *
+        (kit.slow ? chamber.slow.speed : 1) *
         (this.power.shock ? 0.44 : 1) *
         (this.gun === 0
           ? k.has('ControlLeft')
@@ -597,6 +622,7 @@ export class Match {
       this.action('KeyY')
     this.syncCamera()
     if (
+      !kit.busy &&
       ((this.fire && (guns[this.gun].auto || this.power.ult)) || this.buffered) &&
       !this.shotDelay &&
       !this.reload &&
@@ -615,11 +641,7 @@ export class Match {
     c.position.copy(this.p)
     c.rotation.set(clamp(this.pitch + this.kick, -89 * DEG, 89 * DEG), this.yaw - this.kickSide, 0, 'YXZ')
     const fov =
-      worldFov(
-        c.aspect,
-        guns[this.gun].ads?.zoom[this.zoomLevel] ?? guns[this.gun].ads?.zoom[0] ?? 1,
-        this.aim,
-      ) +
+      worldFov(c.aspect, this.currentZoom(), this.aim) +
       (this.dash && !this.options.reduced
         ? Math.sin((Math.PI * this.dash) / (this.agent ? neon.sprint.slide : jet.dash.time)) * 5
         : 0)
@@ -714,6 +736,10 @@ export class Match {
   pull() {
     if (this.dm?.blocked || !this.hp) return
     this.fire = true
+    if (this.power.kit.busy) {
+      this.shoot()
+      return
+    }
     if (this.end || this.reload || this.swap || (this.dash && !this.power.canSlideFire)) return
     if (this.shotDelay > 0 && this.shotDelay <= 0.041) this.buffered = true
     if (this.shotDelay) return
@@ -722,6 +748,7 @@ export class Match {
     this.shoot()
   }
   shoot() {
+    if (!this.end && !this.dm?.blocked && this.hp > 0 && this.power.kit.fire()) return
     if (
       this.dm?.blocked ||
       this.end ||
@@ -871,7 +898,8 @@ export class Match {
         if (b.hp > 0 && (b.marked || this.dm?.me?.shield > 0) && !this.power.blocks(this.p, b.pos))
           spots.push(b.pos)
       }
-      if (!this.dm?.practice) drawMap($('radar'), { x: this.p.x, z: this.p.z, yaw: this.yaw }, spots)
+      if (!this.dm?.practice)
+        drawMap($('radar'), { x: this.p.x, z: this.p.z, yaw: this.yaw }, spots, this.power.kit)
       const place =
         Math.abs(this.p.z) > 16
           ? this.p.z > 0
@@ -914,7 +942,19 @@ export class Match {
       $('ownPortrait').style.setProperty('--health', Math.max(0, this.hp) + '%')
     }
     if (prev.armor !== this.armor) $('shield').textContent = prev.armor = this.armor
-    if (p.ult) {
+    const kit = p.kit
+    if (kit.active) {
+      const count = kit.active === HEADHUNTER ? p.stock.q : kit.tour
+      if (prev.gun !== -kit.active || prev.mag !== count) {
+        prev.gun = -kit.active
+        prev.mag = count
+        $('hud').classList.remove('blade')
+        $('gun').textContent = kit.spec.name
+        $('mag').textContent = count
+        $('reserve').textContent = ''
+        $('mag').style.color = count === 1 ? '#ffb453' : 'white'
+      }
+    } else if (p.ult) {
       const count = Math.floor(p.ammo)
       if (prev.weaponCount !== count || prev.gun !== -1 || prev.ultTime !== Math.ceil(p.ult)) {
         prev.ultTime = Math.ceil(p.ult)
@@ -943,35 +983,65 @@ export class Match {
     const hint =
       this.end || this.hp <= 0
         ? ''
-        : p.shock
-          ? 'CHOÁNG'
-          : p.prime
-            ? 'Đang chuẩn bị lướt'
-            : p.window
-              ? keyLabel('KeyE') + ' · Lướt   ' + p.window.toFixed(1) + ' s'
-              : p.ult
-                ? this.agent
-                  ? 'Giữ chuột trái · Tia điện'
-                  : 'Chuột phải · Phóng hết dao'
-                : this.agent && this.boost
-                  ? stock.needed
-                    ? 'Trượt · Cần hạ thêm ' + stock.needed + ' mạng'
-                    : p.sprintDelay
-                      ? 'Đang tăng tốc'
-                      : 'Chuột phải · Trượt'
-                  : this.gun === 2 || this.reload || a.mag
-                    ? ''
-                    : a.reserve
-                      ? keyLabel('KeyR') + ' · Nạp đạn'
-                      : 'Hết đạn · ' + keyLabel('KeyV') + ' đổi súng'
+        : kit.noticeTime || kit.lock || kit.placing
+          ? kit.hint()
+          : p.shock
+            ? 'CHOÁNG'
+            : kit.slow
+              ? 'CHẬM'
+              : this.agent === CHAMBER && kit.hint()
+                ? kit.hint()
+                : p.prime
+                  ? 'Đang chuẩn bị lướt'
+                  : p.window
+                    ? keyLabel('KeyE') + ' · Lướt   ' + p.window.toFixed(1) + ' s'
+                    : p.ult
+                      ? this.agent
+                        ? 'Giữ chuột trái · Tia điện'
+                        : 'Chuột phải · Phóng hết dao'
+                      : this.agent && this.boost
+                        ? stock.needed
+                          ? 'Trượt · Cần hạ thêm ' + stock.needed + ' mạng'
+                          : p.sprintDelay
+                            ? 'Đang tăng tốc'
+                            : 'Chuột phải · Trượt'
+                        : this.gun === 2 || this.reload || a.mag
+                          ? ''
+                          : a.reserve
+                            ? keyLabel('KeyR') + ' · Nạp đạn'
+                            : 'Hết đạn · ' + keyLabel('KeyV') + ' đổi súng'
     if ($('hint').textContent !== hint) $('hint').textContent = hint
-    const scope = scopeStrength(this)
-    if (prev.opZoom !== this.zoomLevel || prev.zoomKey !== keyLabel('KeyZ')) {
-      prev.zoomKey = keyLabel('KeyZ')
-      prev.opZoom = this.zoomLevel
-      $('zoomLabel').textContent = guns[OP].ads.zoom[this.zoomLevel] + '×   ·   ' + prev.zoomKey
+    const inReach = this.agent === CHAMBER && kit.inRange && !p.stock.timers.e && this.hp > 0
+    if (prev.reach !== inReach) {
+      prev.reach = inReach
+      $('hud').classList.toggle('anchorReach', inReach)
     }
-    $('zoomTouch').hidden = this.gun !== OP || !this.zoom || !!this.power.ult
+    if (prev.warp !== !!kit.lock) {
+      prev.warp = !!kit.lock
+      $('hud').classList.toggle('warp', prev.warp)
+    }
+    if (prev.slow !== !!kit.slow) {
+      prev.slow = !!kit.slow
+      $('hud').classList.toggle('slowed', prev.slow)
+    }
+    if (prev.tour !== (kit.active === TOUR)) {
+      prev.tour = kit.active === TOUR
+      $('scope').classList.toggle('goldScope', prev.tour)
+      prev.opZoom = -1
+    }
+    const level = kit.active === TOUR ? kit.level : this.zoomLevel
+    const scope = kit.busy
+      ? kit.active === TOUR
+        ? T.MathUtils.smoothstep(this.aim, 0.48, 0.82)
+        : 0
+      : scopeStrength(this)
+    if (prev.opZoom !== level || prev.zoomKey !== keyLabel('KeyZ')) {
+      prev.zoomKey = keyLabel('KeyZ')
+      prev.opZoom = level
+      $('zoomLabel').textContent = guns[OP].ads.zoom[level] + '×   ·   ' + prev.zoomKey
+    }
+    $('zoomTouch').hidden =
+      (kit.active ? kit.active !== TOUR : this.gun !== OP) || !this.zoom || !!this.power.ult
     if (prev.scope !== scope) {
       prev.scope = scope
       $('scope').hidden = !scope
@@ -1072,11 +1142,7 @@ export class Match {
     }
     const roll = (this.roll || 0) * this.shove * 0.014
     const x = lerp((sniper ? 0.239 : pistol ? 0.18 : 0.274) * Math.min(1, this.camera.aspect), 0, a)
-    const y = lerp(
-      sniper ? -0.172 : pistol ? -0.082 : -0.166,
-      sniper ? -0.063 : pistol ? -0.079 : -0.125,
-      a,
-    )
+    const y = lerp(sniper ? -0.172 : pistol ? -0.082 : -0.166, sniper ? -0.063 : pistol ? -0.079 : -0.125, a)
     m.root.position.set(
       x,
       y - drop,
@@ -1087,7 +1153,7 @@ export class Match {
       this.shove * (sniper ? 0.122 : pistol ? 0.54 : 3.5 * DEG) +
         (this.gun === 0 ? 0.131 * (1 - a) + 0.24 * a : -0.008 * (1 - a)) -
         drop,
-      (sniper ? 0.157 * (1 - a) : pistol ? 0.071 * (1 - a) : 0.12 * (1 - a) - 0.06 * a),
+      sniper ? 0.157 * (1 - a) : pistol ? 0.071 * (1 - a) : 0.12 * (1 - a) - 0.06 * a,
       -0.026 * (1 - a) + roll - (this.gun === 0 ? 1.2 * DEG * this.shove : 0),
       'YXZ',
     )

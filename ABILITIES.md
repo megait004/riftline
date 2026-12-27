@@ -1,4 +1,8 @@
-# Jett và Neon trong RIFTLINE
+# Kỹ năng trong RIFTLINE
+
+[Chamber](CHAMBER.md) dùng C để đặt bẫy, Q để rút Headhunter, E để đặt neo và dịch chuyển, X để rút Tour De Force. G thu hồi thiết bị đang ngắm.
+
+## Jett và Neon
 
 Bảng kỹ năng trong trận dùng phím đã gán. Chi tiết nằm ở **Điều khiển → Thông số kỹ năng**. Bốn biểu tượng mỗi đặc vụ lấy từ bộ tài nguyên cục bộ của dự án. Các con số bám theo hai tài liệu người chơi gửi tới bản 12.09. Các thay đổi cho Deathmatch được ghi dưới đây.
 
@@ -11,7 +15,7 @@ Bảng kỹ năng trong trận dùng phím đã gán. Chi tiết nằm ở **Đi
 
 RIFTLINE dùng quãng lướt 11 m cho Jett và 7 m cho Neon. Choáng làm tốc độ lướt giảm một nửa. Mỗi lượt lướt hoặc trượt cần hai mạng để hồi trong cùng một đời. Neon chạy hết pin sau 16 giây, mất 60 giây để hồi đầy. Không nhận thêm pin khi hạ địch ngoài chiêu cuối. Đạn điện giảm sát thương thân từ 18 ở 20 m xuống 10 ở 42 m, nhân ba khi trúng đầu và nhân 0,85 khi trúng chân. Đạn xuyên nhiều người nhưng dừng ở vật cản. Sát thương dao đơn là 150/50/42, loạt nhiều dao tính 100/50/42. Sát thương lẻ làm tròn xuống.
 
-Trong Deathmatch, mỗi lần hạ hoặc bị hạ cộng 1 điểm X, giữ đến khi đủ 8. Thời gian chiêu điện tiếp tục trôi sau khi cất. Khi chờ người chơi và trong phòng luyện, có thể thử chiêu cuối ngay. Đặc vụ có cùng điều kiện sử dụng kỹ năng trên máy chủ phòng và máy khách.
+Trong Deathmatch, hạ đối thủ cộng 3 điểm X. Jett và Chamber cần 70 điểm, Neon cần 60. Thời gian chiêu điện tiếp tục trôi sau khi cất. Khi chờ người chơi và trong phòng luyện, có thể thử chiêu cuối ngay. Chủ phòng và máy khách dùng chung ngưỡng điểm cho từng đặc vụ.
 
 ## Khói và độ cao
 

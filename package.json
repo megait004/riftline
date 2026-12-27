@@ -10,8 +10,10 @@
     "bench": "bun build.mjs --test && bun tests/bench.mjs",
     "test:guns": "bun build.mjs --test && bun tests/gun-stats.mjs && bun tests/skirmish.mjs && bun tests/sheriff.mjs && bun tests/operator.mjs",
     "test:operator": "bun build.mjs --test && bun tests/operator.mjs",
+    "test:chamber": "bun build.mjs --test && bun tests/chamber.mjs",
+    "test:chamber:p2p": "bun tests/chamber-online.mjs",
     "test:p2p": "bun tests/online.mjs",
-    "test": "bun run build && bun build.mjs --test && bun tests/gun-stats.mjs && bun tests/skirmish.mjs && bun tests/sheriff.mjs && bun tests/resolution.mjs && bun tests/audio.mjs && bun tests/play.mjs && bun tests/gaia.mjs && bun tests/gaia-files.mjs && bun tests/abilities.mjs && bun tests/powers.mjs && bun tests/smoke-flight.mjs && bun tests/visibility.mjs && bun tests/input.mjs && bun tests/turn.mjs && bun tests/perf.mjs && bun tests/feedback.mjs && bun tests/outline.mjs && bun tests/handling.mjs && bun tests/inspect-sound.mjs && bun tests/arsenal.mjs && bun tests/operator.mjs && bun tests/controls.mjs && bun tests/deathmatch.mjs && bun tests/api.mjs && bun tests/range.mjs && bun tests/record.mjs && bun tests/coach.mjs"
+    "test": "bun run build && bun build.mjs --test && bun tests/gun-stats.mjs && bun tests/skirmish.mjs && bun tests/sheriff.mjs && bun tests/resolution.mjs && bun tests/audio.mjs && bun tests/play.mjs && bun tests/gaia.mjs && bun tests/gaia-files.mjs && bun tests/abilities.mjs && bun tests/chamber.mjs && bun tests/powers.mjs && bun tests/smoke-flight.mjs && bun tests/visibility.mjs && bun tests/input.mjs && bun tests/turn.mjs && bun tests/perf.mjs && bun tests/feedback.mjs && bun tests/outline.mjs && bun tests/handling.mjs && bun tests/inspect-sound.mjs && bun tests/arsenal.mjs && bun tests/operator.mjs && bun tests/controls.mjs && bun tests/deathmatch.mjs && bun tests/api.mjs && bun tests/range.mjs && bun tests/record.mjs && bun tests/coach.mjs"
   },
   "dependencies": {
     "three": "0.180.0",

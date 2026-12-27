@@ -227,8 +227,11 @@ for (const m of modelCredits) {
     license = document.createElement('a')
   link.href = m.source
   link.textContent = m.title + ' · ' + m.author.split(' (')[0]
-  license.href = 'https://creativecommons.org/licenses/by/4.0/'
-  license.textContent = 'CC BY 4.0'
+  const nc = m.license?.includes('BY-NC')
+  license.href = nc
+    ? 'https://creativecommons.org/licenses/by-nc/4.0/'
+    : 'https://creativecommons.org/licenses/by/4.0/'
+  license.textContent = nc ? 'CC BY-NC 4.0' : 'CC BY 4.0'
   link.target = license.target = '_blank'
   link.rel = license.rel = 'noopener noreferrer'
   row.append(link, license, ' · Đã tối ưu lưới, vật liệu và tư thế.')
@@ -279,7 +282,11 @@ if (coarse) {
 }
 for (const [id, skills] of abilityData.entries()) {
   const title = document.createElement('h3')
-  title.textContent = id ? 'Neon · Pin và tốc độ' : 'Jett · Gió và phi dao'
+  title.textContent = [
+    'Jett · Gió và phi dao',
+    'Neon · Pin và tốc độ',
+    'Chamber · Bẫy, dịch chuyển và súng đặc biệt',
+  ][id]
   $('skillGuide').append(title)
   for (const [name, desc] of skills) {
     const label = document.createElement('strong'),
@@ -290,7 +297,7 @@ for (const [id, skills] of abilityData.entries()) {
   }
 }
 $('skillGuide').append(
-  'Chiêu cuối cần 8 điểm. Mỗi lần hạ đối thủ hoặc bị hạ nhận 1 điểm. Điểm chưa dùng được giữ khi hồi sinh.',
+  'Hạ đối thủ nhận 3 điểm. Chiêu cuối cần 70 điểm với Jett và Chamber, 60 điểm với Neon. Điểm chưa dùng được giữ khi hồi sinh.',
 )
 function rows(el, data) {
   el.replaceChildren()
@@ -500,9 +507,10 @@ function syncMic() {
   const voice = room?.voice,
     on = !!voice?.enabled && !voice.muted
   $('mic').setAttribute('aria-pressed', String(on))
-  $('mic').textContent = !voice?.enabled ? 'MIC' : voice.muted ? 'MIC ✕' : 'MIC ●'
+  $('mic').textContent = !voice?.enabled ? 'MIC' : voice.blocked || voice.muted ? 'MIC ✕' : 'MIC ●'
 }
 $('mic').onclick = toggleVoice
+addEventListener('riftvoice', syncMic)
 $('exit').onclick = $('back').onclick = home
 $('close').onclick = close
 $('veil').onclick = (e) => {
@@ -623,7 +631,8 @@ document.addEventListener('pointerdown', (e) => {
   pointers.set(e.pointerId, { action, x: e.clientX, y: e.clientY })
   if (action === 'shoot') game.pull()
   else if (action === 'ads') {
-    if (!game.power.action('AltFire') && game.gun !== SHERIFF) game.zoom = !game.zoom
+    if (game.power.kit.active) game.zoom = !game.zoom
+    else if (!game.power.action('AltFire') && game.gun !== SHERIFF) game.zoom = !game.zoom
   } else {
     if (action === 'Space' || action === 'KeyC') game.keys.add(action)
     game.action(action)
@@ -733,6 +742,9 @@ window.riftline.voice = {
   },
   get muted() {
     return !!room?.voice.muted
+  },
+  get blocked() {
+    return !!room?.voice.blocked
   },
   get peers() {
     return room?.voice.peers ?? 0

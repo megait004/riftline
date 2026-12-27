@@ -1,4 +1,5 @@
-import { jet, neon, ultCost, signatureKills } from './abilities.js'
+import { holdSpecial } from './chamber.js'
+import { CHAMBER, jet, neon, ultCostFor, signatureKills } from './abilities.js'
 import { HZ } from './replication.js'
 import { Vector3 } from 'three'
 const V = (...args) => new Vector3(...args)
@@ -8,10 +9,11 @@ const triple = (a, limit = 27) =>
 // the sender's fixed-step timeline avoid rejecting a dash because of jitter.
 export function acceptPower(p, m, tick) {
   if (!Number.isSafeInteger(m.tick) || m.tick < 0) return false
+  if (p.agent === CHAMBER) return holdSpecial(p, m, tick)
   const key = m.key,
     a = p.stock
   if (key === 'KeyX') {
-    if (a.points < ultCost || (p.ult > tick && (p.agent || p.blades))) return false
+    if (a.points < ultCostFor(p.agent) || (p.ult > tick && (p.agent || p.blades))) return false
     a.points = 0
     p.ult = p.agent ? tick + HZ * neon.beam.duration : Number.MAX_SAFE_INTEGER
     p.blades = p.agent ? 0 : jet.knives.count

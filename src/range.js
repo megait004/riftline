@@ -1,4 +1,4 @@
-import { abilityDamage, ultCost } from './abilities.js'
+import { abilityDamage, ultCost, TOUR } from './abilities.js'
 import { V } from './mesh.js'
 import { elevation } from './arena.js'
 import { guns, shotSpec, damageAt } from './gun-stats.js'
@@ -110,7 +110,8 @@ export class Range {
     return false
   }
   emit(op, data) {
-    if (op === 'equip') publish('equip', { id: 0, gun: data.gun, quick: data.quick === true, tick: this.tick })
+    if (op === 'equip')
+      publish('equip', { id: 0, gun: data.gun, quick: data.quick === true, tick: this.tick })
     else if (op === 'power') publish('ability', { id: 0, key: data.key, tick: this.tick })
   }
   hide() {
@@ -130,6 +131,7 @@ export class Range {
     if (this.errors.length > 30) this.errors.shift()
     const spec = shotSpec(gun)
     const { target, part: hit, closest, retained } = g.trace(g.p, dir, g.rivals, spec)
+    if (g.power.kit.damage(g.p, dir, closest, this.me.id, gun)) return
     if (!target) {
       this.stats.streak = 0
       if (this.marks.length < 40) this.marks.push(end.toArray())
@@ -163,6 +165,7 @@ export class Range {
     target.wait = respawn
     target.deaths++
     this.me.kills++
+    if (gun === TOUR) g.power.kit.slowAt(target.pos)
     g.power.credit(true, gun, burst)
     publish('kill', {
       attacker: 0,

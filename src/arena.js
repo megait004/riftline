@@ -199,7 +199,7 @@ function chart(canvas) {
   c.fillText('A', -8.1, 11.66)
   c.fillText('B', 9.1, 11.56)
 }
-export function drawMap(canvas, player, rivals) {
+export function drawMap(canvas, player, rivals, kit) {
   let layer = charts.get(canvas)
   if (!layer || layer.width !== canvas.width) {
     layer = canvas.cloneNode(false)
@@ -216,6 +216,24 @@ export function drawMap(canvas, player, rivals) {
   if (small) c.rotate(player.yaw)
   c.drawImage(layer, -w / 2, -w / 2)
   c.scale(w / u, w / u)
+  if (kit?.devices.size)
+    for (const d of kit.devices.values()) {
+      if (d.id !== kit.owner) continue
+      c.strokeStyle = '#1b1a30'
+      c.lineWidth = 0.34
+      c.fillStyle = d.type === 'c' ? '#fff388' : '#50ecff'
+      c.beginPath()
+      c.arc(d.p.x, d.p.z, 1.16, 0, 2 * Math.PI)
+      c.fill()
+      c.stroke()
+      if (d.type === 'e') {
+        c.strokeStyle = '#ffcf76ba'
+        c.lineWidth = 0.19
+        c.beginPath()
+        c.arc(d.p.x, d.p.z, 18, 0, 2 * Math.PI)
+        c.stroke()
+      }
+    }
   c.fillStyle = '#ff5751'
   c.strokeStyle = '#ffcbc1'
   c.lineWidth = 0.2
