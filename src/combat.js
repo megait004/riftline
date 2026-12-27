@@ -271,6 +271,8 @@ export class Match {
       swayY: 0,
       viewPunch: 0,
       viewRoll: 0,
+      camKick: 0,
+      camKickSide: 0,
     })
     this.ammo = guns.map((g) => ({ mag: g.size, reserve: g.stock }))
     this.power.reset(keepWorld)
@@ -587,7 +589,12 @@ export class Match {
     const c = this.camera
     steer(this)
     c.position.copy(this.p)
-    c.rotation.set(clamp(this.pitch + this.kick, -89 * DEG, 89 * DEG), this.yaw - this.kickSide, 0, 'YXZ')
+    c.rotation.set(
+      clamp(this.pitch + this.kick + this.camKick, -89 * DEG, 89 * DEG),
+      this.yaw - this.kickSide - this.camKickSide,
+      0,
+      'YXZ',
+    )
     const fov =
       worldFov(
         c.aspect,
@@ -602,6 +609,12 @@ export class Match {
       c.updateProjectionMatrix()
     }
     c.updateMatrixWorld()
+  }
+  // Where the bullet actually goes: aim recoil only, never the camera punch.
+  aimQuaternion(out = new T.Quaternion()) {
+    return out.setFromEuler(
+      new T.Euler(clamp(this.pitch + this.kick, -89 * DEG, 89 * DEG), this.yaw - this.kickSide, 0, 'YXZ'),
+    )
   }
   trace(origin, dir, targets, spec = null) {
     const ray = new T.Ray(origin, dir),
@@ -727,7 +740,7 @@ export class Match {
       this.shotDelay = this.heavy ? 0.79 : g.rate
       this.stats.shots++
       fx.slice()
-      const dir = this.camera.getWorldDirection(V())
+      const dir = V(0, 0, -1).applyQuaternion(this.aimQuaternion())
       const { closest, target, part, end } = this.trace(this.p, dir, this.rivals)
       const reach = closest <= 2.18
       this.dm?.shot(dir, reach ? part : null, end, this.heavy ? 5 : 2)
@@ -753,7 +766,7 @@ export class Match {
       angle = Math.random() * 2 * Math.PI
     const dir = V(Math.tan(radius * Math.cos(angle)), Math.tan(radius * Math.sin(angle)), -1)
       .normalize()
-      .applyQuaternion(this.camera.quaternion)
+      .applyQuaternion(this.aimQuaternion())
     const { ray, closest, target, part, surface, end } = this.trace(this.p, dir, this.rivals, g)
     const gun = this.models[this.gun]
     // Project the actual viewmodel muzzle through the world camera so both FOVs agree.
@@ -801,6 +814,10 @@ export class Match {
     this.roll = Math.max(-1, Math.min(1, side * 80))
     this.viewPunch = Math.min(1.8, this.viewPunch + 0.42 + up * 5.2)
     this.viewRoll = Math.max(-1.1, Math.min(1.1, this.viewRoll + side * 3.4))
+    // Camera-only punch, on top of the aim recoil the bullet already used.
+    this.camKick += up * 2.4 * damp
+    this.camKickSide += side * 2.4 * damp
+    this.syncCamera()
     this.spread =
       this.gun === 0
         ? rifleBloom(this.shotCount, 0, interval(g, ads)) / 3
@@ -992,6 +1009,9 @@ export class Match {
     this.recoilTime += dt
     this.viewPunch *= Math.exp(-dt * 16)
     this.viewRoll *= Math.exp(-dt * 11)
+    // Camera recoil bleeds off faster than the aim recoil so the crosshair settles first.
+    this.camKick *= Math.exp(-dt * 26)
+    this.camKickSide *= Math.exp(-dt * 30)
     if (this.end) {
       this.end = Math.max(0, this.end - dt)
       this.shove = 0

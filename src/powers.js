@@ -399,7 +399,7 @@ export class Powers {
       this.gesture = key
       this.stock[field]--
       g.syncCamera()
-      const dir = g.camera.getWorldDirection(V())
+      const dir = V(0, 0, -1).applyQuaternion(g.aimQuaternion())
       if (!agent && key === 'KeyQ') {
         this.ascent = jet.lift.time
         g.vy = 0
@@ -523,7 +523,7 @@ export class Powers {
       if (!g.keys.has('KeyC') || !g.hp) this.steering = null
       else if (z.age >= z.nextTurn) {
         z.nextTurn = z.age + 0.05
-        const direction = g.camera.getWorldDirection(V())
+        const direction = V(0, 0, -1).applyQuaternion(g.aimQuaternion())
         if (direction.dot(z.dir) < 0.99999) {
           z.dir.copy(direction)
           g.dm?.emit('steer', { dir: z.dir.toArray() })
@@ -711,7 +711,7 @@ export class Powers {
     if (this.ammo < 1) this.beamActive = false
     g.shotDelay = electric ? 1 / neon.beam.rate : burst ? jet.knives.volley : 1 / jet.knives.rate
 
-    const dir = g.camera.getWorldDirection(V())
+    const dir = V(0, 0, -1).applyQuaternion(g.aimQuaternion())
     if (electric) fx.pulse(true)
     else fx.jett(burst ? 'volley' : 'knife')
     for (let i = 0; i < n; i++) {
@@ -721,17 +721,17 @@ export class Powers {
           a = Math.random() * Math.PI * 2
         ray = V(r * Math.cos(a), r * Math.sin(a), -1)
           .normalize()
-          .applyQuaternion(g.camera.quaternion)
+          .applyQuaternion(g.aimQuaternion())
       }
       if (i) {
         const a = i * 2.4
         ray = V(0.043 * Math.cos(a), 0.043 * Math.sin(a), -1)
           .normalize()
-          .applyQuaternion(g.camera.quaternion)
+          .applyQuaternion(g.aimQuaternion())
       }
       const { part, target, end } = g.trace(g.p, ray, g.rivals)
       const origin = V(electric ? 0.16 : this.ammo % 2 ? 0.27 : -0.27, -0.1, -0.55)
-        .applyQuaternion(g.camera.quaternion)
+        .applyQuaternion(g.aimQuaternion())
         .add(g.p)
       g.effects.trail(origin, end, tint)
       if (electric) {

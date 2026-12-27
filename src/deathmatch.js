@@ -915,8 +915,9 @@ export class Deathmatch {
       g.syncCamera()
       g.power.update(dt)
     }
-    this.me.yaw = g.camera.rotation.y
-    this.me.pitch = g.camera.rotation.x
+    // Peers see where the gun points, not the camera punch layered on top of it.
+    this.me.yaw = g.yaw - g.kickSide
+    this.me.pitch = clamp(g.pitch + g.kick, -Math.PI / 2, Math.PI / 2)
     this.me.crouch = g.crouch
     this.me.ads = g.aim >= 0.82
     if (!this.delay) {

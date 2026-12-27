@@ -87,16 +87,44 @@ try {
     g.rivals.forEach((p) => (p.shield = 100))
     g.shoot()
     const delta = g.kick
+    // Camera now leads the aim by the visual recoil; the shot itself follows the aim.
+    const punch = g.camera.rotation.x - (g.pitch + g.kick)
     g.look(0, delta / (g.options.sens * 0.000022))
     g.syncCamera()
-    const now = g.camera.rotation.x
+    const now = g.pitch + g.kick
     advance(64)
-    const after = g.camera.rotation.x
+    const after = g.pitch + g.kick
     g.shoot()
     g.look(0, (g.kick + 0.03) / (g.options.sens * 0.000022))
     advance(64)
-    return { runs, now, after, excess: g.camera.rotation.x }
+    return { runs, now, after, punch, excess: g.pitch + g.kick }
   })
+  assert.ok(results.punch > 0.002, 'the camera must punch past the aim: ' + results.punch)
+
+  const split = await page.evaluate(() => {
+    const g = inspectMatch().game
+    g.start()
+    const r = g.rivals[0]
+    r.hp = 100
+    r.crouch = 0
+    r.pos.set(g.p.x, 1.63, g.p.z - 14)
+    r.m.root.position.set(r.pos.x, 0, r.pos.z)
+    g.yaw = 0
+    g.pitch = Math.atan2(1.169 - g.p.y, 14)
+    g.syncCamera()
+    g.shotDelay = 0
+    g.shoot()
+    const aim = g.p.clone().set(0, 0, -1).applyQuaternion(g.aimQuaternion())
+    const camera = g.camera.getWorldDirection(g.p.clone())
+    return {
+      aim: g.trace(g.p, aim, g.rivals).part,
+      camera: g.trace(g.p, camera, g.rivals).part,
+      offset: +(g.camera.rotation.x - (g.pitch + g.kick)).toFixed(4),
+    }
+  })
+  assert.equal(split.aim, 'body', 'the bullet must follow the aim: ' + JSON.stringify(split))
+  assert.notEqual(split.camera, split.aim, 'the camera must be punched off the aim: ' + JSON.stringify(split))
+  assert.ok(split.offset > 0.002)
   near(results.now, 0)
   near(results.after, 0)
   near(results.excess, -0.03)
