@@ -1,0 +1,82 @@
+{
+ "vandal": {
+  "uuid": "9c82e19d-4575-0200-1a81-3eacf00cf872",
+  "displayName": "Vandal",
+  "fireRate": 9.75,
+  "runSpeedMultiplier": 0.8,
+  "firstBulletAccuracyDeg": 0.25,
+  "fireMode": "auto",
+  "magazineSize": 25,
+  "reloadTimeSeconds": 2.5,
+  "equipTimeSeconds": 1,
+  "wallPenetration": "medium",
+  "silenced": false,
+  "damageRanges": [
+   {
+    "startM": 0,
+    "endM": 50,
+    "head": 160,
+    "body": 40,
+    "legs": 34
+   }
+  ]
+ },
+ "phantom": {
+  "uuid": "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a",
+  "displayName": "Phantom",
+  "fireRate": 11,
+  "runSpeedMultiplier": 0.8,
+  "firstBulletAccuracyDeg": 0.2,
+  "fireMode": "auto",
+  "magazineSize": 30,
+  "reloadTimeSeconds": 2.5,
+  "equipTimeSeconds": 1,
+  "wallPenetration": "medium",
+  "silenced": true,
+  "damageRanges": [
+   {
+    "startM": 0,
+    "endM": 20,
+    "head": 156,
+    "body": 39,
+    "legs": 33.15
+   },
+   {
+    "startM": 20,
+    "endM": 50,
+    "head": 140,
+    "body": 35,
+    "legs": 29.75
+   }
+  ]
+ },
+ "ghost": {
+  "uuid": "1baa85b4-4c70-1284-64bb-6481dfc3bb4e",
+  "displayName": "Ghost",
+  "fireRate": 6.75,
+  "runSpeedMultiplier": 0.85,
+  "firstBulletAccuracyDeg": 0.3,
+  "fireMode": "semi",
+  "magazineSize": 13,
+  "reloadTimeSeconds": 1.5,
+  "equipTimeSeconds": 0.75,
+  "wallPenetration": "medium",
+  "silenced": true,
+  "damageRanges": [
+   {
+    "startM": 0,
+    "endM": 30,
+    "head": 105,
+    "body": 30,
+    "legs": 25.5
+   },
+   {
+    "startM": 30,
+    "endM": 50,
+    "head": 87.5,
+    "body": 25,
+    "legs": 21.25
+   }
+  ]
+ }
+}

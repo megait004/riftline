@@ -1,0 +1,68 @@
+{
+ "vandal": {
+  "patternPitchDeg": [
+   0.6,
+   0.22,
+   0.4,
+   0.65,
+   0.65,
+   0.78,
+   0.74,
+   0.45
+  ],
+  "tailPitchDeg": 0.02,
+  "pitchCeilingDeg": 4.6,
+  "tailYawDeg": 0.55,
+  "yawBoundDeg": 2.2,
+  "yawCenterPull": 0.25,
+  "yawWave": {
+   "startIndex": 5,
+   "rampShots": 7,
+   "levelDeg": 1.6,
+   "holdShots": 4,
+   "swingShots": 3
+  },
+  "recoveryDelay": {
+   "intervals": 1,
+   "ms": 0
+  },
+  "recoveryTauMs": 100
+ },
+ "phantom": {
+  "patternPitchDeg": [
+   0.12,
+   0.18,
+   0.28,
+   0.38,
+   0.44,
+   0.44,
+   0.42,
+   0.38
+  ],
+  "tailPitchDeg": 0.1,
+  "pitchCeilingDeg": 3.2,
+  "tailYawDeg": 0.45,
+  "yawBoundDeg": 1.8,
+  "yawCenterPull": 0.25,
+  "recoveryDelay": {
+   "intervals": 1,
+   "ms": 0
+  },
+  "recoveryTauMs": 100
+ },
+ "ghost": {
+  "patternPitchDeg": [
+   0.55
+  ],
+  "tailPitchDeg": 0.55,
+  "pitchCeilingDeg": 2.2,
+  "tailYawDeg": 0.2,
+  "yawBoundDeg": 0.6,
+  "yawCenterPull": 0.25,
+  "recoveryDelay": {
+   "intervals": 0,
+   "ms": 50
+  },
+  "recoveryTauMs": 80
+ }
+}

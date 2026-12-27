@@ -3,8 +3,12 @@ test-results/
 .playwright-cli/
 dist/
 .wrangler/
-# local reverse-engineering artifacts and toolchain binaries
-valor/
+# bulky or token-bearing reverse-engineering artifacts stay local: raw chunks,
+# captured traffic (session headers) and the wabt binaries that gh can refetch
+valor/js/
+valor/shots/
+valor/requests.json
+valor/requests.csv
 tools/
 .playwright/
 valorant-demo.mp4
