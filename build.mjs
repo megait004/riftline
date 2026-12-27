@@ -122,9 +122,9 @@ let html = (await read('src/shell.html'))
   .replace(
     '<!--js-->',
     () =>
-      '<img hidden id="panorama" src="data:image/png;base64,' +
+      '<img hidden alt="" id="panorama" src="data:image/png;base64,' +
       backdrop +
-      '"><img hidden id="paving" src="data:image/png;base64,' +
+      '"><img hidden alt="" id="paving" src="data:image/png;base64,' +
       street +
       '">' +
       scriptTag(resultText),
