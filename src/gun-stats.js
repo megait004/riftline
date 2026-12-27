@@ -28,7 +28,6 @@ export const guns = [
     hip: [0.25, 0.2125, 3.25, 2.7625],
     penalties: [0.4, 3, 6, 10],
     recoil: (0.6 * Math.PI) / 180,
-    ads: { zoom: [1.25], rps: 8.775, run: 4.104, speedRatio: 0.76, spread: [0.1575, 0.114375, 3.6075, 3.046875] },
   },
   {
     name: 'SHERIFF',

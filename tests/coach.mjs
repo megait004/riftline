@@ -233,7 +233,8 @@ try {
     window.riftline.input.altFire(120)
     const on = g.zoom
     for (let i = 0; i < 20; i++) g.update(1 / 128)
-    return [on, g.zoom, g.aim > 0.05]
+    // The Vandal has no ADS now, so altFire only flips the zoom flag.
+    return [on, g.zoom, g.aim === 0]
   })
   assert.deepEqual(ads, [true, true, true])
   await p.waitForTimeout(140)

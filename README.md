@@ -81,11 +81,11 @@ Nhấn **B → Thông số súng** để so sánh ba khẩu. Dữ liệu bắn, 
 
 | Súng | Chế độ | Viên/giây | Băng + dự trữ | Nạp | Đầu / thân / chân |
 | --- | --- | --- | --- | --- | --- |
-| Vandal Ember / Carbon / Gaia | Tự động | 9,75 hoặc 8,775 khi ngắm 1,25× | 25 + 50 | 2,5 s | 160 / 40 / 34 |
+| Vandal Ember / Carbon / Gaia | Tự động | 9,75 (không có ngắm) | 25 + 50 | 2,5 s | 160 / 40 / 34 |
 | Operator | Bán tự động | 0,6 | 5 + 10 | 3,7 s | 255 / 150 / 120 |
 | Sheriff · Old West / Arcane | Bán tự động | 4 | 6 + 24 | 2,25 s | Dưới 30 m là 159 / 55 / 46. Từ 30 m là 145 / 50 / 42 |
 
-Dùng chuột phải để ngắm, nhấn **Z** đổi 2,5× và 5× với Operator. Có thể đổi phím trong **Cài đặt → Phím tắt**. Sheriff bắn từng viên và không có ống ngắm. Người chơi có thể xem giá, hãng và kích thước trong bảng thông số. Deathmatch cho chọn vũ khí tự do, không trừ tiền.
+Vandal chỉ bắn từ hông, không có ngắm. Nhấn **Z** đổi 2,5× và 5× với Operator. Có thể đổi phím trong **Cài đặt → Phím tắt**. Sheriff bắn từng viên và không có ống ngắm. Người chơi có thể xem giá, hãng và kích thước trong bảng thông số. Deathmatch cho chọn vũ khí tự do, không trừ tiền.
 
 Các quy ước riêng của RIFTLINE gồm rút thường khi đổi bằng phím số hoặc bảng B, rút nhanh bằng V và rút tức thì khi đang cầm dao. Độ tản tăng theo tốc độ di chuyển và số phát liên tiếp. Cấp xuyên trung bình và cao lần lượt có ngân sách 2,6 và 4,2. Mỗi mét xuyên thùng gỗ tiêu tốn 1 đơn vị, thùng hàng tiêu tốn 1,45. Sát thương giảm theo phần ngân sách đã dùng, tối đa 70%. Tường nhà và mặt đất chặn đạn. Các đường bắn trên 50 m giữ sát thương của dải cuối. Quy tắc vật liệu thuộc bản đồ Cảng Mây. [Đối chiếu thông số Skirmish](SKIRMISH.md).
 

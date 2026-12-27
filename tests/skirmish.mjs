@@ -63,7 +63,7 @@ try {
       for (let i = 0; i < n; i++) g.update(1 / 128)
     }
     const runs = []
-    for (const ads of [false, true]) {
+    for (const ads of [false]) {
       g.start()
       for (const p of g.rivals) p.shield = 100
       g.zoom = ads

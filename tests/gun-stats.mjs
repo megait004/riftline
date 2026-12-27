@@ -27,7 +27,6 @@ assert.ok(cover('high', V(-8, 1.63, 16), 12).distance < 4)
 assert.equal(visible(origin, V(-2.95, 1.63, -17)), false)
 for (const [i, ads, values, penalty] of [
   [0, false, [0.25, 0.2125, 3.25, 2.7625], [0.4, 3, 6, 10]],
-  [0, true, [0.1575, 0.114375, 3.6075, 3.046875], [0.4, 3, 6, 10]],
   [OP, false, [5, 4.5, 5, 4.5], [7.5, 10, 15, 15]],
   [OP, true, [0, 0, 0, 0], [7.5, 10, 15, 15]],
   [SHERIFF, false, [0.25, 0.19, 2.75, 2.06], [0.5, 1.2, 3, 7]],
@@ -71,7 +70,7 @@ assert.deepEqual(
 )
 for (const [i, ads, hp, d, bullets, seconds] of [
   [0, false, 150, 40, 4, 0.308],
-  [0, true, 150, 34, 5, 0.456],
+  [0, true, 150, 40, 4, 0.308],
   [OP, false, 125, 120, 2, 1.667],
   [SHERIFF, false, 150, 145, 2, 0.25],
 ]) {
@@ -144,11 +143,8 @@ try {
   )
   await p.setViewportSize({ width: 1280, height: 720 })
   assert.match(await p.innerText('#gunSheet'), /145/)
-  await run(() => {
-    document.querySelector('[data-spec="0"]').click()
-    click('switchStats')
-  })
-  assert.match(await p.innerText('#gunSheet'), /8,775/)
+  await run(() => document.querySelector('[data-spec="0"]').click())
+  assert.doesNotMatch(await p.innerText('#gunSheet'), /Xem khi ngắm|8,775/)
   await img('vandal-stats')
   await run(() => {
     document.querySelector('[data-spec="3"]').click()
@@ -158,7 +154,7 @@ try {
   await p.keyboard.press('b')
   for (const [id, ads, runSpeed, zoom] of [
     [0, false, 5.4, 1],
-    [0, true, 4.104, 1.25],
+    [0, true, 5.4, 1],
     [1, true, 5.4, 1],
     [3, false, 5.13, 1],
     [3, true, 3.694, 2.5],
@@ -200,7 +196,7 @@ try {
     }),
   )
   console.log('Vandal 25-shot intervals in ticks', times)
-  assert.deepEqual(times, [Math.ceil((128 * 24) / 9.75), Math.ceil((128 * 24) / 8.775)])
+  assert.deepEqual(times, [Math.ceil((128 * 24) / 9.75), Math.ceil((128 * 24) / 9.75)])
   const hits = await run(() => {
     g.start()
     const dm = g.dm,
