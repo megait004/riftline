@@ -426,6 +426,8 @@ export class Deathmatch {
   emit(op, data = {}) {
     if (!this.me || this.finished) return
     const m = { ...data, op, id: this.me.id, epoch: this.epoch, life: this.me.life, tick: this.tick }
+    if (op === 'equip') publish('equip', { id: this.me.id, gun: m.gun, quick: m.quick === true, tick: this.tick })
+    else if (op === 'power') publish('ability', { id: this.me.id, key: m.key, tick: this.tick })
     if (op === 'equip') {
       this.me.gun = m.gun
       this.me.primary = this.game.primary
@@ -559,6 +561,7 @@ export class Deathmatch {
       p.sheriffSkin = skinIndex(m.skin)
       p.m.pistol.setSkin(p.sheriffSkin)
     } else if (m.op === 'equip') {
+      publish('equip', { id: p.id, gun: m.gun, quick: m.quick === true, tick: this.tick })
       p.gun = m.gun
       p.wielding = false
       p.m.equip(m.gun)
@@ -566,6 +569,7 @@ export class Deathmatch {
     } else if (m.op === 'steer') {
       g.power.steer(p.id, V(...m.dir))
     } else if (m.op === 'power') {
+      publish('ability', { id: p.id, key: m.key, tick: this.tick })
       if (m.key === 'KeyX' || m.key === 'resume') {
         p.wielding = true
         p.m.equip(-1)

@@ -672,6 +672,17 @@ export class Match {
       )
     }
   }
+  // One trigger path for the mouse, touch and the coach API.
+  pull() {
+    if (this.dm?.blocked || !this.hp) return
+    this.fire = true
+    if (this.end || this.reload || this.swap || (this.dash && !this.power.canSlideFire)) return
+    if (this.shotDelay > 0 && this.shotDelay <= 0.041) this.buffered = true
+    if (this.shotDelay) return
+    this.syncCamera()
+    this.buffered = false
+    this.shoot()
+  }
   shoot() {
     if (
       this.dm?.blocked ||

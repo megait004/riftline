@@ -1,16 +1,21 @@
 import { clamp, visible as sightline } from './arena.js'
 import { regions, stance } from './hitboxes.js'
 import { createRecorder } from './recorder.js'
+import { HZ } from './replication.js'
+import { SHERIFF } from './gun-stats.js'
 import { V } from './mesh.js'
 
 let match = () => null
 const listeners = new Map()
 const session = () => match()?.dm || null
-const DEG = Math.PI / 180
+const DEG = Math.PI / 180,
+  LEAD = 2 / HZ
 const held = new Set(),
   timers = new Map(),
   until = new Map()
-let lock = null
+let lock = null,
+  trigger = null,
+  scope = null
 
 function look(id) {
   const dm = session()
@@ -121,7 +126,7 @@ function aimAt(target, opt = {}) {
     throw new TypeError('riftline.aim.lock(target) needs {id, part} or {yaw, pitch}')
   const state = {
     target,
-    opt: { strength: 0.28, maxRadPerTick: 0.018, fovDeg: 6, visible: true, ...opt },
+    opt: { strength: 0.28, maxRadPerTick: 0.018, fovDeg: 6, visible: true, lead: false, tremor: 0, skip: 0, ...opt },
     tick: -1,
   }
   lock = state
@@ -153,15 +158,29 @@ export function steer(g) {
   if (!dm || dm.blocked || g.end || g.hp <= 0) return aimRelease()
   if (state.tick === dm.tick) return
   state.tick = dm.tick
-  const target = state.target
+  const opt = state.opt,
+    target = state.target
   let yaw, pitch
   if (target.id != null) {
     const p = look(target.id)
     if (!p || p.hp <= 0) return aimRelease()
+    const prev = state.prev
+    let px = p.pos.x,
+      pz = p.pos.z
+    if (opt.lead) {
+      // Same two ticks the netcode rewinds, so a lead shot lands where the
+      // target will be when the host resolves it.
+      if (prev && dm.tick > prev.tick) {
+        const dt = (dm.tick - prev.tick) / HZ
+        px += ((p.pos.x - prev.x) / dt) * LEAD
+        pz += ((p.pos.z - prev.z) / dt) * LEAD
+      }
+      state.prev = { x: p.pos.x, z: p.pos.z, tick: dm.tick }
+    }
     const [base, scale] = stance(p.pos.y, p.crouch)
     const box = regions.find(([part]) => part === (target.part || 'body')) || regions[1]
-    const point = V(p.pos.x, base + scale * box[1], p.pos.z)
-    if (state.opt.visible && !sightline(g.p, point)) return aimRelease()
+    const point = V(px, base + scale * box[1], pz)
+    if (opt.visible && !sightline(g.p, point)) return aimRelease()
     const dx = point.x - g.p.x,
       dy = point.y - g.p.y,
       dz = point.z - g.p.z
@@ -175,11 +194,16 @@ export function steer(g) {
     dYaw = Math.atan2(Math.sin(yaw - camYaw), Math.cos(yaw - camYaw))
   const dPitch = pitch - clamp(g.pitch + g.kick, -89 * DEG, 89 * DEG)
   const err = Math.hypot(dYaw, dPitch)
-  if (!(err <= state.opt.fovDeg * DEG)) return aimRelease()
-  if (err < 1e-6) return
-  const step = Math.min(err * state.opt.strength, state.opt.maxRadPerTick) / err
-  g.yaw += dYaw * step
-  g.pitch = clamp(g.pitch + dPitch * step, -89 * DEG, 89 * DEG)
+  if (!(err <= opt.fovDeg * DEG)) return aimRelease()
+  if (err >= 1e-6 && !(opt.skip > 0 && Math.random() < opt.skip)) {
+    const step = Math.min(err * opt.strength, opt.maxRadPerTick) / err
+    g.yaw += dYaw * step
+    g.pitch = clamp(g.pitch + dPitch * step, -89 * DEG, 89 * DEG)
+  }
+  if (opt.tremor > 0) {
+    g.yaw += (Math.random() - 0.5) * 2 * opt.tremor
+    g.pitch = clamp(g.pitch + (Math.random() - 0.5) * 2 * opt.tremor, -89 * DEG, 89 * DEG)
+  }
 }
 
 function down(action) {
@@ -213,15 +237,39 @@ function releaseDue() {
   for (const [action, at] of until) if (dm.tick >= at) up(action)
 }
 
+function fire(ms = 0) {
+  const g = match()
+  if (!g?.pull || g.end || g.dm?.blocked) return false
+  g.pull()
+  clearTimeout(trigger)
+  if (ms > 0) trigger = setTimeout(() => (g.fire = false), ms)
+  else g.fire = false
+  return true
+}
+
+function altFire(ms = 0) {
+  const g = match()
+  if (!g?.power || g.end || g.dm?.blocked) return false
+  if (g.power.action('AltFire') || g.gun === SHERIFF) return true
+  g.zoom = true
+  clearTimeout(scope)
+  if (ms > 0) scope = setTimeout(() => (g.zoom = false), ms)
+  else g.zoom = false
+  return true
+}
+
 // Pause, menus and a blurred window must not leave the overlay holding keys.
 export function suspend() {
   aimRelease()
   for (const id of timers.values()) clearTimeout(id)
   timers.clear()
   until.clear()
+  clearTimeout(trigger)
+  clearTimeout(scope)
   const g = match()
   for (const action of held) g?.keys?.delete(action)
   held.clear()
+  if (g) g.fire = g.zoom = false
 }
 
 const aim = { lock: aimAt, release: aimRelease }
@@ -230,6 +278,8 @@ const input = {
   release: up,
   tap: (action, ms = 40) => press(action, { ms }),
   hold: (action, on) => (on ? press(action) : up(action)),
+  fire,
+  altFire,
 }
 
 function on(event, fn) {

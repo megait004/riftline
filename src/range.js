@@ -108,7 +108,10 @@ export class Range {
   get blocked() {
     return false
   }
-  emit() {}
+  emit(op, data) {
+    if (op === 'equip') publish('equip', { id: 0, gun: data.gun, quick: data.quick === true, tick: this.tick })
+    else if (op === 'power') publish('ability', { id: 0, key: data.key, tick: this.tick })
+  }
   hide() {
     for (const p of this.targets) if (p) p.slot.busy = p.m.root.visible = false
     this.game.rivals = this.game.rivals.filter((p) => !this.targets.includes(p))

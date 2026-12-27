@@ -27,7 +27,7 @@ try {
       return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) }
     }
     window.events = []
-    for (const name of ['shot', 'flash']) window.riftline.on(name, (e) => events.push({ name, e }))
+    for (const name of ['shot', 'flash', 'equip', 'ability']) window.riftline.on(name, (e) => events.push({ name, e }))
     r.pos.set(g.p.x + 1.2, g.p.y, g.p.z - 1.5)
     r.m.root.position.set(r.pos.x, 0, r.pos.z)
     g.syncCamera()
@@ -153,6 +153,108 @@ try {
   assert.deepEqual([flash.id, flash.pos.length, flash.v], [0, 3, 1])
   assert.deepEqual([shot.id, shot.gun, shot.from.length, shot.dir.length, shot.seen], [0, 0, 3, 3, 0])
   assert.equal(typeof shot.tick, 'number')
+
+  const lead = await run(() => {
+    window.riftline.aim.release()
+    r.hp = 100
+    r.crouch = 0
+    r.pos.set(g.p.x + 0.4, g.p.y, g.p.z - 3)
+    r.m.root.position.set(r.pos.x, 0, r.pos.z)
+    const t = window.aimAt('body')
+    g.yaw = t.yaw
+    g.pitch = t.pitch
+    g.syncCamera()
+    const h = window.riftline.aim.lock({ id: r.id, part: 'body' }, { lead: true, visible: false, strength: 1 })
+    for (let i = 0; i < 40; i++) {
+      r.pos.x += 0.02
+      g.update(1 / 128)
+    }
+    const now = window.aimAt('body')
+    const predicted = Math.atan2(-(r.pos.x + 0.02 * 128 * (2 / 128) - g.p.x), -(r.pos.z - g.p.z))
+    const active = h.active
+    h.release()
+    return {
+      active,
+      ahead: +Math.abs(predicted - now.yaw).toFixed(4),
+      error: +Math.abs(g.camera.rotation.y - predicted).toFixed(5),
+      straight: +Math.abs(g.camera.rotation.y - now.yaw).toFixed(4),
+    }
+  })
+  assert.equal(lead.active, true)
+  assert.ok(lead.ahead > 0.005, 'lead must aim ahead of the current position: ' + JSON.stringify(lead))
+  assert.ok(lead.error < 2e-3, 'the camera must hold the lead point: ' + JSON.stringify(lead))
+  assert.ok(lead.straight > 5e-3, 'the camera must not sit on the current position: ' + JSON.stringify(lead))
+
+  const tremor = await run(() => {
+    r.pos.set(g.p.x, g.p.y, g.p.z - 3)
+    const t = window.aimAt('head')
+    g.yaw = t.yaw
+    g.pitch = t.pitch
+    g.syncCamera()
+    const h = window.riftline.aim.lock({ yaw: t.yaw, pitch: t.pitch }, { tremor: 0.002, strength: 1 })
+    let max = 0
+    for (let i = 0; i < 40; i++) {
+      g.update(1 / 128)
+      max = Math.max(max, Math.abs(g.camera.rotation.y - t.yaw))
+    }
+    h.release()
+    return +max.toFixed(5)
+  })
+  assert.ok(tremor > 0.0005 && tremor <= 0.0021, 'tremor stays inside ±0.002 rad: ' + tremor)
+
+  const skipped = await run(() => {
+    const t = { yaw: g.camera.rotation.y + 0.02, pitch: g.camera.rotation.x }
+    const h = window.riftline.aim.lock(t, { skip: 1 })
+    for (let i = 0; i < 30; i++) g.update(1 / 128)
+    h.release()
+    return +Math.abs(g.camera.rotation.y - t.yaw).toFixed(6)
+  })
+  assert.equal(skipped, 0.02)
+
+  const trigger = await run(() => {
+    g.ammo[0].mag = 25
+    g.shotDelay = g.swap = g.reload = 0
+    const before = g.stats.shots
+    window.riftline.input.fire()
+    const single = [g.stats.shots - before, g.fire]
+    const held = g.stats.shots
+    window.riftline.input.fire(200)
+    for (let i = 0; i < 40; i++) g.update(1 / 128)
+    return { single, burst: g.stats.shots - held, holding: g.fire }
+  })
+  assert.deepEqual(trigger.single, [1, false])
+  assert.ok(trigger.burst >= 2, 'a 200 ms hold must spray: ' + JSON.stringify(trigger))
+  assert.equal(trigger.holding, true)
+  await p.waitForTimeout(220)
+  assert.equal(await run(() => g.fire), false)
+
+  const ads = await run(() => {
+    g.shotDelay = 0
+    window.riftline.input.altFire(120)
+    const on = g.zoom
+    for (let i = 0; i < 20; i++) g.update(1 / 128)
+    return [on, g.zoom, g.aim > 0.05]
+  })
+  assert.deepEqual(ads, [true, true, true])
+  await p.waitForTimeout(140)
+  assert.equal(await run(() => g.zoom), false)
+
+  const wires = await run(() => {
+    events.length = 0
+    window.riftline.input.tap('Digit2')
+    for (let i = 0; i < 40; i++) g.update(1 / 128)
+    window.riftline.input.tap('KeyC')
+    g.update(1 / 128)
+    return events.map(({ name, e }) => [name, e.id, e.gun ?? e.key, typeof e.tick])
+  })
+  assert.deepEqual(
+    wires.find((w) => w[0] === 'equip'),
+    ['equip', 0, 1, 'number'],
+  )
+  assert.deepEqual(
+    wires.find((w) => w[0] === 'ability'),
+    ['ability', 0, 'KeyC', 'number'],
+  )
 
   const paused = await run(() => {
     window.riftline.input.hold('KeyD', true)

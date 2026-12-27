@@ -237,6 +237,14 @@
 </div>
 <div id="result" hidden><div class="dmTable" id="dmResults"></div><div class="rows"></div><button id="replay" class="cta">CHƠI LẠI</button><button id="back" class="secondary">Về sảnh</button></div>
 </section></div>
+<div id="replayBar" hidden>
+<button type="button" id="replayToggle">TẠM DỪNG</button>
+<input id="replaySeek" type="range" min="0" max="1000" value="0" aria-label="Vị trí phát lại">
+<span id="replayClock">0:00 / 0:00</span>
+<select id="replaySpeed" aria-label="Tốc độ phát lại"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+<button type="button" id="replayOpen">MỞ TỆP</button>
+<input id="replayFile" type="file" accept="application/json,.json" hidden>
+</div>
 <div id="toast" hidden></div>
 <!--js--><!--license-->
 </body></html>
