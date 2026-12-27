@@ -185,6 +185,11 @@ else {
     'dist/favicon.svg',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 57 48"><rect width="57" height="48" rx="10" fill="#07131d"/><path fill="#f2f6ff" d="M11 42L25 8H40L35 17H29L18 42Z"/><path fill="#ff503e" d="M26 30L43 14L38 24H51L26 44L33 31Z"/><path fill="#ff503e" d="M45 8H57L51 19H41Z"/></svg>',
   )
+  // Workers Assets strips .html from URLs; rewrite the verification path back to the file.
+  await writeFile(
+    'dist/_redirects',
+    '/google26dbd4399da2b511.html /google26dbd4399da2b511 200\n',
+  )
   await writeFile(
     'dist/google26dbd4399da2b511.html',
     'google-site-verification: google26dbd4399da2b511.html',
