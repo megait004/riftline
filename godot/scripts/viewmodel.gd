@@ -14,10 +14,11 @@ var sway := Vector2.ZERO
 func setup(owner: CharacterBody3D) -> void:
 	player = owner
 	gun = Node3D.new()
+	gun.scale = Vector3.ONE * 0.82
 	add_child(gun)
-	box(gun, Vector3(0.058, 0.075, 0.34), Vector3(0, 0, -0.16), Color(0.12, 0.12, 0.14))
-	box(gun, Vector3(0.05, 0.05, 0.16), Vector3(0, -0.005, 0.06), Color(0.1, 0.1, 0.12))
-	box(gun, Vector3(0.052, 0.016, 0.2), Vector3(0, 0.048, -0.22), Color(0.08, 0.08, 0.09))
+	box(gun, Vector3(0.058, 0.075, 0.34), Vector3(0, 0, -0.16), Color(0.2, 0.21, 0.24))
+	box(gun, Vector3(0.05, 0.05, 0.16), Vector3(0, -0.005, 0.06), Color(0.17, 0.18, 0.2))
+	box(gun, Vector3(0.052, 0.016, 0.2), Vector3(0, 0.048, -0.22), Color(0.14, 0.15, 0.17))
 	box(gun, Vector3(0.014, 0.026, 0.014), Vector3(0, 0.07, -0.33), Color(0.05, 0.05, 0.06))
 	box(gun, Vector3(0.02, 0.03, 0.02), Vector3(0, 0.07, -0.03), Color(0.05, 0.05, 0.06))
 	box(gun, Vector3(0.042, 0.11, 0.07), Vector3(0, -0.075, -0.14), Color(0.14, 0.12, 0.1))
@@ -29,7 +30,7 @@ func setup(owner: CharacterBody3D) -> void:
 	barrel.mesh = tube
 	barrel.rotation_degrees = Vector3(90, 0, 0)
 	barrel.position = Vector3(0, 0.012, -0.4)
-	barrel.material_override = matte(Color(0.07, 0.07, 0.08))
+	barrel.material_override = matte(Color(0.13, 0.14, 0.16))
 	gun.add_child(barrel)
 	box(gun, Vector3(0.075, 0.075, 0.13), Vector3(-0.01, -0.045, 0.09), Color(0.16, 0.14, 0.12))
 	box(gun, Vector3(0.055, 0.055, 0.1), Vector3(-0.03, -0.09, -0.02), Color(0.35, 0.24, 0.2))

@@ -67,6 +67,9 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		# The pointer warp that happens on capture is a single huge delta; drop it.
+		if event.relative.length() > 140.0:
+			return
 		rotate_y(-event.relative.x * SENS)
 		pitch = clampf(pitch - event.relative.y * SENS, -1.55, 1.55)
 		sway = (sway + Vector2(event.relative.x, event.relative.y) * SENS).limit_length(0.05)

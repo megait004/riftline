@@ -69,3 +69,18 @@ Godot … --headless --path godot --quit-after 1500 -- --webrtc-join <code>
 - Skin vũ khí, hiệu ứng va chạm, âm thanh.
 
 Thứ tự làm tiếp: lag compensation → đồng bộ bot/score → viewmodel GLB thật → âm thanh → thoại.
+
+## Bản đồ dựng bằng Blender
+
+`godot/assets/harbor.blend` là file nguồn (mở bằng Blender 5.3), `harbor.glb` là bản xuất sang Godot. Dựng bằng bpy qua Blender MCP: sàn đá 60×60 m, tường kem có pilaster + phào vàng, cổng giữa với huy hiệu phát sáng, 7 container (sọc, tay vịn, cửa), 5 bồn cây + cọ, lan can hai đầu spawn, đèn tường, dải sáng đánh dấu spawn, thùng gỗ làm cover.
+
+Sửa map: mở `harbor.blend`, chỉnh, rồi
+
+```sh
+python -c "import bpy,sys; bpy.ops.wm.open_mainfile(filepath=r'godot/assets/harbor.blend'); bpy.ops.export_scene.gltf(filepath=r'godot/assets/harbor.glb', export_format='GLB', export_apply=True, export_cameras=False, export_lights=False)"
+```
+
+hoặc trong Blender: File → Export → glTF 2.0 (.glb), tắt Camera/Light. Godot tự import lại, `scripts/map.gd` nạp `harbor.glb`, tạo collision trimesh cho từng mesh và trả về 6 điểm spawn.
+
+Ánh sáng nằm ở `scripts/main.gd` (DirectionalLight + WorldEnvironment ACES, exposure 0.62) chứ không lấy từ Blender, để chỉnh được lúc chạy.
+

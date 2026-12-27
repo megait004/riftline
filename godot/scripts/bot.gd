@@ -57,7 +57,7 @@ func _physics_process(delta: float) -> void:
 	look_at(Vector3(flat_target.x, global_position.y, flat_target.z), Vector3.UP)
 	cooldown -= delta
 	if cooldown <= 0.0 and distance < 34.0 and visible():
-		cooldown = randf_range(0.55, 1.1)
+		cooldown = randf_range(1.1, 2.0)
 		fire(distance)
 
 func visible() -> bool:
@@ -91,7 +91,7 @@ func fire(distance: float) -> void:
 	if hit.is_empty() or hit.collider != target:
 		return
 	var falloff := clampf(1.4 - distance / 30.0, 0.45, 1.2)
-	target.take_damage(int(randf_range(9.0, 15.0) * falloff))
+	target.take_damage(int(randf_range(5.0, 9.0) * falloff))
 
 func take_hit(damage: int, part: String) -> void:
 	if dead > 0.0:

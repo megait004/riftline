@@ -27,6 +27,7 @@ var time_left := 300.0
 func _ready() -> void:
 	build_world()
 	var builder = MAP.new()
+	add_child(builder)
 	var spawns: Array = builder.build()
 	smoke_root = Node3D.new()
 	add_child(smoke_root)
@@ -68,16 +69,16 @@ func build_world() -> void:
 	sky.sky_material = ProceduralSkyMaterial.new()
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.55
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.62, 0.75, 0.85)
-	env.fog_density = 0.004
+	env.ambient_light_energy = 0.22
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.62
+	env.fog_enabled = false
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52, -38, 0)
-	sun.light_energy = 1.25
+	sun.light_energy = 0.7
 	sun.shadow_enabled = true
 	add_child(sun)
 
