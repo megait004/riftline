@@ -125,7 +125,8 @@ export class ArenaVisibility {
       })
     })
   }
-  draw(renderer, scene, camera, rivals) {
+  draw(renderer, scene, camera, rivals, power) {
+    const smoke = power?.prepareSmoke(camera.position)
     // Shadow maps include casters outside the current perspective.
     const shadow = renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate
     const cell = shadow ? 0 : viewCell(camera.position)
@@ -140,25 +141,37 @@ export class ArenaVisibility {
       }
       if (shadow) continue
       if (!mesh.visible) continue
-      if (!frustum.intersectsBox(box) || occluded(camera.position, box)) {
+      // No geometry entirely beyond the exit surface can be seen from inside.
+      if (
+        (smoke && box.distanceToPoint(smoke.position) > smoke.scale.x) ||
+        !frustum.intersectsBox(box) ||
+        occluded(camera.position, box)
+      ) {
         mesh.visible = false
         skipped.push(mesh)
       }
     }
-    if (!shadow)
-      for (const p of rivals) {
-        const root = p.m.root
-        if (!root.visible || !p.hp || p.aura || p.wind || p.rush) continue
-        const { x, y, z } = root.position
-        // Include the animated limbs, the longest weapon, its muzzle flash,
-        // the overhead stun marker and ground indicator.
-        actor.min.set(x - 1.7, y - 0.35, z - 1.7)
-        actor.max.set(x + 1.7, y + 2.65, z + 1.7)
-        if (!frustum.intersectsBox(actor) || occluded(camera.position, actor)) {
-          root.visible = false
-          skipped.push(root)
-        }
+    for (const p of rivals) {
+      const root = p.m.root
+      if (!root.visible) continue
+      // Hide the entire rig across a boundary, including protruding weapons
+      // and outlines. Never change the simulation, collision or hitboxes.
+      if (power?.separated(camera.position, p.pos)) {
+        root.visible = false
+        skipped.push(root)
+        continue
       }
+      if (shadow || !p.hp || p.aura || p.wind || p.rush) continue
+      const { x, y, z } = root.position
+      // Include the animated limbs, the longest weapon, its muzzle flash,
+      // the overhead stun marker and ground indicator.
+      actor.min.set(x - 1.7, y - 0.35, z - 1.7)
+      actor.max.set(x + 1.7, y + 2.65, z + 1.7)
+      if (!frustum.intersectsBox(actor) || occluded(camera.position, actor)) {
+        root.visible = false
+        skipped.push(root)
+      }
+    }
     try {
       renderer.render(scene, camera)
     } finally {

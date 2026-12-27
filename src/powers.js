@@ -49,23 +49,19 @@ function smokeNoise() {
   wisps.needsUpdate = true
   return wisps
 }
-// Flowing surface coordinates stay attached to the wall and the smoke sphere.
-function veil(wall) {
+function electricWall() {
   const material = new T.ShaderMaterial({
     side: T.DoubleSide,
-    transparent: wall,
-    depthWrite: !wall,
+    transparent: true,
+    depthWrite: false,
     forceSinglePass: true,
-    uniforms: { time: clock(), opacity: clock(), wisps: { value: wall ? null : smokeNoise() } },
-    vertexShader: `varying vec2 v;varying float edge;void main(){v=uv;vec4 mv=modelViewMatrix*vec4(position,1.);edge=1.-abs(dot(normalize(normalMatrix*normal),normalize(-mv.xyz)));gl_Position=projectionMatrix*mv;}`,
-    fragmentShader: `varying vec2 v;varying float edge;uniform float time,opacity; uniform sampler2D wisps;
+    uniforms: { time: clock(), opacity: clock() },
+    vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec2 v;uniform float time,opacity;
  void main(){
  float x=v.x*6.283185,y=v.y,t=time;
  float a=sin(4.*x+t*2.+sin(y*11.-t))*.05+sin(x*11.-t*5.+y*14.)*.024;
  float p=y+a;
- ${
-   wall
-     ? `
  float rise=x*7.+.55*sin(y*6.-t*4.);
  float crest=.93+.025*sin(rise*1.6+t*5.)+.034*sin(rise*3.-t*2.);
  float flame=.07+.14*pow(max(0.,sin(rise*1.6+sin(t*4.+rise*3.))),3.)+.026*sin(rise*5.-t*5.);
@@ -75,51 +71,87 @@ function veil(wall) {
  rgb=mix(rgb,vec3(.24,.95,1.),1.-smoothstep(flame,flame+.105,y));
  rgb=mix(rgb,vec3(.99,1.,.44),1.-smoothstep(.1*flame,flame,y));
  rgb+=vec3(1.,1.,.83)*(1.-smoothstep(.02,.052,y));
- gl_FragColor=vec4(rgb,opacity*(1.-smoothstep(crest-.008,crest,y))); `
-     : `
- vec2 coord=vec2(v.x*2.+t*.14,y*1.58);
- float a1=texture2D(wisps,coord).r;
- float a2=texture2D(wisps,coord*2.+vec2(-t*.20,a1*.29)).r;
- float wispy=(a1-.5)*.68+(a2-.5)*.34;
- float band=sin(y*29.+x*2.+wispy*4.-t*4.+a*6.);
- float lit=clamp(.25+y*.44+wispy+band*.108,0.,1.);
- vec3 rgb=mix(vec3(.18,.30,.48),vec3(.74,.87,.94),lit);
- rgb+=vec3(.105,.135,.137)*smoothstep(.78,.96,band)*smoothstep(.28,.62,a2);
- rgb+=vec3(.25,.29,.25)*smoothstep(.42,.99,edge);
- gl_FragColor=vec4(rgb,1.);`
- }
+ gl_FragColor=vec4(rgb,opacity*(1.-smoothstep(crest-.008,crest,y)));
  }`,
   })
-  const o = new T.Mesh(wall ? new T.PlaneGeometry(1, 1) : new T.SphereGeometry(1, 32, 20), material)
-  if (!wall) o.renderOrder = -5
-  return o
+  return new T.Mesh(new T.PlaneGeometry(1, 1), material)
 }
 
-// Once the eye enters the cloud, the shell is behind nearby actors and
-// terrain. Render fog instead of the world, leaving the viewmodel and HUD
-// intact. This also avoids submitting the hidden scene during a smoke.
-function smokeInterior() {
-  const scene = new T.Scene()
-  const time = clock()
+// The surface blocks vision in either direction. Intersect the camera
+// ray with the actual sphere, including when the boundary is closer than
+// the camera near plane. Write entry depth outside, exit depth inside.
+function cloudShell() {
   const material = new T.ShaderMaterial({
-    depthTest: false,
-    depthWrite: false,
-    uniforms: { time, wisps: { value: smokeNoise() } },
-    vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader: `varying vec2 v;uniform float time;uniform sampler2D wisps;
-    void main(){
-      vec2 p=v-.5;
-      float a=sin(6.*p.x+time*.73+sin(5.*p.y+time*.51));
-      float b=sin(9.*p.y+time*.8+1.7*a);
-      float d=dot(p,p)+.29*(texture2D(wisps,v*.67+vec2(time*.027,.03*a)).r-.5);
-      vec3 rgb=mix(vec3(.33,.49,.60),vec3(.66,.8,.84),.69+.13*a+.08*b-d);
-      gl_FragColor=vec4(rgb,1.);
-    }`,
+    uniforms: { time: clock(), wisps: { value: smokeNoise() }, inside: { value: false } },
+    vertexShader: `
+      varying vec3 ray;
+      varying vec4 sphere;
+      varying vec2 depth;
+      void main() {
+        vec3 c = modelViewMatrix[3].xyz;
+        float r = length(modelViewMatrix[0].xyz);
+        sphere = vec4(c, r);
+        vec2 f = vec2(projectionMatrix[0].x, projectionMatrix[1].y);
+        depth = vec2(-projectionMatrix[2].z, projectionMatrix[3].z);
+        vec2 clip = position.xy;
+        // Restrict distant clouds to the projected bounds of their box.
+        if (-c.z > r + .001) {
+          vec2 lo = (c.xy - r) * f, hi = (c.xy + r) * f;
+          vec2 a = min(lo / (-c.z - r), lo / (-c.z + r));
+          vec2 b = max(hi / (-c.z - r), hi / (-c.z + r));
+          clip = mix(a, b, uv);
+        }
+        ray = vec3(clip / f, -1.);
+        gl_Position = vec4(clip, 0., 1.);
+      }`,
+    fragmentShader: `
+      varying vec3 ray;
+      varying vec4 sphere;
+      varying vec2 depth;
+      uniform bool inside;
+      uniform float time;
+      uniform sampler2D wisps;
+      void main() {
+        vec3 c = sphere.xyz;
+        float r = sphere.w;
+        float a = dot(ray, ray), b = dot(ray, c);
+        float d = b*b - a*(dot(c,c) - r*r);
+        if (!inside && (b <= 0. || d < 0.)) discard;
+        float h = sqrt(max(0.,d));
+        float z = (b + (inside ? h : -h)) / a;
+        gl_FragDepth = clamp(.5 + .5*(depth.x + depth.y/max(.00001,z)),0.,1.);
+        vec3 n = transpose(mat3(viewMatrix)) * ((z * ray - c) / max(r,.00001));
+        float t = time;
+        if (inside) {
+          // Diffuse blue inner lining. No tint or overlay on nearer objects.
+          vec2 p = vec2(n.x + .37*n.z,n.y) * .55;
+          float ripple = texture2D(wisps, p + vec2(.045*t,.12*sin(3.*p.x+t*.38))).r;
+          float light = .55 + .30*n.y + .32*(ripple-.5);
+          gl_FragColor = vec4(mix(vec3(.30,.43,.56),vec3(.66,.80,.85),light),1.);
+          return;
+        }
+        float x = atan(n.z,-n.x), y = .5 + asin(clamp(n.y,-1.,1.))*.318309886;
+        float curl = sin(4.*x+t*2.+sin(y*11.-t))*.05+sin(x*11.-t*5.+y*14.)*.024;
+        float edge = 1.-h/(max(r,.00001)*sqrt(a));
+        vec2 coord=vec2(x*.318309886+t*.14,y*1.58);
+        float a1=texture2D(wisps,coord).r;
+        float a2=texture2D(wisps,coord*2.+vec2(-t*.20,a1*.29)).r;
+        float wispy=(a1-.5)*.68+(a2-.5)*.34;
+        float band=sin(y*29.+x*2.+wispy*4.-t*4.+curl*6.);
+        float lit=clamp(.25+y*.44+wispy+band*.108,0.,1.);
+        vec3 rgb=mix(vec3(.18,.30,.48),vec3(.74,.87,.94),lit);
+        rgb+=vec3(.105,.135,.137)*smoothstep(.78,.96,band)*smoothstep(.28,.62,a2);
+        rgb+=vec3(.25,.29,.25)*smoothstep(.42,.99,edge);
+        gl_FragColor=vec4(rgb,1.);
+      }`,
   })
-  const fill = new T.Mesh(new T.PlaneGeometry(2, 2), material)
-  fill.frustumCulled = false
-  scene.add(fill)
-  return { scene, time }
+  const shell = new T.Mesh(new T.PlaneGeometry(2, 2), material)
+  shell.renderOrder = -5
+  return shell
+}
+
+function contains(z, point) {
+  return point.distanceToSquared(z.mesh.position) <= z.mesh.scale.x ** 2
 }
 // Grow an opaque boundary and contract it on expiry. The gameplay radius,
 // radar mask and renderer must always use the same value.
@@ -213,7 +245,6 @@ export class Powers {
     this.g = g
     this.zones = []
     this.pool = []
-    this.interior = smokeInterior()
     this.knives = group(g.view)
     this.blades = Array.from({ length: jet.knives.count }, () => shard(this.knives))
     this.arcs = [bolt(g.scene), bolt(g.scene), bolt(g.scene)]
@@ -424,7 +455,8 @@ export class Powers {
     if (i !== -1) z = this.pool.splice(i, 1)[0]
     else {
       let mesh
-      if (kind === 'wall' || kind === 'smoke') mesh = veil(kind === 'wall')
+      if (kind === 'wall') mesh = electricWall()
+      else if (kind === 'smoke') mesh = cloudShell()
       else if (kind === 'stun') {
         mesh = new T.Mesh(
           new T.RingGeometry(0.982, 1, 48),
@@ -586,11 +618,22 @@ export class Powers {
     }
   }
   inSmoke(eye) {
+    return this.zones.some((z) => z.kind === 'smoke' && z.mesh.visible && contains(z, eye))
+  }
+  // Per-cloud membership matters when two domes overlap.
+  prepareSmoke(eye) {
+    let enclosing = null
     for (const z of this.zones) {
       if (z.kind !== 'smoke' || !z.mesh.visible) continue
-      // Cover the camera near plane while crossing the boundary.
-      const r = z.mesh.scale.x + 0.055
-      if (eye.distanceToSquared(z.mesh.position) <= r * r) return true
+      const inside = contains(z, eye)
+      z.mesh.material.uniforms.inside.value = inside
+      if (inside && (!enclosing || z.mesh.scale.x < enclosing.scale.x)) enclosing = z.mesh
+    }
+    return enclosing
+  }
+  separated(a, b) {
+    for (const z of this.zones) {
+      if (z.kind === 'smoke' && z.mesh.visible && contains(z, a) !== contains(z, b)) return true
     }
     return false
   }
@@ -598,6 +641,10 @@ export class Powers {
     for (const z of this.zones) {
       if (!z.mesh.visible) continue
       if (z.kind === 'smoke') {
+        // A sphere is convex. Two points inside never cross its surface.
+        const fromInside = contains(z, a)
+        if (fromInside !== contains(z, b)) return true
+        if (fromInside) continue
         const dx = b.x - a.x,
           dy = b.y - a.y,
           dz = b.z - a.z

@@ -150,7 +150,6 @@ export class Match {
       zoom = this.zoom
     try {
       r.render(this.scene, this.camera)
-      r.render(this.power.interior.scene, this.camera)
       r.render(this.view, this.hands)
       // Every skin, the knife and the scope pose compile here instead of on the
       // first swap or the first right click inside a match.
@@ -868,12 +867,10 @@ export class Match {
     if (this.radarIn <= 0) {
       const spots = this.radarSpots
       spots.length = 0
-      const inside = this.power.inSmoke(this.p)
-      if (!inside)
-        for (const b of this.rivals) {
-          if (b.hp > 0 && (b.marked || this.dm?.me?.shield > 0) && !this.power.blocks(this.p, b.pos))
-            spots.push(b.pos)
-        }
+      for (const b of this.rivals) {
+        if (b.hp > 0 && (b.marked || this.dm?.me?.shield > 0) && !this.power.blocks(this.p, b.pos))
+          spots.push(b.pos)
+      }
       if (!this.dm?.practice) drawMap($('radar'), { x: this.p.x, z: this.p.z, yaw: this.yaw }, spots)
       const place =
         Math.abs(this.p.z) > 16
@@ -1118,19 +1115,13 @@ export class Match {
     const skipHands = this.lastHud.scope === 1 || (this.dm && this.hp <= 0)
     if (!skipHands) this.pose()
     this.unseen = false
-    const covered = this.power.inSmoke(this.camera.position)
-    if (!covered) {
-      this.effects.draw(this.options.reduced)
-      updateOutlines(this.border, this.rivals, this.options.outline, innerWidth, innerHeight)
-    }
+    this.effects.draw(this.options.reduced)
+    updateOutlines(this.border, this.rivals, this.options.outline, innerWidth, innerHeight)
     const r = this.renderer
     r.info.reset()
     probe?.drawnPose()
     // The scene background color already clears color and depth in Three.
-    if (covered) {
-      this.power.interior.time.value = this.options.reduced ? 0 : this.power.clock
-      r.render(this.power.interior.scene, this.camera)
-    } else this.visibility.draw(r, this.scene, this.camera, this.rivals)
+    this.visibility.draw(r, this.scene, this.camera, this.rivals, this.power)
     probe?.world(r.info.render)
     if (skipHands) return
     r.clearDepth()

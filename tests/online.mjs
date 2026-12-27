@@ -112,10 +112,10 @@ try {
   await host.waitForFunction(() => !document.getElementById('countIn').textContent)
   console.log('Two real peers connected')
   await host.keyboard.press('Alt')
-  await host.waitForFunction(() => +document.getElementById('cooldown').textContent > 0)
-  await host.waitForTimeout(1050)
+  // Wait for the dash window, then for the live seconds-based cooldown.
+  await host.waitForFunction(() => +document.getElementById('cooldown').textContent > 1)
   await host.keyboard.press('Alt')
-  await host.waitForFunction(() => document.getElementById('cooldown').textContent === '0/2')
+  await host.waitForFunction(() => /^\d+s$/.test(document.getElementById('cooldown').textContent))
   await host.waitForTimeout(530)
   if (local) {
     await host.waitForTimeout(230)
@@ -290,10 +290,47 @@ try {
       return r.pos.z < 2 && r.pos.y > 4.6
     }, flyer)
     console.log('PASS replicated Jett Updraft and Tailwind over the crate')
+
+    // One real network cast, two observers in the same cloud, one outside.
+    await guest.waitForFunction(() => inspectMatch().game.hp > 0)
+    await third.waitForFunction(() => !inspectMatch().game.jump && !inspectMatch().game.dash)
+    await Promise.all(
+      pages.map((p, i) =>
+        p.evaluate((index) => {
+          const g = inspectMatch().game
+          g.p.set(0, 1.63, [17.4, 14.8, 20.8][index])
+          g.ground = 0
+          g.yaw = index === 1 ? Math.PI : 0
+          g.pitch = index === 2 ? -Math.atan2(1.63, 4.7) : -0.15
+          g.zoom = false
+          g.syncCamera()
+        }, i),
+      ),
+    )
+    await host.waitForFunction(() => inspectMatch().game.rivals.some((r) => r.pos.z > 20.7))
+    await third.keyboard.press('c')
+    await Promise.all(
+      pages.map((p, i) =>
+        p.waitForFunction(
+          (index) => {
+            const g = inspectMatch().game
+            const full = g.power.zones.some((z) => z.kind === 'smoke' && z.mesh.scale.x > 3.3)
+            if (!full || g.power.inSmoke(g.p) !== (index !== 2)) return false
+            return g.rivals.every((r) => window.riftline.visible(r.id) === (index !== 2 && r.pos.z < 19))
+          },
+          i,
+          { timeout: 4000 },
+        ),
+      ),
+    )
+    await Promise.all(pages.map((p, i) => p.screenshot({ path: 'test-results/cloud-peer-' + i + '.png' })))
+    console.log('PASS two peers share sight inside Cloudburst and third stays outside')
   }
   await third.close()
   await Promise.all([size(host, 2), size(guest, 2)])
-  const enabled = await Promise.all([host, guest].map((p) => p.evaluate(() => window.riftline.voice.enable())))
+  const enabled = await Promise.all(
+    [host, guest].map((p) => p.evaluate(() => window.riftline.voice.enable())),
+  )
   assert.deepEqual(enabled, [true, true], 'getUserMedia must be allowed by the response headers')
   for (const p of [host, guest]) {
     let audible = false

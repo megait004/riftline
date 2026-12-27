@@ -15,7 +15,7 @@ Trong Deathmatch, mỗi lần hạ hoặc bị hạ cộng 1 điểm X, giữ đ
 
 ## Khói và độ cao
 
-Giữ **C** để lái Cloudburst. Khi khói nở, mặt khói che cảnh, nhân vật và đường viền. Bên trong, màn sương che cả vật thể ở gần nhưng giữ súng và HUD. Vẫn bắn xuyên được. Minimap và truy vấn tầm nhìn cũng xét vùng khói.
+Giữ **C** để lái Cloudburst. Hai người cùng ở trong một quả khói có thể thấy nhau và các vật thể bên trong. Vỏ khói che tầm nhìn theo cả hai chiều nhưng vẫn cho đạn xuyên qua. Tường và thùng vẫn che người như bình thường. Khi hai quả khói chồng lên nhau, mỗi lớp vỏ che tầm nhìn riêng. Minimap và truy vấn tầm nhìn cũng xét vị trí theo từng quả khói.
 
 Để vượt thùng, bấm **E**, chờ sẵn sàng, bấm **Q**, rồi bấm lại **E** khi chân đã cao hơn mặt thùng. Có thể lướt trong lúc đang bay lên. Lướt dưới thấp vẫn va vào thành. Khi rơi từ trên xuống, có thể đứng, nhảy hoặc bước khỏi mặt thùng gỗ và container. Lan can và tường nhà vẫn chặn lối.
 
