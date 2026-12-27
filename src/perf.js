@@ -229,9 +229,12 @@ export function recorder(mouse, coarse) {
       fps: round((data.length * 1000) / ms),
       ticksPerSecond: round((tickTotal * 1000) / ms),
       targetTick: 128,
+      // The panel's refresh, so a 60 Hz lock doesn't read as a missed 16 ms budget.
+      vsyncMs: round(frame.p50),
       over16ms: data.filter((r) => r.dt > 1000 / 60).length,
       over33ms: data.filter((r) => r.dt > 1000 / 30).length,
       over50ms: data.filter((r) => r.dt > 50).length,
+      overBudget: data.filter((r) => r.dt > frame.p50 * 1.5).length,
       discardedSimulationMs: round(data.reduce((s, r) => s + r.clamped, 0)),
       frameMs: frame,
       mainThreadMs: cpu,

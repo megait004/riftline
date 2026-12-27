@@ -31,6 +31,8 @@ try {
   assert.ok(first.device.scale >= 0.76 && first.device.scale <= 1)
   assert.equal(first.device.width, Math.floor(first.device.scale * 1920))
   assert.ok(first.frameMs.n >= 30)
+  assert.ok(first.vsyncMs >= 6 && first.vsyncMs <= 34)
+  assert.ok(first.overBudget >= first.over33ms, 'every 33 ms miss also misses the refresh budget')
   assert.ok(first.ticksPerSecond > 120 && first.ticksPerSecond < 135)
   assert.ok(first.mouse.latestMoveToSubmitMs.n > 0)
   assert.ok(first.mouse.clickToSubmitMs.n > 0)
