@@ -1,15 +1,15 @@
-# RIFTLINE · Phân tích cảm giác bắn và bài luyện né flash
+# RIFTLINE · Phân tích cảm giác bắn (lưu trữ)
 
-> Tài liệu này ghi lại bản thử nghiệm trước. Bản hiện tại đã bỏ bài luyện né flash. Trong trận, nhấn F để ném flash và bot sẽ phản ứng theo độ khó. Xem [hướng dẫn hiện tại](README.md).
+> Tài liệu này ghi lại bản thử nghiệm cũ. Bài luyện né flash và phím F ném flash đã bị bỏ; phần phân tích số đo bên dưới vẫn dùng để tham chiếu. Hướng dẫn chơi hiện tại nằm trong [README.md](README.md).
 
 **Phát hiện ảnh hưởng trực tiếp nhất đến trận đấu là tốc độ xả đạn phụ thuộc FPS.** Khi giữ chuột trái, băng Kite-25 từng mất 2,80 giây ở 60 FPS và 2,50 giây ở 144 FPS. Sau khi sửa, cả hai cùng mất 2,50 giây trong bài đo mô phỏng. Phần hiệu ứng cũng được chỉnh để nhìn rõ đạn chạm đâu, nhất là khi hạ bot cuối vòng.
 
 ## Thử bản mới trong một phút
 
-1. Mở [Riftline.html](Riftline.html) bằng Chrome. Vào trận, bắn một loạt ngắn vào thùng hàng rồi bắn bot. So sánh dấu đạn, tiếng va chạm và phản ứng của bot.
+1. Chạy `bun run build` rồi mở [Riftline.html](Riftline.html) bằng Chrome. Vào trận, bắn một loạt ngắn vào thùng hàng rồi bắn bot. So sánh dấu đạn, tiếng va chạm và phản ứng của bot.
 2. Nhấn P, mở Cài đặt và chọn **Giảm chớp sáng và rung súng**. Bắn lại. Đường đạn và sát thương giữ nguyên.
-3. Về sảnh, chọn **Thường → Luyện né flash**. Lượt đầu xoay khỏi lõi vàng đến khi có tín hiệu giữ góc. Lượt tiếp theo bắn vỡ lõi tím. Sau mỗi tín hiệu, quay lại hạ bot.
-4. Thử bắn trong lúc chạy, dừng lại rồi bắn từng phát. So sánh hai thành phần độ tản trên biểu đồ. Cuối bài xem góc lệch và thời gian phản ứng, nhấn Enter để lặp lại.
+3. Về sảnh, chọn **ĐẤU TRƯỜNG LUYỆN**. Bắn thùng, bia rồi xem **độ tụ** và dải sai số ở góc phải.
+4. Bắn khi đứng yên, khi chạy và khi ngồi để so sánh hai thành phần độ tản; thử Jett, Neon và Chamber bằng C/Q/E/X.
 
 ## Phân tích ngược SpikeAtlas
 
@@ -95,7 +95,7 @@ Kite-25 bắn 25 viên với 24 khoảng cách, mỗi khoảng 104 ms. Mục ti�
 | 144 | 2.500 ms | 2.500 ms |
 | 240 | 2.500 ms | 2.500 ms |
 
-Chạy `bun run test` để kiểm tra bản mới. [Kiểm thử thao tác](tests/play.mjs) chạy file HTML ngoại tuyến. [Mô phỏng trận](tests/simulation.mjs) chạy các ca thắng, thua, đạn bị chặn, va chạm và hết giờ. [Kiểm thử phản hồi](tests/feedback.mjs) kiểm tra kết quả luyện 8/8 và 0/8, bắn trúng 4 lõi cộng 8 bot nhưng chỉ có 8 mẫu phản ứng, chơi lại, trở về đấu thường và nhịp bắn qua 6 mức FPS.
+Chạy `bun run test` để kiểm tra bản mới. [Kiểm thử thao tác](tests/play.mjs), [trận online](tests/deathmatch.mjs), [đấu trường luyện](tests/range.mjs) và [cảm giác bắn](tests/skirmish.mjs) là các bộ hiện hành; các ca huấn luyện flash cũ đã bị bỏ.
 
 Các phép đo trên kiểm tra tính nhất quán. Cảm giác súng nặng hay nhẹ, độ dễ đọc và mức độ thoải mái vẫn cần đánh giá bằng chơi thử với người thật.
 
@@ -116,7 +116,7 @@ Chỉ dùng khoảng dao động dọc làm mục tiêu. Đoạn tham chiếu c�
 
 [openVaim](https://github.com/unkwsr/open-aim) là aim trainer mã nguồn mở dùng chính mô hình viewmodel và bảng giật của Valorant. Đọc mã của họ cho ba điểm đáng bê về RIFTLINE:
 
-1. **Giật tách khỏi camera.** openVaim giữ riêng `recoilYaw/Pitch` (hướng đạn) và `camRecoilYaw/Pitch` (camera nhìn thấy). RIFTLINE thử cộng thêm camera recoil (`camKick`) 2,4 lần cú giật rồi **bỏ**: tâm ngắm chính là tâm camera, nên mọi cú nảy thêm trên camera đều làm người chơi thấy tâm bị lắc khỏi hướng đạn. Hiện `Match.aimQuaternion()` chỉ dựng hướng đạn từ `pitch + kick` / `yaw - kickSide`, `syncCamera` dùng đúng hai góc đó, còn toàn bộ lực nảy dồn vào tay và súng (`viewPunch`/`viewRoll`). [Bài Skirmish](tests/skirmish.mjs) khoá lại: `camera.rotation.x` phải bằng `pitch + kick`, tia aim và tia camera trùng nhau, và `viewPunch` vẫn phải nảy.
+1. **Giật tách khỏi camera.** `Match.aimQuaternion()` dựng hướng đạn từ `pitch + kick` / `yaw - kickSide`; `syncCamera` cộng thêm `camKick`/`camKickSide` cho riêng camera, nên khung hình nảy mà tia đạn vẫn theo bảng giật. Toàn bộ lực nảy dồn vào tay và súng (`viewPunch`/`viewRoll`). [Bài Skirmish](tests/skirmish.mjs) khoá lại: `camera.rotation.x` lệch khỏi `pitch + kick` đúng phần `camKick`, tia aim và tia camera tách nhau, và `viewPunch` vẫn phải nảy.
 2. **Lớp cộng thêm theo trạng thái.** Họ xếp lớp idle / walk / run / crouch riêng. RIFTLINE thêm lớp ngồi (`crouch`) vào `skirmishMotion` và `gunMotion`: hạ nòng và nghiêng nhẹ khi ngồi, cộng vào nhịp thở và nhịp bước sẵn có.
 3. **Biểu đồ sai số bắn.** `app/shooting-error.js` của họ vẽ mỗi phát một cột: vàng là độ tản của loạt, xanh là phần do di chuyển. RIFTLINE làm lại bằng canvas nhỏ trong đấu trường luyện (`Range.strip`): `g.lastCone` là tổng sai số, `g.lastMove` là phần do đang chạy/nhảy, lấy từ `movementError()` trong [skirmish.js](src/skirmish.js) — cùng công thức mà `rifleSpread` dùng để tính đạn thật.
 

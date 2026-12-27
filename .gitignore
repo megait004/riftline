@@ -26,3 +26,6 @@ clips/*.mp4
 clips/frames/
 test-results/clips/
 bench/*.wasm
+
+Riftline.html
+_live.html

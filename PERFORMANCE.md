@@ -31,17 +31,24 @@ copy(devMode())
 
 [Trình đo](src/perf.js) giữ tối đa 2.048 khung trong 15 giây gần nhất trước khung cuối cùng. Tạm dừng giữ lại các mẫu. Vào trận mới, đổi độ phân giải, chế độ đồ họa hoặc tùy chọn chuột sẽ bắt đầu lại phép đo. Số liệu chỉ nằm trong bộ nhớ tab. Báo cáo không ghi IP, link mời, thông tin kết nối SDP hay quãng rê chuột cụ thể.
 
+Khi tab bị kill không kịp mở Console, mở lại trang rồi chạy `copy(JSON.stringify(devMode().previous))` — `previous` là bản ghi 2 giây cuối trong `localStorage['riftline.lastState']`, hoặc đọc trực tiếp `copy(localStorage.getItem('riftline.lastState'))`. Bản ghi có `gpu`, `quality`, `heap`, `resources`, `errors`; `{"kind":"gl","message":"1285"}` là `OUT_OF_MEMORY`, `1282` là `INVALID_OPERATION`.
+
 ## Cách đọc kết quả
 
 | Trường | Ý nghĩa |
 | --- | --- |
 | `frameMs` | Khoảng cách giữa hai lần trình duyệt gọi vẽ. Để đều 120 FPS, mỗi khung cần khoảng 8,33 ms. p95 là thời gian mà 95% số mẫu không vượt quá. |
-| `worstFrames` | Năm khung chậm nhất. Xem cả `previousCpuMs` vì khoảng cách dài có thể do việc ở khung trước. |
+| `worstFrames` | Năm khung chậm nhất. Xem cả `previousCpuMs` vì khoảng cách dài có thể do việc ở khung trước; mỗi mục có kèm `resources` lúc đó. |
 | `mainThreadMs` | Tổng thời gian đo trong phần mô phỏng và hàm dựng hình. Phần việc khác của trình duyệt có thể nằm ngoài hai đoạn này. |
 | `simulationMs`, `ticksPerSecond` | Chi phí cập nhật game và số bước mô phỏng mỗi giây. `discardedSimulationMs` ghi thời gian bị cắt khi một khoảng trễ vượt giới hạn 250 ms. |
 | `hudMs`, `poseAndEffectsMs` | Cập nhật giao diện, tư thế tay súng và hiệu ứng. |
 | `worldSubmitMs`, `weaponSubmitMs` | Thời gian CPU gửi lệnh cho cảnh và vũ khí, gồm cả thời gian chờ trình điều khiển nếu có. |
 | `gpuMs` | Thời gian GPU cho hai lượt vẽ. [WebGL timer query](https://developer.mozilla.org/en-US/docs/Web/API/EXT_disjoint_timer_query) lấy mẫu khoảng 1/20 khung và [đọc kết quả khi sẵn sàng](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext/getQueryParameter). Giá trị null nghĩa là thiếu mẫu hợp lệ hoặc trình duyệt không hỗ trợ. |
+| `device` | GPU thật (`WEBGL_debug_renderer_info`), quality, shadows, viewport, pixelRatio, render scale và cờ `softwareRenderingHint`. |
+| `resources` | Vật thể GPU đang sống: `textures`, `geometries`, `programs`, `calls`, `triangles`, `zones`, `pooled`, `smokes`, `texturePeak`, `geometryPeak`. |
+| `heap` | `usedMB`, `peakMB`, `limitMB` của JS heap. Heap phình qua từng trận là leak; heap thấp mà tab vẫn chết thì nghi VRAM/GPU. |
+| `errors` | Lỗi/ghi chú gần nhất: `context-lost`, `context-restored`, `window error`, `unhandledrejection`, `gl` (mã `glGetError`). |
+| `previous` | Bản ghi 2 giây cuối của phiên trước (cùng schema), đọc sau khi tab chết. |
 | `mouse` | Nguồn input, độ trễ đến callback và từ sự kiện chuột đến sau khi gửi lệnh vẽ. Số đo dừng trước lúc khung xuất hiện trên màn hình. |
 | `net` | Chỉ có trong 1v1. RTT, số gói vị trí nhận và gửi, hàng đợi và số lần bỏ qua gửi. Khoảng cách tick giữa vị trí mới nhất và vị trí đang nội suy có thể tăng khi mạng chập chờn. |
 | `longTasks` | Các tác vụ dài được trình duyệt ghi nhận nếu có hỗ trợ. Tối đa 64 mẫu gần nhất. |

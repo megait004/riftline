@@ -18,6 +18,8 @@ Xem [prompt đặc tả cảm giác FPS và kiểm thử độ trễ](FPS-BRIEF.
 
 Khi thấy khựng, nhấn **P**, mở Console bằng **Ctrl + Shift + J** rồi chạy `copy(devMode())`. [Xem cách đọc báo cáo và kết quả đo trước/sau](PERFORMANCE.md).
 
+Nếu tab từng mất card đồ họa, mở lại trang rồi chạy `copy(JSON.stringify(devMode().previous))` — đây là bản ghi 2 giây cuối trước khi renderer bị kill (`localStorage['riftline.lastState']`). `errors` có `{"kind":"gl","message":"1285"}` nghĩa là hết bộ nhớ GPU; `resources` cho biết texture/geometry/smoke đang sống. Game tự hạ quality và tắt shadow trên Intel iGPU/AMD APU, nhưng máy đã có setting cũ thì vào **Cài đặt → Đồ họa** đặt **Thi đấu/Thấp** và tắt bóng.
+
 Game ưu tiên **Raw Input**. Nhấn **F3** trong trận để kiểm tra trạng thái chuột, FPS, nhịp mô phỏng và thời gian xử lý chuột. Vào **Cài đặt → Chuột** để dùng lại gia tốc của hệ điều hành. Xem [cách đo, kết quả thử và phân tích FPS trình duyệt](INPUT.md).
 
 [Xem động tác cầm súng, thay đạn và rút dao](Reload.webp). Bản đồ có bậc thang, sân cao và hai vòm cổng. Độ cao ảnh hưởng đến đường đạn và góc nhìn.
@@ -58,17 +60,19 @@ Tiếng bắn và 7 âm hạ gục được tách từ video Gaia 7K do người
 | B | Mở bảng chọn vũ khí. Chọn Gaia hoặc Operator cho ô súng chính. Nhấn B hoặc Esc để đóng. Trận đấu vẫn tiếp diễn |
 | 1 / 2 | Súng chính đã chọn / súng lục Sheriff |
 | Tab | Giữ để xem bảng điểm Deathmatch |
-| Z | Chuyển độ phóng đại Operator giữa 2,5× và 5× |
+| Z | Chuyển độ phóng đại Operator giữa 2,5× và 5×; đổi mức zoom Tour De Force của Chamber |
 | 3 | Rút dao, chạy nhanh hơn. Chém gây 75 sát thương trong tầm 2,18 m |
 | I | Chép link mời bạn |
 | V | Đổi súng hoặc cất dao để về súng vừa dùng |
 | F3 | Bật / tắt thống kê chuột, FPS và tick |
 | Space hoặc cuộn chuột | Nhảy. Khi dùng Jett, giữ để rơi chậm |
 | Shift / Ctrl | Đi chậm / ngồi |
-| C | Jett ném khói, Neon dựng hai vách điện. Cả hai che tầm nhìn |
-| Q | Jett bật cao, Neon ném cầu gây choáng ở hai điểm |
-| E | Jett chuẩn bị trong 1 giây, nhấn lại trong 7,5 giây để lướt. Neon bật/tắt chạy nhanh, nhấn chuột phải khi đang chạy trên đất để trượt |
-| X | Jett có 5 phi dao, nhấn chuột phải phóng cả loạt. Neon dùng tia điện trong 10 giây, nhả nút bắn để hồi đạn |
+| C | Jett ném khói, Neon dựng hai vách điện, Chamber đặt bẫy. Đều che hoặc chặn tầm nhìn |
+| Q | Jett bật cao, Neon ném cầu gây choáng, Chamber rút Headhunter |
+| E | Jett chuẩn bị 1 giây rồi lướt, Neon bật/tắt chạy nhanh (chuột phải khi đang chạy để trượt), Chamber đặt neo và quay lại |
+| X | Jett có 5 phi dao (chuột phải phóng cả loạt), Neon dùng tia điện 10 giây, Chamber rút Tour De Force |
+| G | Chamber thu hồi bẫy hoặc neo đã đặt |
+| M hoặc MIC | Tắt / mở micro trong phòng thoại |
 | Y | Xem súng trường, súng lục hoặc xoay dao |
 | Chuột phải khi cầm dao | Chém mạnh, gây 100 sát thương |
 | Esc hoặc P | Menu trận đấu |
@@ -77,7 +81,7 @@ Tiếng bắn và 7 âm hạ gục được tách từ video Gaia 7K do người
 
 Trong sảnh, nhấn **Cảng Mây** để xem bản đồ hoặc biểu tượng bánh răng để chỉnh độ nhạy, âm lượng, đồ họa và màu tâm ngắm. Cài đặt và thống kê trận đã hoàn tất được lưu trên trình duyệt nếu trình duyệt cho phép lưu cục bộ.
 
-Trên màn hình cảm ứng, chạm **Vũ khí** cạnh nút menu để đổi súng. Xoay ngang thiết bị, dùng cần trái để di chuyển, vuốt bên phải để ngắm và nhấn giữ **Bắn**. Nếu chuột không bị khóa, thử bấm lại trong cửa sổ game. Khi trình duyệt chặn khóa chuột, giữ chuột phải và kéo để đổi góc nhìn.
+Trên màn hình cảm ứng, chạm **Vũ khí** cạnh nút menu để đổi súng. Xoay ngang thiết bị, dùng cần trái để di chuyển, vuốt bên phải để ngắm và nhấn giữ **Bắn**. Nếu chuột không bị khóa, bấm lại trong cửa sổ game; game tự khóa lại ở click kế tiếp. Khi trình duyệt chặn khóa chuột, giữ chuột phải và kéo để đổi góc nhìn.
 
 ## Thông số súng
 
@@ -173,7 +177,7 @@ bun session-report.mjs riftline-session.json
 
 ## Mã nguồn và kiểm thử
 
-Bản dựng có sẵn dữ liệu mô hình đã tối ưu trong `assets/models.json`. Khi thay bốn tệp GLB gốc, chạy `node models.mjs "đường dẫn thư mục GLB"` trước khi đóng gói. Xem tác giả mô hình trong mục Điều khiển.
+Bản dựng có sẵn dữ liệu mô hình đã tối ưu trong `assets/models.json`. Khi thay các tệp GLB gốc (Vandal, Operator, Sheriff, dao, Chamber), chạy `node models.mjs "đường dẫn thư mục GLB"` trước khi đóng gói. Xem tác giả mô hình trong mục Điều khiển.
 
 Cần Bun để đóng gói lại mã nguồn. Trình duyệt Chrome được dùng để kiểm thử tự động bằng Playwright, luôn chạy `headless: true` nên không mở cửa sổ và không lấy chuột hay bàn phím của người đang dùng máy.
 
@@ -181,8 +185,9 @@ Cần Bun để đóng gói lại mã nguồn. Trình duyệt Chrome được d�
 bun install --frozen-lockfile
 bun run build
 bun run test
-
 ```
+
+`bun run build` ghi `Riftline.html` (bản chơi offline) và `dist/index.html` (bản deploy). `bun build.mjs --test` ghi `test-results/simulation.html` cho Playwright. Các tệp HTML dựng sẵn không lưu trong git; chạy build trước khi mở. Agent đọc [AGENTS.md](AGENTS.md) trước khi sửa mã.
 
 - `src/main.js` điều khiển sảnh, trận đấu, thiết bị nhập và bộ nhớ trình duyệt.
 - `src/mouse.js` xử lý khóa chuột, chuyển động và thống kê F3.
