@@ -270,6 +270,10 @@ export function recorder(mouse, coarse) {
       targetTick: 128,
       // The panel's refresh, so a 60 Hz lock doesn't read as a missed 16 ms budget.
       vsyncMs: round(frame.p50),
+      // Against the measured refresh, not a hard-coded 60 Hz: on a 60 Hz panel
+      // every healthy frame is 17 ms, so a 16.7 ms threshold flags everything.
+      droppedFrames: data.filter((r) => r.dt > frame.p50 * 1.5).length,
+      stutterFrames: data.filter((r) => r.dt > frame.p50 * 2.5).length,
       over16ms: data.filter((r) => r.dt > 1000 / 60).length,
       over33ms: data.filter((r) => r.dt > 1000 / 30).length,
       over50ms: data.filter((r) => r.dt > 50).length,

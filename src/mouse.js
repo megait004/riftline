@@ -8,9 +8,27 @@ export function mouseInput(canvas, prefs, active, onLook, onUnlock, onDrag) {
   let mode = '',
     generation = 0,
     awaitingEvent = false
+  let armed = false
+  // A refused lock is usually a stale activation or Chrome's cooldown after Esc.
+  // The next real click always carries activation, so keep a one-shot listener
+  // instead of dropping the player into drag aiming for the rest of the match.
+  function armRetry() {
+    if (armed) return
+    armed = true
+    canvas.addEventListener(
+      'pointerdown',
+      () => {
+        armed = false
+        if (active() && !locked) request()
+      },
+      { once: true, capture: true },
+    )
+  }
   function fallback() {
     pending = false
-    if (!active() || locked || drag) return
+    if (!active() || locked) return
+    if (canvas.requestPointerLock) return armRetry()
+    if (drag) return
     drag = true
     onDrag()
   }
@@ -40,6 +58,7 @@ export function mouseInput(canvas, prefs, active, onLook, onUnlock, onDrag) {
         }
         await promise
         if (generation === id && recognized) mode = 'RAW'
+        if (document.pointerLockElement !== canvas && id === generation) fallback()
         return
       } catch (error) {
         if (id !== generation || !active()) return
@@ -63,7 +82,8 @@ export function mouseInput(canvas, prefs, active, onLook, onUnlock, onDrag) {
   // Promise implementations also emit this event on rejection, sometimes
   // after the retry has succeeded. Only legacy calls need this handler.
   document.addEventListener('pointerlockerror', () => {
-    if (awaitingEvent) fallback()
+    awaitingEvent = false
+    fallback()
   })
   function release() {
     window.removeEventListener('pointerrawupdate', rawMove)
@@ -100,10 +120,14 @@ export function mouseInput(canvas, prefs, active, onLook, onUnlock, onDrag) {
     request,
     release,
     retry() {
-      if (drag) request()
+      if (!locked) request()
     },
     status() {
-      return locked ? mode + (fast ? ' · pointerrawupdate' : ' · mousemove') : drag ? 'KÉO CHUỘT' : '…'
+      return locked
+        ? mode + (fast ? ' · pointerrawupdate' : ' · mousemove')
+        : drag
+          ? 'KÉO CHUỘT'
+          : 'CHƯA KHÓA · BẤM ĐỂ KHÓA'
     },
   }
 }

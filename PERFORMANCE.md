@@ -219,3 +219,11 @@ Cách tích hợp khi cần (đã dựng sẵn trong repo):
 ### Đã vá từ số liệu này
 `Match.warmSpawn(agent)` render 2×2 toàn scene ngay khi một đặc vụ địch xuất hiện lần đầu, để chương trình skinning + viền outline biên dịch **trong khung spawn** (sau đếm ngược) thay vì giữa lúc giao tranh. `devMode().worstFrames` giờ ghi kèm `programs / geometries / textures` của đúng khung chậm, nên lần sau khung 300 ms sẽ tự khai báo nó vừa biên dịch gì.
 
+
+## Dump Iris Xe lần 2 (1256×919, quality 0, dao PRIME): pointer lock bị từ chối
+
+- `mouse.source = "KÉO CHUỘT"`, finding "Trình duyệt không khóa chuột" → `requestPointerLock` bị Chrome từ chối (activation cũ hoặc đang trong thời gian chờ sau Esc). Hệ quả: chỉ ngắm được khi **giữ chuột trái** (`drag && e.buttons`), nên cảm giác "lag/không điều khiển được".
+- Đã sửa: khi bị từ chối, `mouse.js` giữ một listener `pointerdown` một lần — cú bấm thật kế tiếp luôn có activation nên khoá lại được; `pointerlockerror` cũng đi qua đường này; trạng thái hiện "CHƯA KHÓA · BẤM ĐỂ KHÓA". Kiểm chứng bằng cách giả lập lần request đầu bị `NotAllowedError`: trước `CHƯA KHÓA` (1 lần gọi) → sau cú bấm `LOCK · mousemove` (2 lần gọi, `pointerLockElement` = canvas).
+- `over16ms` tính theo ngưỡng cứng 16,7 ms nên trên màn 60 Hz (khung lành 17 ms) luôn báo ~50%. Thay bằng `droppedFrames` (> 1,5× vsync đo được) và `stutterFrames` (> 2,5×); `over16ms` giữ lại cho tương thích.
+- Khung chậm nhất trong phiên này là 49,1 ms, `longTasks 0`, `programs 46` — không còn cú 313 ms biên dịch shader như dump trước, tức `warmSpawn` đã dời chi phí đó về khung spawn.
+
