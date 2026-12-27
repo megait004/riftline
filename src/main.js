@@ -20,6 +20,26 @@ import { install, suspend } from './api.js'
 
 const $ = (id) => document.getElementById(id)
 const coarse = matchMedia('(pointer:coarse)').matches
+// Intel iGPUs drop the D3D11 device under sustained load: start them one quality
+// step lower with shadows off instead of waiting for a TDR to kill the tab.
+const integrated = (() => {
+  try {
+    const probe = document.createElement('canvas').getContext('webgl2')
+    if (!probe) return false
+    const info = probe.getExtension('WEBGL_debug_renderer_info')
+    if (!info) return false
+    const name = String(probe.getParameter(info.UNMASKED_RENDERER_WEBGL))
+    probe.getExtension('WEBGL_lose_context')?.loseContext()
+    if (/swiftshader|llvmpipe/i.test(name)) return false
+    // Intel iGPUs plus AMD APUs, which report as plain "Radeon(TM) Graphics".
+    return (
+      /intel|iris|uhd graphics|xe graphics/i.test(name) ||
+      /radeon\(tm\) graphics|radeon vega|radeon 6\d\dm|radeon 7\d\dm|radeon 8\d\dm/i.test(name)
+    )
+  } catch {
+    return false
+  }
+})()
 const defaults = {
   ...viewDefaults,
   primary: 0,
@@ -34,7 +54,8 @@ const defaults = {
   gaiaWindow: 5,
   nickname: '',
   wheelJump: 'both',
-  quality: coarse ? 0 : 1,
+  quality: coarse ? 0 : integrated ? 3 : 1,
+  shadows: integrated ? 0 : 1,
   outline: 1,
   reticle: '#58ffe4',
   reduced: +matchMedia('(prefers-reduced-motion:reduce)').matches,
@@ -138,7 +159,7 @@ $('wheelJump').onchange = () => {
   wheelHint()
   save('settings', prefs)
 }
-const settings = ['sens', 'vol', 'quality', 'reticle', 'outline', 'reduced', 'raw', 'gaiaWindow', 'opAds']
+const settings = ['sens', 'vol', 'quality', 'reticle', 'outline', 'reduced', 'raw', 'gaiaWindow', 'opAds', 'shadows']
 function apply(init = false) {
   save('settings', prefs)
   document.documentElement.style.setProperty('--aim', prefs.reticle)
@@ -152,7 +173,7 @@ function apply(init = false) {
   for (let id of settings) $(id).value = prefs[id]
   for (let id of ['sens', 'vol']) $(id + 'Value').textContent = +prefs[id].toFixed(1) + '%'
   $('valoSens').value = +((prefs.sens * 0.000022) / MOUSE_UNIT).toFixed(3)
-  if (game && game.optionsQuality !== prefs.quality) game.resize()
+  if (game && (game.optionsQuality !== prefs.quality || game.options.shadows !== prefs.shadows)) game.resize()
 }
 for (let id of settings)
   $(id).oninput = () => {
@@ -668,7 +689,26 @@ function advance(now) {
   }
 }
 function frame() {
-  requestAnimationFrame(frame)
+  $('gl').addEventListener('webglcontextlost', (event) => {
+  event.preventDefault()
+  perf.note('context-lost')
+  if (phase === 'live') pause()
+  toast('Card đồ họa bị ngắt kết nối. Đang khôi phục…', 6000)
+})
+$('gl').addEventListener('webglcontextrestored', () => {
+  perf.note('context-restored')
+  try {
+    if (game) {
+      game.ready = false
+      game.resize()
+      game.warmup()
+    }
+  } catch (err) {
+    console.warn('Không dựng lại được cảnh sau khi mất card đồ họa.', err)
+  }
+  toast('Đã khôi phục card đồ họa. Bấm TIẾP TỤC để chơi tiếp.', 6000)
+})
+requestAnimationFrame(frame)
   if (dialog === 'viewmodel') return fittingRoom.draw(performance.now())
   if (phase !== 'live') return
   const t = performance.now()
@@ -715,7 +755,12 @@ if (location.protocol !== 'file:' && 'requestIdleCallback' in window) {
       ensureGame()
       game.prepare()
       requestIdleCallback(() => {
-        if (phase === 'home' && !dialog && !game.ready) game.warmup()
+        if (phase !== 'home' || dialog || game.ready) return
+        try {
+          game.warmup()
+        } catch (err) {
+          console.warn('Không đun nóng được shader trước trận.', err)
+        }
       })
     } catch (e) {
       console.warn('Không thể chuẩn bị trước WebGL.', e)

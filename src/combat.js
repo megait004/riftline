@@ -97,7 +97,7 @@ export class Match {
     const q = this.options.quality
     const aspect = innerWidth / innerHeight
     this.resolution.resize(q, innerWidth, innerHeight, devicePixelRatio)
-    this.renderer.shadowMap.enabled = q > 0
+    this.renderer.shadowMap.enabled = q > 0 && this.options.shadows !== 0
     this.renderer.shadowMap.type = q === 3 ? T.BasicShadowMap : T.PCFShadowMap
     this.renderer.shadowMap.needsUpdate = true
     this.camera.aspect = this.hands.aspect = aspect
@@ -141,8 +141,12 @@ export class Match {
     this.effects.streaks.count = this.effects.scars.count = 1
     r.setViewport(0, 0, 2, 2)
     r.shadowMap.needsUpdate = false
+    // The idle warmup runs on the home screen, before a match fills in the
+    // magazine and viewmodel state poseWeapon reads.
+    if (!this.ammo) this.ammo = guns.map((g) => ({ mag: g.size, reserve: g.stock }))
+    this.swapDuration = this.swapDuration || 1
     const gun = this.gun,
-      aim = this.aim,
+      aim = this.aim || 0,
       zoom = this.zoom
     try {
       r.render(this.scene, this.camera)
@@ -164,6 +168,8 @@ export class Match {
       this.pose()
       r.render(this.view, this.hands)
       this.ready = true
+    } catch (err) {
+      console.warn('Warmup bỏ qua:', err)
     } finally {
       this.gun = gun
       this.aim = aim

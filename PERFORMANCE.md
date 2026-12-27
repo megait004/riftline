@@ -82,3 +82,35 @@ Dùng Chrome trên Windows, cửa sổ 1920 × 1080, thử xoay góc nhìn lặp
 Các cột tóm tắt lấy trung vị của ba lượt. Chia bản đồ theo ô giúp loại vật thể ngoài góc nhìn và tăng số lượt gọi vẽ trung vị từ 66 lên 78. Vẽ trời sau vật thể đặc giúp bỏ qua vùng đã bị che. Tạo sẵn shader và dữ liệu hiệu ứng khi vào trận giảm việc phát sinh trong phát súng đầu. Thời gian cập nhật HUD trung vị giảm từ 0,3 xuống 0,1 ms. Tốc độ thực tế vẫn phụ thuộc GPU, trình duyệt và màn hình.
 
 Chạy `bun run bench` để đo lại [kịch bản xoay camera](tests/bench.mjs) và `bun run test` để kiểm tra game cùng [báo cáo console](tests/perf.mjs). Trên PowerShell, đặt `$env:QUALITY='3'` trước khi đo để thử chế độ Thi đấu.
+
+## Sự cố mất D3D11 device trên GPU tích hợp (27/12/2026)
+
+Triệu chứng: tab Chrome tự đóng ("Aw, Snap") khi đang chơi trên Intel Iris Xe (driver 32.0.101.7092, Windows 10 19044). Minidump trong Crashpad có mã `0x0517A7ED` (V8 fatal) và `0x80000003` (int3/CHECK) với module `d3d11.dll`, `D3DCompiler_47.dll`, `igd10iumd64.dll`, `igd12um64xel.dll`; `chrome://gpu` báo "Some drivers are unable to reset the D3D device in the GPU process sandbox" và bật workaround `exit_on_context_lost`. Tức là mất device D3D11 (TDR/VRAM) thì Chrome thoát luôn GPU process, tab WebGL chết theo.
+
+Ba thay đổi để giảm xác suất và không chết im lặng:
+
+1. **Mặc định nhẹ hơn cho GPU tích hợp.** `src/main.js` dò `WEBGL_debug_renderer_info` ngay khi nạp trang; nếu là Intel (Iris/UHD/Xe) hoặc AMD APU ("Radeon(TM) Graphics", Vega, 6xxM–8xxM) thì mức đồ họa mặc định là **3 (Thi đấu · Ưu tiên FPS)** và **tắt bóng đổ**. Có thêm mục Cài đặt → Bóng đổ (Bật/Tắt) để đổi lại.
+2. **Warmup không được làm hỏng phiên.** `Match.warmup()` bọc `try/catch`, và lời gọi trong `requestIdleCallback` ở cuối `src/main.js` cũng bọc riêng. Bản deploy cũ ném `inspectDuration[1] undefined` tại `cycleSheriff` → `game.ready` không bao giờ true → shader biên dịch ở phát bắn đầu tiên giữa trận (stall lớn, dễ vượt TDR). Nay warmup render thử **mọi skin súng, dao và pose scope Operator** nên không còn lần biên dịch đầu tiên nào trong trận.
+3. **Bắt sự kiện mất/khôi phục context.** `webglcontextlost` → `preventDefault()`, tạm dừng trận, toast "Card đồ họa bị ngắt kết nối. Đang khôi phục…"; `webglcontextrestored` → `ready = false`, `resize()`, `warmup()`, toast nhắc bấm TIẾP TỤC. `devMode()` có thêm `errors` (6 mục gần nhất: context-lost/context-restored/window error/unhandledrejection) và `heap` (used/peak/limit MB).
+
+### Số đo (máy test: AMD Radeon iGPU qua ANGLE D3D11, 1280×720)
+
+| Cấu hình | Chiều rộng buffer | GPU p50/p95 (ms) | Frame p50/p95/max | FPS |
+| --- | ---: | --- | --- | ---: |
+| Mặc định mới (tự phát hiện iGPU: mức 3, không bóng) | 1100 | 1,16 / 1,44 | 6,1 / 6,2 / 6,4 | 165 |
+| Mức 1 + bóng đổ (mặc định cũ) | 1280 | 1,26 / 1,54 | 6,1 / 6,2 / 6,4 | 165 |
+| Mức 3 + bóng đổ | 1100 | 1,13 / 1,76 | 6,1 / 6,3 / 6,7 | 165 |
+
+`bun run bench`: 165 fps, `firstClickMs` 8,7 ms, dt p50/p95/p99 = 6/7/7,4 ms (không khung nào > 250 ms). `bun run bench:frames`: 347–357 fps ở 1920×1080 với 4 đối thủ.
+
+Lưu ý: máy đo là AMD iGPU; cấu hình Intel Iris Xe + Win10 21H2 + DPTF trong báo cáo gốc **chưa đo lại được** vì không có máy đó. Phần còn nghi ngờ: driver Intel và DPTF vẫn có thể reset device; các thay đổi trên chỉ giảm tải và đảm bảo game dừng lại báo lỗi thay vì chết im lặng.
+
+
+### Truy nguyên lỗi warmup còn sót trên bản live
+
+`devMode()` của bản deploy 524043fa trả `errors: []` nhưng console có dòng `Warmup bỏ qua: TypeError: Cannot read properties of undefined (reading '1')` (đã bị `try/catch` mới bắt lại nên phiên không chết). Tái hiện được bằng Playwright: mở trang, **đứng ở sảnh chờ ~4 s** (đường `requestIdleCallback` gọi `warmup()` trước khi vào trận) là lỗi xuất hiện; bấm vào trận ngay thì không.
+
+Nguyên nhân: `sheriff.js:148` — `g.ammo[1].mag`, mà `this.ammo` chỉ được tạo trong `resetLife()` (chạy khi bắt đầu trận). Warmup trên sảnh đi qua `poseWeapon → cycleSheriff` khi lặp qua khẩu Sheriff nên `g.ammo` còn `undefined`. Không liên quan `inspectDuration`.
+
+Sửa: `Match.warmup()` tự tạo `this.ammo` và `this.swapDuration` nếu chưa có; `cycleSheriff` đọc `g.ammo?.[1]?.mag ?? 0`. Đo lại: đứng sảnh 3,5 s rồi vào luyện, bắn + đổi súng → console sạch, `devMode().errors = []`, tps 128.
+

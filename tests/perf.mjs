@@ -29,7 +29,12 @@ try {
   assert.equal(first.version, 3)
   assert.deepEqual(first.device.viewport, [1920, 1080])
   assert.ok(first.device.scale >= 0.76 && first.device.scale <= 1)
-  assert.equal(first.device.width, Math.floor(first.device.scale * 1920))
+  // Integrated GPUs default to quality 3, which caps the drawing buffer by both
+  // the device-pixel-ratio limit and the megapixel budget.
+  const cap = [0.7, 1, 1.65, 0.86][first.device.quality]
+  const budget = [0.92, 2.2, 4.3, 1.45][first.device.quality] * 1e6
+  const base = Math.min(1, cap, Math.sqrt(budget / (1920 * 1080)))
+  assert.ok(Math.abs(first.device.width - Math.floor(1920 * base * first.device.scale)) <= 1)
   assert.ok(first.frameMs.n >= 30)
   assert.ok(first.vsyncMs >= 6 && first.vsyncMs <= 34)
   assert.ok(first.overBudget >= first.over33ms, 'every 33 ms miss also misses the refresh budget')
@@ -47,7 +52,11 @@ try {
   await p.selectOption('#quality', '3')
   await p.click('#close')
   await p.click('#resume')
-  await p.waitForTimeout(1000)
+  await p.waitForTimeout(400)
+  // The sample window only restarts on an actual quality change; integrated
+  // GPUs already start at 3, so reset it explicitly before measuring.
+  await p.evaluate(() => devMode('reset'))
+  await p.waitForTimeout(600)
   await p.keyboard.press('p')
   const fast = await p.evaluate(() => devMode())
   assert.equal(fast.device.quality, 3)

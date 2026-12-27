@@ -145,7 +145,7 @@ export function cycleSheriff(g, m, t, kick) {
   m.trigger = rig.trigger
   const p = m.root.position,
     r = m.root.rotation
-  const idx = g.ammo[1].mag + 1 - smooth(0, 0.095, g.recoilTime)
+  const idx = (g.ammo?.[1]?.mag ?? 0) + 1 - smooth(0, 0.095, g.recoilTime)
   const reduced = g.options.reduced
   const progress = g.swap ? 1 - g.swap / g.swapDuration : 1
   const draw = g.swap && g.swapDuration > 0.35 && !reduced

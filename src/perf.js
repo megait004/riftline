@@ -107,6 +107,8 @@ export function recorder(mouse, coarse) {
     dispatch = -1,
     click = -1,
     clamped = 0
+  const errors = []
+  let heapPeak = 0
   let software = null,
     device = null,
     startTime = 0,
@@ -115,6 +117,12 @@ export function recorder(mouse, coarse) {
     online = false
   const canObserve =
     typeof PerformanceObserver !== 'undefined' && PerformanceObserver.supportedEntryTypes.includes('longtask')
+  function note(kind, message = '') {
+    errors.push({ t: Math.round(performance.now()), kind, message: String(message).slice(0, 140) })
+    if (errors.length > 6) errors.shift()
+  }
+  window.addEventListener('error', (e) => note('error', e.message))
+  window.addEventListener('unhandledrejection', (e) => note('rejection', e.reason?.message || e.reason))
   if (canObserve) {
     const observer = new PerformanceObserver((list) => {
       for (const e of list.getEntries()) {
@@ -300,6 +308,14 @@ export function recorder(mouse, coarse) {
         triangles: r.tri,
         action: r.action,
       })),
+      errors: errors.slice(),
+      heap: performance.memory
+        ? {
+            usedMB: Math.round(performance.memory.usedJSHeapSize / 1048576),
+            peakMB: Math.round(heapPeak / 1048576),
+            limitMB: Math.round(performance.memory.jsHeapSizeLimit / 1048576),
+          }
+        : null,
       findings,
       note: 'Khoảng cách giữa hai khung có thể do khung trước. Số đo chuột kết thúc sau khi gửi lệnh WebGL, chưa tính thời gian màn hình hiển thị.',
     }
@@ -376,7 +392,10 @@ export function recorder(mouse, coarse) {
     },
     poll() {
       backlog?.poll()
+      const heap = performance.memory
+      if (heap && heap.usedJSHeapSize > heapPeak) heapPeak = heap.usedJSHeapSize
     },
+    note,
     begin(t) {
       const prev = rows[(seq + capacity - 1) % capacity]
       row = rows[seq % capacity]
