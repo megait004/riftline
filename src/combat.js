@@ -141,12 +141,33 @@ export class Match {
     this.effects.streaks.count = this.effects.scars.count = 1
     r.setViewport(0, 0, 2, 2)
     r.shadowMap.needsUpdate = false
+    const gun = this.gun,
+      aim = this.aim,
+      zoom = this.zoom
     try {
       r.render(this.scene, this.camera)
       r.render(this.power.interior.scene, this.camera)
       r.render(this.view, this.hands)
+      // Every skin, the knife and the scope pose compile here instead of on the
+      // first swap or the first right click inside a match.
+      for (const [index, model] of this.models.entries()) {
+        this.gun = index
+        for (const skin of model.select ? [0, 1, 2] : [0]) {
+          model.select?.(skin)
+          this.aim = index === OP ? 1 : 0
+          this.pose()
+          r.render(this.view, this.hands)
+        }
+      }
+      this.aim = 1
+      this.gun = OP
+      this.pose()
+      r.render(this.view, this.hands)
       this.ready = true
     } finally {
+      this.gun = gun
+      this.aim = aim
+      this.zoom = zoom
       r.shadowMap.needsUpdate = true
       r.setViewport(viewport)
       for (const o of hidden) o.visible = false
@@ -479,7 +500,7 @@ export class Match {
       !this.power.ult &&
       !!guns[this.gun].ads &&
       this.zoom &&
-      (this.gun !== OP || this.recoilTime >= OP_BOLT_END) &&
+      (this.gun !== OP || (this.options.opAds !== 0 && this.recoilTime >= OP_BOLT_END)) &&
       !this.reload &&
       !this.swap &&
       !this.dash &&
@@ -1028,6 +1049,7 @@ export class Match {
     this.models.forEach((v, i) => (v.root.visible = i === this.gun))
     if (this.gun === 0) m.select(this.options.rifleSkin)
     if (sniper) m.select(this.options.opSkin)
+    this.gunArms.scale.setScalar(this.gun === 2 ? 0.86 : 1)
     if (this.gun === 2) return wield(this, m, this.options.reduced ? 0 : 1)
     const t = 1 - this.reload / guns[this.gun].reload
     const drop = pistol ? 0 : T.MathUtils.smootherstep(this.swap / this.swapDuration, 0.53, 1) * 0.425

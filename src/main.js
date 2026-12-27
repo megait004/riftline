@@ -26,6 +26,7 @@ const defaults = {
   sheriffSkin: 2,
   rifleSkin: 2,
   opSkin: 1,
+  opAds: 1,
   agent: 0,
   sens: 100,
   raw: 1,
@@ -137,7 +138,7 @@ $('wheelJump').onchange = () => {
   wheelHint()
   save('settings', prefs)
 }
-const settings = ['sens', 'vol', 'quality', 'reticle', 'outline', 'reduced', 'raw', 'gaiaWindow']
+const settings = ['sens', 'vol', 'quality', 'reticle', 'outline', 'reduced', 'raw', 'gaiaWindow', 'opAds']
 function apply(init = false) {
   save('settings', prefs)
   document.documentElement.style.setProperty('--aim', prefs.reticle)

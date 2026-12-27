@@ -41,7 +41,7 @@ function slashTrail(root, edge) {
     geo,
     new T.MeshBasicMaterial({
       transparent: true,
-      opacity: 0.54,
+      opacity: 0.72,
       depthWrite: false,
       vertexColors: true,
       blending: T.AdditiveBlending,
@@ -57,7 +57,7 @@ function slashTrail(root, edge) {
   return (phase, show) => {
     if (!show || phase < times[0]) size = 0
     if (show) {
-      while (size > 0 && phase - times[size - 1] > 0.145) size--
+      while (size > 0 && phase - times[size - 1] > 0.2) size--
       size = Math.min(n, size + 1)
       times.copyWithin(1, 0, size - 1)
       positions.array.copyWithin(6, 0, (size - 1) * 6)
@@ -148,10 +148,10 @@ export function wield(g, m, weight) {
     rise = riseAt(g.walkTime, g.options.vmStyle)
   const squeeze = Math.min(1, g.camera.aspect / 1.53)
   const phase = 1 - g.shotDelay / (g.heavy ? 0.79 : 0.48)
-  const strike = smooth(phase, 0.07, 0.32) - smooth(phase, 0.44, 1)
-  const windup = smooth(phase, 0, 0.095) - smooth(phase, 0.095, 0.23)
+  const strike = smooth(phase, 0.05, 0.28) - smooth(phase, 0.42, 1)
+  const windup = smooth(phase, 0, 0.06) - smooth(phase, 0.06, 0.17)
   const arc = Math.sin(strike * Math.PI)
-  const forward = g.heavy ? 0.145 : 0.52
+  const forward = g.heavy ? 0.145 : 0.62
   const dir = g.heavy ? 1 : g.slash
   grip.position.set(
     (x + offsetX + stride * bob * 0.013 + windup * 0.068 - forward * strike) * squeeze - g.swayX * sway,
@@ -167,7 +167,7 @@ export function wield(g, m, weight) {
   grip.rotation.set(
     -0.08 - 0.26 * strike,
     turn - 0.26 * windup + strike * (g.heavy ? 1.32 : 1.04),
-    roll + 0.042 * stride * bob + 0.41 * windup + strike * (g.heavy ? 0.51 : 1.22 + 0.56 * dir),
+    roll + 0.042 * stride * bob + 0.41 * windup + strike * (g.heavy ? 0.62 : 1.5 + 0.7 * dir),
     'YXZ',
   )
   m.swivel.position.copy(grip.position)
