@@ -1049,20 +1049,20 @@ export class Match {
     const x = lerp((sniper ? 0.239 : pistol ? 0.18 : 0.274) * Math.min(1, this.camera.aspect), 0, a)
     const y = lerp(
       sniper ? -0.172 : pistol ? -0.082 : -0.166,
-      sniper ? -0.063 : pistol ? -0.079 : this.options.rifleSkin === 1 ? -0.093 : -0.083,
+      sniper ? -0.063 : pistol ? -0.079 : -0.125,
       a,
     )
     m.root.position.set(
       x,
       y - drop,
-      lerp(sniper ? -0.648 : pistol ? -0.451 : -0.481, sniper ? -0.555 : pistol ? -0.345 : -0.407, a) +
+      lerp(sniper ? -0.648 : pistol ? -0.451 : -0.481, sniper ? -0.555 : pistol ? -0.345 : -0.74, a) +
         this.shove * (sniper ? 0.078 : pistol ? 0.046 : 0.055),
     )
     m.root.rotation.set(
       this.shove * (sniper ? 0.122 : pistol ? 0.54 : 3.5 * DEG) +
-        (this.gun === 0 ? 0.131 : -0.008) * (1 - a) -
+        (this.gun === 0 ? 0.131 * (1 - a) + 0.24 * a : -0.008 * (1 - a)) -
         drop,
-      (sniper ? 0.157 : pistol ? 0.071 : 0.12) * (1 - a),
+      (sniper ? 0.157 * (1 - a) : pistol ? 0.071 * (1 - a) : 0.12 * (1 - a) - 0.06 * a),
       -0.026 * (1 - a) + roll - (this.gun === 0 ? 1.2 * DEG * this.shove : 0),
       'YXZ',
     )

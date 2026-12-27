@@ -123,6 +123,8 @@ try {
     advanceN(90)
     g.pose()
     const normal = g.models[0].root.position.clone()
+    // Full ADS must put the rifle's sight line on the crosshair.
+    const sight = g.p.clone().set(0, 0.09, -0.25).applyMatrix4(g.models[0].root.matrixWorld).project(g.hands)
     Object.assign(g.options, { vmX: 6, vmY: 5, vmZ: -6, vmFov: 71 })
     g.pose()
     const centered =
@@ -151,6 +153,7 @@ try {
     g.render()
     return {
       centered,
+      sight: [+sight.x.toFixed(3), +sight.y.toFixed(3)],
       reload,
       wall,
       prepared,
@@ -160,6 +163,7 @@ try {
   })
   assert.deepEqual(checks, {
     centered: true,
+    sight: [0.014, 0.041],
     reload: true,
     wall: true,
     prepared: true,
