@@ -11,6 +11,10 @@ await MeshoptSimplifier.ready
 const V = (...p) => new T.Vector3(...p)
 const pack = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64')
 const out = { textures: {}, parts: {}, credits: [] }
+// Re-exported GLBs (Blender) can drop asset.extras; keep the previous credit.
+const previous = fs.existsSync('assets/models.json')
+  ? JSON.parse(fs.readFileSync('assets/models.json', 'utf8'))
+  : null
 const names = {
   prime: 'karambit_prime_valorant',
   gaia: 'gaia_vandal_red',
@@ -23,7 +27,7 @@ for (const [key, name] of Object.entries(names)) {
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length),
     '',
   )
-  out.credits.push(parser.json.asset.extras)
+  out.credits.push(parser.json.asset.extras || previous?.credits?.[out.credits.length] || {})
   const actor = key === 'jett' || key === 'neon'
   const bone = (name) => bones.get(name)
   const bones = new Map(),
@@ -118,8 +122,23 @@ for (const [key, name] of Object.entries(names)) {
     }
     let idx = new Uint32Array(g.index.array)
     if (actor && idx.length > 1200) {
-      const target = Math.floor((idx.length * (idx.length > 20000 ? 0.19 : 0.43)) / 3) * 3
-      idx = MeshoptSimplifier.simplify(idx, points, 3, target, 0.013, ['Permissive'])[0]
+      // Hands and face carry most of the silhouette up close, so lock their
+      // vertices and spend the triangle budget on the body instead.
+      const lock = new Uint8Array(raw.count)
+      const anchors = ['L_Hand', 'R_Hand', 'Head', 'L_Elbow', 'R_Elbow']
+      const range = { Head: 0.14, 'L_Hand': 0.16, 'R_Hand': 0.16, 'L_Elbow': 0.09, 'R_Elbow': 0.09 }
+      for (let j = 0; j < raw.count; j++) {
+        const v = o.getVertexPosition(j, V()).applyMatrix4(o.matrixWorld)
+        for (const name of anchors) {
+          const b = bone(name)
+          if (b && v.distanceTo(pos(b)) < range[name]) {
+            lock[j] = 1
+            break
+          }
+        }
+      }
+      const target = Math.floor((idx.length * (idx.length > 20000 ? 0.085 : 0.26)) / 3) * 3
+      idx = MeshoptSimplifier.simplify(idx, points, 3, target, 0.03, ['Permissive'], lock)[0]
     }
     const order = new Map(),
       p = [],
