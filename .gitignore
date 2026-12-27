@@ -25,3 +25,4 @@ NEON - ALL ABILITIES EXPLAINED! - the1ZK - VALORANT (720p, h264).mp4
 clips/*.mp4
 clips/frames/
 test-results/clips/
+bench/*.wasm

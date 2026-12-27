@@ -176,3 +176,35 @@ Sau khi sửa (mọi `onended` đều disconnect): **600 phát → 2 node**, ch�
 
 `devMode().resources.audio` giờ báo số node audio đang sống để theo dõi tiếp.
 
+
+## WebAssembly: đo trước khi port (bench/raycast.mjs, bench/blend.mjs)
+
+Ngân sách frame thực đo trên bản hiện tại (practice, 4 bot, bắn liên tục, 1000×600):
+
+| Hạng mục | p50 | p95 |
+|---|---|---|
+| `simulationMs` (toàn bộ mô phỏng 128 tick) | **0,1 ms** | 0,3 ms |
+| `worldSubmitMs` (three.js duyệt scene + lệnh WebGL) | **0,5 ms** | 1,0 ms |
+| `weaponSubmitMs` | 0,2 ms | 0,4 ms |
+| `hudMs` | 0,1 ms | 0,2 ms |
+| `poseAndEffectsMs` | 0,1 ms | 0,2 ms |
+| `gpuMs` | 0,73 ms | 1,58 ms |
+
+Tổng CPU/khung ~1 ms trên ngân sách 6,9 ms (144 Hz). Phần lớn là ba.js duyệt scene + gọi WebGL, **không phải số học của mình**.
+
+Hai kernel đại diện, cùng thuật toán, JS vs AssemblyScript 0.28 (`-O3 --noAssert --runtime stub`):
+
+| Kernel | JS | WASM | Tỉ lệ |
+|---|---|---|---|
+| Ray vs 32 hitbox (nhánh nhiều, 20 000 tia) | 548 ns/tia | 588 ns/tia | **0,93×** (chậm hơn) |
+| Biến đổi mảng f32 (1 048 576 phần tử) | 880 M phần tử/s | 1316 M phần tử/s | **1,50×** |
+
+Kết luận: **không port gì sang WASM lúc này.** Với 1 tia mỗi phát bắn, chênh lệch 0,04 µs/tia là nhiễu; còn phần chậm thật là submit scene và GPU. WASM chỉ thắng ở vòng lặp số học thẳng, cache-friendly — nếu sau này có hàng trăm bot, particle hàng chục nghìn, hoặc bake texture/procedural mesh lúc tải thì mới đáng.
+
+Cách tích hợp khi cần (đã dựng sẵn trong repo):
+1. Viết kernel bằng AssemblyScript trong `bench/*.ts`, biên dịch `bunx -p assemblyscript asc file.ts -O3 --noAssert --runtime stub -o file.wasm` (`--runtime stub` để không kéo GC; chỉ dùng `--exportRuntime` khi kernel cấp phát chuỗi/đối tượng).
+2. Nhúng vào bundle bằng `Bun.build` với loader base64 (`loader: { '.wasm': 'base64' }`) rồi `WebAssembly.instantiate(bytes)` trong `Match.warmup()`, không tải file rời.
+3. Giữ dữ liệu hai bên ở **cùng một `Float32Array`**: tạo view trên `instance.exports.memory.buffer` (`new Float32Array(memory.buffer, ptr, n)`) và copy một lần khi khởi tạo; nhớ **memory.grow làm mất hiệu lực mọi view cũ**.
+4. Số thực trong AssemblyScript mặc định là `f64`; khai báo `f32` ở mọi biến/hằng nếu muốn khớp `Float32Array`.
+5. Đo lại sau khi port bằng chính hai script bench này, đừng tin cảm giác.
+
