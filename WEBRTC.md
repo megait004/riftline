@@ -6,6 +6,19 @@
 
 Phòng riêng có link duy nhất. Ghép nhanh chọn một phòng công khai còn chỗ. Mỗi người kết nối trực tiếp tới tối đa 7 người khác. Khi hai khách chưa có kênh trực tiếp, ảnh chụp trạng thái từ chủ phòng vẫn chứa vị trí của cả phòng. Nếu không thể kết nối WebRTC với chủ phòng, game sẽ báo lỗi. Dự án dùng STUN và không cấu hình TURN. Một số mạng có NAT hoặc tường lửa nghiêm ngặt có thể không chơi được. Kết nối P2P có thể tiết lộ IP giữa các trình duyệt.
 
+## Thoại
+
+[Thoại](src/voice.js) là kênh audio riêng, không đi qua kênh game. Mỗi cặp người chơi có một `RTCPeerConnection` chỉ audio; bên có `id` nhỏ hơn gửi offer, giống cách ghép kênh game. Tín hiệu dùng chung WebSocket của Durable Object với hai loại tin `voice-description` và `voice-ice`, còn âm thanh đi thẳng P2P và không qua máy chủ.
+
+Chỉ người bấm **MIC** mới vào cuộc gọi: ai bật thì vừa nói vừa nghe những người cùng bật. Tắt tiếng bằng cách bấm lại nút (track bị `enabled = false`, không phải thương lượng lại). Micro cần quyền của trình duyệt và trang chạy trên HTTPS hoặc `localhost`; `_headers` của bản dựng đặt `Permissions-Policy: microphone=(self)`. Vẫn chỉ dùng STUN nên mạng NAT chặt có thể không nghe được.
+
+```js
+window.riftline.voice.enable()   // → Promise<boolean>: xin quyền micro rồi nối tới các peer
+window.riftline.voice.muted      // bật/tắt tiếng
+window.riftline.voice.peers      // số kết nối thoại ở trạng thái connected
+window.riftline.voice.remote     // số luồng audio nhận được còn sống
+```
+
 ## Mô phỏng và độ trễ
 
 - [Vòng lặp](src/main.js) tích lũy thời gian, chạy bước cố định 1/128 giây, tách nhịp vẽ khỏi nhịp mô phỏng. Khi game mở menu, mô phỏng vẫn chạy. Giữ tab chủ phòng hoạt động để hạn chế trình duyệt làm chậm bộ định thời.

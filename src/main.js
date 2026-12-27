@@ -359,6 +359,8 @@ function close() {
 function nav(active) {
   $('home').hidden = $('actions').hidden = active
   gl.hidden = $('hud').hidden = $('hold').hidden = !active
+  $('mic').hidden = !active || !room
+  syncMic()
 }
 function unlock() {
   suspend()
@@ -467,6 +469,19 @@ $('replay').onclick = () => start('quick')
 window.addEventListener('pagehide', () => room?.close())
 $('resume').onclick = resume
 $('hold').onclick = pause
+async function toggleVoice() {
+  if (!room) return toast('Thoại chỉ có trong phòng online.')
+  if (!room.voice.enabled) await room.voice.enable()
+  else room.voice.setMuted(!room.voice.muted)
+  syncMic()
+}
+function syncMic() {
+  const voice = room?.voice,
+    on = !!voice?.enabled && !voice.muted
+  $('mic').setAttribute('aria-pressed', String(on))
+  $('mic').textContent = !voice?.enabled ? 'MIC' : voice.muted ? 'MIC ✕' : 'MIC ●'
+}
+$('mic').onclick = toggleVoice
 $('exit').onclick = $('back').onclick = home
 $('close').onclick = close
 $('veil').onclick = (e) => {
@@ -509,6 +524,7 @@ window.addEventListener('keydown', (e) => {
   e.preventDefault()
   if (e.repeat) return
   if (e.code === 'Escape') return pause()
+  if (e.code === 'KeyM' && room && !keyAction('KeyM')) return toggleVoice()
   triggerKey(keyAction(e.code))
 })
 function triggerKey(key) {
@@ -691,6 +707,28 @@ window.riftline.replay = {
   },
   get playing() {
     return replay.playing
+  },
+}
+window.riftline.voice = {
+  enable: () => room?.voice.enable() ?? false,
+  disable: () => room?.voice.disable(),
+  toggle: toggleVoice,
+  get enabled() {
+    return !!room?.voice.enabled
+  },
+  get muted() {
+    return !!room?.voice.muted
+  },
+  get peers() {
+    return room?.voice.peers ?? 0
+  },
+  get remote() {
+    let live = 0
+    for (const link of room?.voice.links.values() ?? []) {
+      const tracks = link.audio.srcObject?.getAudioTracks() ?? []
+      if (tracks.some((track) => track.readyState === 'live')) live++
+    }
+    return live
   },
 }
 $('replayToggle').onclick = () => replay.toggle()

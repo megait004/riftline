@@ -14,6 +14,9 @@ async function open(n, url) {
       '--disable-background-timer-throttling',
       '--disable-renderer-backgrounding',
       '--enable-unsafe-swiftshader',
+      '--use-fake-device-for-media-stream',
+      '--use-fake-ui-for-media-stream',
+      '--autoplay-policy=no-user-gesture-required',
     ],
   })
   browsers.push(b)
@@ -290,6 +293,32 @@ try {
   }
   await third.close()
   await Promise.all([size(host, 2), size(guest, 2)])
+  const enabled = await Promise.all([host, guest].map((p) => p.evaluate(() => window.riftline.voice.enable())))
+  assert.deepEqual(enabled, [true, true], 'getUserMedia must be allowed by the response headers')
+  for (const p of [host, guest]) {
+    let audible = false
+    for (let i = 0; i < 50 && !audible; i++) {
+      await p.waitForTimeout(400)
+      audible = await p.evaluate(async () => {
+        if (window.riftline.voice.remote < 1) return false
+        const pc = [...window.links].find((c) => !c.sctp && c.connectionState === 'connected')
+        if (!pc) return false
+        let bytes = 0
+        for (const stat of (await pc.getStats()).values())
+          if (stat.type === 'inbound-rtp' && stat.kind === 'audio') bytes = stat.bytesReceived
+        return bytes > 0
+      })
+    }
+    assert.equal(audible, true, 'no audible remote track')
+  }
+  const mic = await host.evaluate(() => {
+    document.getElementById('mic').click()
+    const muted = [document.getElementById('mic').textContent, window.riftline.voice.muted]
+    document.getElementById('mic').click()
+    return [muted, window.riftline.voice.muted]
+  })
+  assert.deepEqual(mic, [['MIC ✕', true], false])
+  console.log('PASS voice chat: mic button, mute and remote audio over WebRTC')
   await host.keyboard.press('p')
   await host.waitForSelector('#pause')
   const before = await guest.textContent('#clock')

@@ -77,13 +77,15 @@ export class Handshake extends DurableObject {
       dest.close(4003, 'dropped')
       return
     }
-    if (!['description', 'ice'].includes(msg.kind)) return
+    // Voice links ride the same socket: same two kinds behind a voice- prefix.
+    const kind = typeof msg.kind === 'string' && msg.kind.startsWith('voice-') ? msg.kind.slice(6) : msg.kind
+    if (!['description', 'ice'].includes(kind)) return
     if (
-      msg.kind === 'description' &&
+      kind === 'description' &&
       (msg.body?.type !== (state.id < msg.to ? 'offer' : 'answer') || typeof msg.body.sdp !== 'string')
     )
       return
-    if (msg.kind === 'ice' && (raw.length > 2048 || typeof msg.body?.candidate !== 'string')) return
+    if (kind === 'ice' && (raw.length > 2048 || typeof msg.body?.candidate !== 'string')) return
     if (Date.now() - state.created > 60000) {
       state.count = 0
       state.created = Date.now()

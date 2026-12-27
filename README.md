@@ -10,6 +10,8 @@ Chọn Jett hoặc Neon và nhập biệt danh. **Ghép nhanh** tìm một phòn
 
 Hồi sinh sau 1,5 giây. Vòng xanh báo bảo vệ hồi sinh. Bảo vệ kéo dài tối đa hai giây và mất khi di chuyển hoặc bắn. Nhặt dấu cộng xanh để hồi đầy máu và giáp. Hạ mục tiêu bằng Gaia hoặc Sheriff sẽ nạp đầy băng, còn Operator được cộng tối đa hai viên. Mở menu không dừng trận. Nếu chỉ còn chủ phòng, game quay lại trạng thái chờ. Chủ phòng rời trận sẽ đóng phòng.
 
+**Thoại trong phòng:** bấm nút **MIC** ở góc trên trái (hoặc phím **M**) để bật micro; bấm lần nữa để tắt tiếng, bấm tiếp để mở lại. Ai bật mic thì nói và nghe được những người cùng bật — âm thanh đi thẳng P2P, không qua máy chủ. Trình duyệt cần quyền micro và trang phải chạy trên HTTPS hoặc `localhost`.
+
 Xem [prompt đặc tả cảm giác FPS và kiểm thử độ trễ](FPS-BRIEF.md).
 
 ## Chuột và độ trễ
@@ -133,7 +135,7 @@ Cả đấu trường luyện lẫn Deathmatch dùng [quy tắc Skirmish](src/sk
 
 ## Ghi phiên và phân tích
 
-`window.riftline` (đặt trong `src/api.js`) mở trạng thái trận ra ngoài: `state()`, `players()`, `me()`, `camera()`, `hitboxes(id)`, `visible(id)`, `on('tick'|'hit'|'kill'|'respawn'|'shot'|'flash'|'equip'|'ability')`, `record()`, `aim`, `input` và `replay`.
+`window.riftline` (đặt trong `src/api.js`) mở trạng thái trận ra ngoài: `state()`, `players()`, `me()`, `camera()`, `hitboxes(id)`, `visible(id)`, `on('tick'|'hit'|'kill'|'respawn'|'shot'|'flash'|'equip'|'ability')`, `record()`, `aim`, `input`, `replay` và `voice`.
 
 `aim` và `input` phục vụ overlay huấn luyện: không phát `KeyboardEvent`, không đổi giao thức mạng. `lock` chỉnh `yaw`/`pitch` ngay trong `syncCamera` mỗi tick — tối đa `strength` (0.28) phần sai số, chặn ở `maxRadPerTick` (0.018 rad) — và tự nhả khi mục tiêu chết, lệch quá `fovDeg` (6°), mất đường ngắm, `dm.blocked` hoặc pause. `lead` bắn đón đầu theo vận tốc (bù đúng 2 tick, bằng watermark lag-comp của mạng), `tremor` rung tay ±rad mỗi tick, `skip` là tỉ lệ tick bỏ không sửa góc.
 

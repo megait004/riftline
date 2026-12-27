@@ -139,7 +139,7 @@ else {
   await writeFile('dist/index.html', html)
   await writeFile(
     'dist/_headers',
-    '/*\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  Permissions-Policy: camera=(), microphone=()\n  X-Frame-Options: DENY\n  Cache-Control: no-cache\n',
+    '/*\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  Permissions-Policy: camera=(), microphone=(self)\n  X-Frame-Options: DENY\n  Cache-Control: no-cache\n',
   )
 }
 await writeFile(filename, html)

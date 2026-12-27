@@ -1,4 +1,5 @@
 import { Peer } from './peer.js'
+import { Voice } from './voice.js'
 export const invitation = () => location.hash.match(/^#join=(p?[a-f0-9]{32})$/)?.[1]
 const $ = (id) => document.getElementById(id)
 const messages = {
@@ -13,6 +14,7 @@ export class Room {
     this.notify = notify
     this.onError = onError
     this.links = new Map()
+    this.voice = new Voice(this)
     this.totals = { received: 0, sent: 0, skipped: 0 }
     this.host = false
     this.status = 'Đang kết nối…'
@@ -41,6 +43,7 @@ export class Room {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg))
   }
   signal(m) {
+    if (typeof m.kind === 'string' && m.kind.startsWith('voice-')) return this.voice.signal(m)
     if (m.kind === 'welcome') {
       this.id = m.id
       this.host = m.id === 0
@@ -89,6 +92,7 @@ export class Room {
       if (e.candidate && !peer.closed) peer.ui.post('ice', e.candidate)
     }
     this.links.set(id, peer)
+    this.voice.add(id)
   }
   synced() {
     clearTimeout(this.timer)
@@ -100,6 +104,7 @@ export class Room {
     for (const k in this.totals) this.totals[k] += p[k]
     p.close()
     this.links.delete(id)
+    this.voice.remove(id)
     if (this.host) this.match.depart(id)
   }
   send(msg, except = -1) {
@@ -139,6 +144,7 @@ export class Room {
     this.closed = true
     clearTimeout(this.timer)
     this.ws?.close(1000)
+    this.voice.close()
     for (const p of this.links.values()) p.close()
     this.links.clear()
   }

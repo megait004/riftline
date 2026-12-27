@@ -60,6 +60,7 @@ try {
     'state',
     'version',
     'visible',
+    'voice',
   ])
   assert.equal(shape.version, 1)
   assert.deepEqual(shape.state, ['tick', 'time', 'me', 'players', 'camera', 'room', 'stats'])
