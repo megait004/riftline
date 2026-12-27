@@ -165,8 +165,11 @@ export function recorder(mouse, coarse) {
     const fast = data.filter((r) => r.distance >= 20)
     const checks = data.filter((r) => r.busyNext != null)
     const busy = checks.filter((r) => r.busyNext).length
+    // A fence still open one frame later is normal while the browser keeps two
+    // frames in flight, so only call it a backlog when the GPU also owns the frame.
+    const gpuShare = video && frame.p50 ? video.p50 / frame.p50 : 0
     const findings = []
-    if (checks.length >= 5 && busy > checks.length * 0.6)
+    if (checks.length >= 5 && busy > checks.length * 0.6 && gpuShare > 0.5)
       findings.push('Nhiều khung vẫn đang xử lý trên GPU khi bắt đầu khung kế tiếp.')
     const audio = audioStats()
     if (audio?.sampleRateHz <= 16000)
@@ -217,7 +220,7 @@ export function recorder(mouse, coarse) {
           }
         : null,
       audio,
-      mode: 'deathmatch-online',
+      mode: currentGame?.dm ? (currentGame.dm.practice ? 'practice' : 'deathmatch-online') : 'menu',
       device: { ...device, viewport: device.viewport.slice() },
       renderScale: metric('scale'),
       launchMs: launch,
@@ -238,7 +241,11 @@ export function recorder(mouse, coarse) {
       worldSubmitMs: metric('world'),
       weaponSubmitMs: metric('hands'),
       gpuMs: video,
-      gpuPendingNextFrame: { samples: checks.length, busy },
+      gpuPendingNextFrame: {
+        samples: checks.length,
+        busy,
+        share: gpuShare ? round(gpuShare) : null,
+      },
       gpuTimerSupported: !!gpu,
       invalidQueries: gpu?.invalid() ?? 0,
       drawCalls: metric('calls'),

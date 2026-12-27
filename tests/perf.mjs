@@ -53,6 +53,14 @@ try {
   assert.ok(fast.seconds < 2)
   await p.evaluate(() => devMode('reset'))
   assert.ok((await p.evaluate(() => devMode())).status)
+  // The report must name the mode it measured, not always say deathmatch.
+  await p.click('#pause [data-open="settings"]')
+  await p.click('#close')
+  await p.click('#exit')
+  await p.waitForSelector('#start')
+  await p.click('#practice')
+  await p.waitForTimeout(700)
+  assert.equal(await p.evaluate(() => devMode().mode), 'practice')
   assert.deepEqual(errors, [])
   console.log('PASS diagnostics, pause, reset, graphics switch')
 } finally {
