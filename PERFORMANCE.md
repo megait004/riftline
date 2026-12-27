@@ -208,3 +208,14 @@ Cách tích hợp khi cần (đã dựng sẵn trong repo):
 4. Số thực trong AssemblyScript mặc định là `f64`; khai báo `f32` ở mọi biến/hằng nếu muốn khớp `Float32Array`.
 5. Đo lại sau khi port bằng chính hai script bench này, đừng tin cảm giác.
 
+
+## Đọc devMode() trên Iris Xe (practice 15 s, 1920×919, quality 0)
+
+- **Nghẽn GPU, không phải CPU.** `frameMs p50 17,1` = đúng vsync 60 Hz; `mainThreadMs p50 4,5` (26% ngân sách); `gpuMs p50 5,03 / p95 8,97 / p99 11,35`; `gpuPendingNextFrame.busy 36/42` → hàng đợi GPU bận 86% số khung. Buffer chỉ **1344×643 (0,7 dpr, 0,86 MP)**, không MSAA, không bóng đổ → đã ở mức nhẹ nhất mà vẫn 55 fps, nên trần là fill rate/shader của iGPU.
+- **Một khung 313,6 ms ngay đầu trận** (`longTasks 1×316 ms`) với `cpuMs 5,1` → thời gian nằm ngoài JS: biên dịch chương trình shader lúc nhân vật địch xuất hiện. Trong phiên đó `programs 42→45`, `geometries 160→170`.
+- **Không rò rỉ:** textures 31, geometries 170, programs 45, audio 0→4, heap 88/191 MB, `errors []`, không `gl` code, không mất context. Bản vá audio (trước đây sau 600 phát là 904 node) đang giữ đúng.
+- **Độ trễ vào→ra:** `latestMoveToSubmitMs p50 12,3` chủ yếu là chờ vsync; sẽ giảm khi GPU time giảm.
+
+### Đã vá từ số liệu này
+`Match.warmSpawn(agent)` render 2×2 toàn scene ngay khi một đặc vụ địch xuất hiện lần đầu, để chương trình skinning + viền outline biên dịch **trong khung spawn** (sau đếm ngược) thay vì giữa lúc giao tranh. `devMode().worstFrames` giờ ghi kèm `programs / geometries / textures` của đúng khung chậm, nên lần sau khung 300 ms sẽ tự khai báo nó vừa biên dịch gì.
+

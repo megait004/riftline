@@ -186,6 +186,7 @@ export class Deathmatch {
       }
       p.guard = slot.guard
       g.rivals.push(p)
+      g.warmSpawn?.(p.agent)
     }
     this.players.push(p)
     this.byId.set(id, p)

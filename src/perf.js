@@ -337,6 +337,9 @@ export function recorder(mouse, coarse) {
         gpuMs: r.gpu == null ? null : round(r.gpu),
         calls: r.calls,
         triangles: r.tri,
+        programs: r.programs,
+        geometries: r.geos,
+        textures: r.tex,
         action: r.action,
       })),
       resources: gpuResources(),
@@ -514,6 +517,9 @@ export function recorder(mouse, coarse) {
       row.hands = t - row.worldStart - row.world
       row.calls = r.calls
       row.tri = r.triangles
+      row.programs = game.renderer.info.programs.length
+      row.geos = game.renderer.info.memory.geometries
+      row.tex = game.renderer.info.memory.textures
       row.sim = sim
       row.ticks = ticks
       row.clamped = clamped

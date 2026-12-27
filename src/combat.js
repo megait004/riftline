@@ -187,6 +187,34 @@ export class Match {
       this.effects.streaks.count = this.effects.scars.count = 0
     }
   }
+  // A rival that appears later still needs its skinning and outline programs; the
+  // first render of that pair would otherwise land in the middle of a fight.
+  warmSpawn(agent) {
+    this.spawnWarm ??= new Set()
+    if (this.spawnWarm.has(agent)) return
+    this.spawnWarm.add(agent)
+    const r = this.renderer,
+      viewport = r.getViewport(new T.Vector4()),
+      hidden = []
+    this.scene.traverse((o) => {
+      if (!o.visible) {
+        hidden.push(o)
+        o.visible = true
+      }
+    })
+    const shadows = r.shadowMap.enabled
+    r.shadowMap.enabled = false
+    r.setViewport(0, 0, 2, 2)
+    try {
+      r.render(this.scene, this.camera)
+    } catch (err) {
+      console.warn('Warmup nhân vật bỏ qua:', err)
+    } finally {
+      r.shadowMap.enabled = shadows
+      r.setViewport(viewport)
+      for (const o of hidden) o.visible = false
+    }
+  }
   cancelInspect() {
     this.inspectPending = false
     this.inspectGun = this.inspectKnife = 0
