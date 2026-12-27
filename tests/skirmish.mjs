@@ -12,6 +12,7 @@ import {
   weaponPulse,
   advanceADS,
 } from '../src/skirmish.js'
+import { M4A1S } from '../src/cs-recoil.js'
 const near = (x, y, err = 1e-7) => assert.ok(Math.abs(x - y) <= err, x + ' vs ' + y)
 near(settleOperator(3.75, 1 / 24, 1 / 24), 1.875)
 near(settleOperator(1.875, 1 / 12, 1 / 24), 0)
@@ -42,7 +43,7 @@ for (const [key, speed, expected] of [
   for (let t = 0; t < 8; t++) updateAccuracy(g, 1 / 128)
   near(rifleSpread(g), expected)
 }
-near(rifleImpulse(0, 1)[1] / DEG, 1.08)
+near(rifleImpulse(0)[1] / DEG, 0.3056)
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
@@ -133,8 +134,7 @@ try {
   near(results.excess, -0.03)
   // Independent cumulative target samples, indexed from shot 1. Yaw units
   // are multiples of 1.6/21 degrees to keep the seventh/third steps exact.
-  const pitch = [0.6, 0.82, 1.22, 1.87, 2.52, 3.3, 4.04, 4.49, 4.51, 4.53, 4.55, 4.57, 4.59]
-  const yaw = [0, 0, 0, 0, 0, 3, 6, 9, 12, 15, 18, 21, 21, 21, 21, 21, 7, -7, -21, -21, -21, -21, -21, -7, 7]
+  // Expected kick after n shots is the CS:GO M4A1-S cumulative pattern.
   const csv = ['mode,shot,tick,pitch_deg,yaw_deg,cone_deg']
   for (const { ads, shots, reset, fov, residual, count } of results.runs) {
     assert.equal(shots.length, 25)
@@ -146,10 +146,9 @@ try {
     )
     assert.deepEqual(reset, [0, 0, 0])
     for (const [i, [tick, p, y, cone]] of shots.entries()) {
-      const raw = Math.min(4.6, pitch[i] ?? 4.49 + (i - 7) * 0.02)
-      const target = ads ? 0.7 * (pitch[i] ?? 4.49 + (i - 7) * 0.02) : raw
-      near(p, target)
-      near(y, ((yaw[i] * 1.6) / 21) * (ads ? 0.7 : 1))
+      const pattern = M4A1S[Math.min(i + 1, M4A1S.length - 1)]
+      near(p, pattern[1])
+      near(y, pattern[0])
       const base = 0.25 + Math.min(3, Math.max(0, i - 2) * 0.35)
       // On the 14th/15th tick the extra fraction of an interval has begun recovering.
       const elapsed = i ? (tick - shots[i - 1][0]) / 128 : 0

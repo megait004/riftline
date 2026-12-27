@@ -69,7 +69,7 @@ try {
       'real mouse deltas must be applied once',
     )
     assert.equal(result.camera, result.yaw)
-    const [yaw, after, shot] = await page.evaluate(() => {
+    const [yaw, after, shot, kickSide] = await page.evaluate(() => {
       const g = window.inspectMatch().game
       const yaw = g.yaw
       const event = new PointerEvent('pointerrawupdate', { pointerType: 'mouse', movementX: 19 })
@@ -84,10 +84,10 @@ try {
       const before = g.stats.shots
       document.getElementById('gl').dispatchEvent(new MouseEvent('mousedown', { button: 0 }))
       window.dispatchEvent(new MouseEvent('mouseup', { button: 0 }))
-      return [yaw, g.camera.rotation.y, g.stats.shots - before]
+      return [yaw, g.camera.rotation.y, g.stats.shots - before, g.kickSide]
     })
     assert.ok(
-      Math.abs(after - yaw + 19 * 0.0022) < 1e-5,
+      Math.abs(after - yaw + 19 * 0.0022 + kickSide) < 1e-5,
       'shot must use current input before the next render',
     )
     assert.equal(shot, 1)

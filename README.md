@@ -211,3 +211,18 @@ Hạ gục = **3 điểm ult**, mỗi điểm ult cần **70 (Jett)** hoặc **6
 
 Sát thương súng đã khớp wiki: Vandal 160/40/34, Sheriff 159/55/46 (xa: 145/50/42), Operator 255/150/120.
 
+
+## Độ giật theo bảng CS:GO
+
+Súng trường và súng lục dùng **pattern CS:GO lấy từ chính bảng recoil của game** (kho [akiver/cs-spray-patterns](https://github.com/akiver/cs-spray-patterns), sinh từ `client.dll`: seed, `m_flRecoilAngle`, `m_flRecoilMagnitude`), không còn ngẫu nhiên:
+
+| Súng trong RIFTLINE | Bảng CS:GO | Pattern |
+| --- | --- | --- |
+| Vandal (súng trường) | `weapon_m4a1_silencer` | 20 phát, cộng dồn: 0,31° → 6,15° (đỉnh 6,35° ở phát 17) |
+| Sheriff (súng lục) | `weapon_deagle` | 7 phát: 1,38° → đỉnh 6,32° ở phát 6 |
+| Operator | `weapon_awp` | giữ đường cong đo từ clip VALORANT (xem dưới) |
+
+Dữ liệu nằm trong `src/cs-recoil.js` (mảng cộng dồn theo độ + hàm `step()` trả về delta mỗi phát theo radian). `src/spray.js` lấy delta đó làm cú giật, nên **mỗi loạt luôn vẽ đúng một hình**, không có `Math.random` trong recoil; phần ngẫu nhiên chỉ còn ở **độ tản** (cone) do di chuyển/không khí.
+
+Lưu ý kỹ thuật: theo tài liệu của kho trên, CS:GO chỉ có pattern cố định cho **súng tự động** (chỉ số recoil chạy 0→63). Súng lục và súng ngắm (Deagle, AWP) mỗi phát bốc một entry ngẫu nhiên trong bảng 64 entry, nên **trong CS:GO bản thân chúng không có pattern cố định**. RIFTLINE lấy spray #0 của bảng Deagle làm pattern cố định; AWP chưa đổi (nếu muốn, có thể dùng magnitude 78 ± 15 của CS với seed cố định).
+

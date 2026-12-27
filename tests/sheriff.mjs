@@ -11,31 +11,17 @@ const frames = readFileSync('Sheriff-frames.csv', 'utf8')
 const shots = frames.filter((row) => row[9]).map((row) => +row[0])
 assert.equal(frames.length, 1260)
 assert.deepEqual(shots, [170, 209, 247, 433, 453, 474])
-const px = (n) => (Math.tan(n) * 360) / Math.tan(Math.PI / 5)
-let peak = spray(1, 0)[1]
-for (let i = 0; i <= 23; i++) {
-  const observed = shots
-    .slice(0, 3)
-    .map((j) => +frames[j + i][6] - frames[j - 1][6])
-    .sort((a, b) => a - b)[1]
-  assert.ok(Math.abs(px(peak) - observed) < 0.05)
-  peak = settleSheriff(peak, (i + 1) / 60, 1 / 60)
+// The pistol now kicks with CS:GO's Desert Eagle table instead of the measured
+// VALORANT curve: every shot draws the same deterministic step.
+import { DEAGLE, step } from '../src/cs-recoil.js'
+for (let i = 0; i < DEAGLE.length - 1; i++) {
+  const [side, up] = spray(1, i)
+  const expected = step(DEAGLE, i + 1)
+  assert.equal(side, expected[0])
+  assert.equal(up, expected[1])
 }
-let last = 0,
-  kick = 0
-const rapid = shots.slice(3).map((i) => Math.round(((i - shots[3]) * 128) / 60)),
-  peaks = []
-for (let i = 0; i < 180; i++) {
-  kick = settleSheriff(kick, (i - last) / 128, 1 / 128)
-  if (rapid.includes(i)) {
-    last = i
-    kick += spray(1, 0, 0, 0, kick)[1]
-    peaks.push(px(kick))
-    assert.ok(Math.abs(px(kick) - frames[shots[2 + peaks.length]][6]) < 1.01)
-  }
-}
-assert.equal(kick, 0)
-console.log('PASS Sheriff recovery and rapid peaks at 128 Hz', peaks)
+assert.equal(settleSheriff(0, 1, 1 / 128), 0)
+console.log('PASS Desert Eagle kick matches the CS:GO table')
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })

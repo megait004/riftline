@@ -1,5 +1,6 @@
 // Angular quantities in the shot model use degrees. Three.js camera angles use radians.
 import { RECOIL_BIAS, RECOIL_RUNNING, recoilSpec } from './valor-spec.js'
+import { M4A1S, DEAGLE, step } from './cs-recoil.js'
 export const DEG = Math.PI / 180
 export const BASE_HFOV = 103
 export const MOUSE_UNIT = 0.07 * DEG
@@ -73,22 +74,22 @@ export function yawTarget(n) {
   const sign = phase < 7 ? 1 : -1
   return sign * 1.6 * (1 - 2 * clip(((phase % 7) - 3) / 3))
 }
-export function rifleImpulse(index, runError = 0, ads = false, current = 0) {
-  const p = VANDAL_PROFILE
-  const scale = 1 + (p.running - 1) * runError
-  const rise = scale * (p.pitch[index] ?? p.tail)
-  const mult = DEG * (ads ? p.ads : 1)
-  const free = Math.max(0, p.ceiling * scale - current / DEG)
-  return [(yawTarget(index + 1) - yawTarget(index)) * mult, Math.min(rise, free) * mult]
+// Deterministic CS:GO patterns: the M4A1-S spray for the rifle and the Desert
+// Eagle table for the pistol. Movement and air add spread, never recoil shape.
+export function rifleImpulse(index) {
+  return step(M4A1S, index + 1)
+}
+export function pistolImpulse(index) {
+  return step(DEAGLE, index + 1)
 }
 export function recoverAngle(kick, elapsed, dt, interval) {
   if (!kick || elapsed <= interval) return kick
   const time = Math.min(dt, elapsed - interval)
   const b = VANDAL_PROFILE.bias * DEG
-  return Math.sign(kick) * Math.max(0, (Math.abs(kick) + b) * Math.exp(-time / VANDAL_PROFILE.decay) - b)
+  return Math.sign(kick) * Math.max(0, (Math.abs(kick) + b) * Math.exp(-time / VANDAL_PROFILE.decay) - b) || 0
 }
 export function absorb(kick, input) {
-  return kick * input < 0 ? Math.sign(input) * Math.min(Math.abs(input), Math.abs(kick)) : 0
+  return (kick * input < 0 ? Math.sign(input) * Math.min(Math.abs(input), Math.abs(kick)) : 0) || 0
 }
 export function updateAccuracy(g, dt) {
   const top = 5.4
