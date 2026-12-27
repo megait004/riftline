@@ -1,53 +1,71 @@
 # RIFTLINE · bản Godot 4.8
 
-Bản port sang Godot, tách khỏi bản web three.js. Mục tiêu trước mắt: giữ **đúng cảm giác súng** của RIFTLINE (bảng giật Vandal thật, hitscan, ADS) trên nền engine native, rồi mới mang dần map, đặc vụ, mạng vào.
+Bản port sang Godot, tách khỏi bản web three.js. Chạy được thành trận: map Cảng Mây rút gọn, 3 bot, súng có **đường cong giật thật của Valorant**, kỹ năng Jett, LAN và P2P WebRTC qua đúng Durable Object đang chạy.
+
+## Cài đặt
+
+Cần Godot 4.8 và plugin WebRTC native (bắt buộc cho mọi nền tảng native):
+
+```sh
+curl -L -o webrtc.zip https://github.com/godotengine/webrtc-native/releases/download/1.2.2-stable/godot-extension-webrtc_native.zip
+python -c "import zipfile;zipfile.ZipFile('webrtc.zip').extractall('godot')"
+```
+
+Plugin nằm ở `godot/addons/webrtc_native/` (DLL trong `lib/` đã được gitignore, tải lại bằng lệnh trên).
 
 ## Chạy
 
 ```sh
+# chơi đơn
 Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64.exe --path godot
+
+# LAN (ENet, không cần plugin)
+… -- --host
+… -- --join 192.168.1.20
+
+# P2P qua Cloudflare Worker đang chạy (WebRTC + signaling của bản web)
+… -- --webrtc-host <32 ký tự hex>
+… -- --webrtc-join <cùng mã>
 ```
 
-Hoặc mở `godot/project.godot` bằng Godot 4.8.
-
 Phím: **WASD** di chuyển, **Space** nhảy, **Ctrl** ngồi, **R** nạp, **Chuột trái** bắn, **Chuột phải** ADS, **Esc** nhả chuột.
+Kỹ năng Jett: **Q** bật lên, **E** lướt, **C** khói (bot không nhìn xuyên), **X** 8 dao (150 sát thương).
 
-## Đã có trong bản này
+## Đã port
 
 | Phần | Trạng thái |
 | --- | --- |
-| Bản đồ test | 60 × 60 m sàn + 2 tường, 4 bia hồi sinh |
-| Người chơi | `CharacterBody3D`, đi/chạy/ngồi/nhảy, khóa chuột, FOV theo ADS |
-| Súng | Hitscan Vandal: 9,75 phát/s, 25 viên, 2,5 s nạp, 160/40/34 sát thương |
-| **Độ giật** | Lấy từ **đường cong thật** của Valorant (`FireModel`), không phải bảng xấp xỉ |
-| HUD | Đạn, số bắn/trúng/đầu, tâm ngắm giãn theo di chuyển và ADS |
-
-### Độ giật Vandal (dữ liệu thật)
-
-`data/vandal.json` chứa hai đường cong **cộng dồn** theo số viên, lấy từ `FireModel` mà openVaim trích từ game:
-
-- `pitchCurve`: 0 → 0,9° sau 2 viên → **7,6° sau 7 viên** → dao động 7,45–8,36° tới viên 22.
-- `yawCurve`: 0 → 0,15° sau 3 viên → **2,0° sau 12 viên** rồi dao động ~1,92–2,12°.
-- `yawSwitch`: 6 viên đầu **không đổi hướng**, sau đó mỗi viên có 10%/(0,6 s × 9,75 phát/s) đổi dấu → giật ngang ngẫu nhiên như game thật.
-- `ads`: pitch/yaw × 0,7, tốc độ bắn × 0,9, zoom 1,25.
-
-Bản web cũ dùng bảng rời (`0.6, 0.22, 0.4, …`, trần 4,6°, giật ngang hình răng cưa cố định) — tổng chỉ ~4,5° nên **thiếu một nửa** độ giật thật. Bản Godot dùng đường cong gốc.
+| **Độ giật** | Đường cong `FireModel` thật: pitch cộng dồn **7,93°** sau 25 viên, yaw 2° đổi dấu ngẫu nhiên sau 6 viên bảo vệ, ADS ×0,7 |
+| Súng | Hitscan 9,75 phát/s, 25 viên, nạp 2,5 s, 160/40/34, dao 150 |
+| Viewmodel | Súng dựng procedural + tay, nhún theo bước, sway theo chuột, giật khi bắn, nòng nảy + đèn chớp, pose hip/ADS |
+| Map | Cảng Mây rút gọn: sàn, tường, cổng giữa có vòm, 7 container, 6 điểm hồi sinh |
+| Địch | 3 bot: giữ khoảng cách, strafe, kiểm tra LOS (bị khói chặn), bắn có falloff, hồi sinh |
+| Vòng đấu | Điểm hạ gục, HP, đồng hồ 5 phút, HUD đạn/trúng/đầu, tâm ngắm giãn |
+| Kỹ năng | Jett Q/E/C/X với hồi chiêu |
+| Mạng LAN | ENet, host/join, ghost đồng bộ vị trí 20 Hz |
+| **Mạng P2P** | WebRTC data channel, signaling qua `wss://valorant-pha-ce.joy1m.store/dm/{create,join}/<code>`, offer do bên id nhỏ gửi |
 
 ## Kiểm thử
 
 ```sh
-Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64.exe --headless --path godot -- --check
+Godot … --headless --path godot --quit-after 900 -- --check
+CHECK recoil=7.93°/7.93° hits=25 shots=25 hp=100 kills=1 dash=8.7
+PASS godot slice: recoil, hitscan, bots, damage, dash, score
 ```
 
-Tự bắn 25 phát vào bia rồi kiểm tra: đủ 25 phát, hết băng, **tổng giật cộng dồn = 7,93°** (khớp đường cong), có trúng đích. In `PASS godot slice: recoil curves, hitscan, ammo`.
+P2P (hai tiến trình, signaling thật trên Cloudflare):
 
-## Việc còn lại để bỏ hẳn bản web
+```sh
+Godot … --headless --path godot --quit-after 3000 -- --webrtc-host <code> &
+Godot … --headless --path godot --quit-after 1500 -- --webrtc-join <code>
+# mỗi bên in RTC GHOST <id> khi nhận được gói vị trí đầu tiên
+```
 
-1. **Map Cảng Mây**: port hình học + vật cản từ `src/harbor.js` / `src/arena.js` (hiện là ba.js dựng procedural; cần bake sang mesh hoặc dựng lại bằng CSG trong Godot).
-2. **Đặc vụ & kỹ năng**: Jett/Neon (bay, lướt, khói, tường điện), hiện nằm trong `src/powers.js`, `src/abilities.js`.
-3. **Viewmodel**: súng + tay hiện là mesh ba.js (`weapons.js`, `arms.js`); cần GLB + `AnimationPlayer` cho nạp/rút/giật.
-4. **Mạng P2P**: `PeerJS`/WebRTC data channel → Godot `WebRTCDataChannel` + `WebSocketPeer` cho signaling; giữ nguyên Durable Object làm signaling.
-5. **Thoại**: `WebRTCDataChannel` audio track trong Godot (API `WebRTC` hỗ trợ audio qua `MediaStream` native — cần kiểm chứng trên Windows).
-6. **Chế độ luyện/Deathmatch/chấm điểm** và **overlay coach** (`window.riftline`).
+## Chưa có
 
-Thứ tự đề xuất: viewmodel GLB → map → Deathmatch bot → mạng → kỹ năng → thoại. Mỗi bước có thể chơi được trước khi sang bước sau.
+- **Thoại**: GDExtension webrtc-native chỉ mở data channel, không có audio track API → muốn thoại trong Godot phải tự dựng capture/mix (hoặc quay lại WebView cho phần voice).
+- **Chống lag compensation** như bản web (`seen` tick, rewind 40 tick) — bản Godot đang bắn hitscan tức thời.
+- **Đồng bộ bot/điểm giữa các máy**: mỗi máy đang tự chạy bot riêng.
+- Skin vũ khí, hiệu ứng va chạm, âm thanh.
+
+Thứ tự làm tiếp: lag compensation → đồng bộ bot/score → viewmodel GLB thật → âm thanh → thoại.

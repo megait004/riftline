@@ -9,7 +9,7 @@ const SPAWNS := [
 	Vector3(7, 0.1, -22),
 ]
 
-func build() -> Array[Vector3]:
+func build() -> Array:
 	ground()
 	walls()
 	mid()

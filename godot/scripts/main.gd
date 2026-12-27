@@ -5,6 +5,8 @@ const BOT := preload("res://scripts/bot.gd")
 const MAP := preload("res://scripts/map.gd")
 const TARGET := preload("res://scripts/target.gd")
 const CROSSHAIR := preload("res://scripts/crosshair.gd")
+const NET := preload("res://scripts/net.gd")
+const RTC := preload("res://scripts/webrtc_net.gd")
 const WEAPON_FILE := "res://data/vandal.json"
 
 var player: CharacterBody3D
@@ -24,15 +26,40 @@ var time_left := 300.0
 
 func _ready() -> void:
 	build_world()
-	var spawns: Array[Vector3] = MAP.new().build()
+	var builder = MAP.new()
+	var spawns: Array = builder.build()
 	smoke_root = Node3D.new()
 	add_child(smoke_root)
 	build_player(spawns)
 	build_targets()
 	build_bots(spawns)
 	build_hud()
+	start_net()
 	if OS.get_cmdline_user_args().has("--check"):
 		run_check.call_deferred()
+
+func start_net() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.has("--webrtc-host") or args.has("--webrtc-join"):
+		var rtc = RTC.new()
+		add_child(rtc)
+		rtc.call("setup", player)
+		if args.has("--webrtc-host"):
+			rtc.call("create", args[args.find("--webrtc-host") + 1])
+		else:
+			rtc.call("join", args[args.find("--webrtc-join") + 1])
+		return
+	if not args.has("--host") and not args.has("--join"):
+		return
+	var link = NET.new()
+	add_child(link)
+	link.call("setup", player)
+	if args.has("--host"):
+		link.call("host")
+	else:
+		var at := args.find("--join")
+		var ip := args[at + 1] if at >= 0 and at + 1 < args.size() else "127.0.0.1"
+		link.call("join", ip)
 
 func build_world() -> void:
 	var env := Environment.new()
@@ -54,7 +81,7 @@ func build_world() -> void:
 	sun.shadow_enabled = true
 	add_child(sun)
 
-func build_player(spawns: Array[Vector3]) -> void:
+func build_player(spawns: Array) -> void:
 	var weapon = JSON.parse_string(FileAccess.get_file_as_string(WEAPON_FILE))
 	if weapon == null:
 		push_error("Không đọc được " + WEAPON_FILE)
@@ -89,7 +116,7 @@ func build_targets() -> void:
 		add_child(body)
 		body.call("setup", mesh)
 
-func build_bots(spawns: Array[Vector3]) -> void:
+func build_bots(spawns: Array) -> void:
 	for index in 3:
 		var mesh := MeshInstance3D.new()
 		var capsule := CapsuleMesh.new()
@@ -239,7 +266,7 @@ func run_check() -> void:
 		failures.append("hitscan missed every shot")
 	if player.view == null:
 		failures.append("viewmodel missing")
-	var before := player.hp
+	var before: int = player.hp
 	player.take_damage(30)
 	if player.hp != before - 30:
 		failures.append("damage=%d" % player.hp)

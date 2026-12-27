@@ -6,7 +6,7 @@ const EYE := 1.5
 var target: CharacterBody3D
 var smokes: Callable
 var on_kill: Callable
-var spawns: Array[Vector3] = []
+var spawns: Array = []
 var health := 100
 var dead := 0.0
 var cooldown := 1.0
@@ -15,7 +15,7 @@ var think := 0.0
 var mesh: MeshInstance3D
 var material := StandardMaterial3D.new()
 
-func setup(body: MeshInstance3D, player: CharacterBody3D, points: Array[Vector3], smoke_source: Callable, killed: Callable) -> void:
+func setup(body: MeshInstance3D, player: CharacterBody3D, points: Array, smoke_source: Callable, killed: Callable) -> void:
 	mesh = body
 	target = player
 	spawns = points
@@ -62,7 +62,7 @@ func _physics_process(delta: float) -> void:
 
 func visible() -> bool:
 	var from := global_position + Vector3(0, EYE, 0)
-	var to := target.camera.global_position
+	var to: Vector3 = target.camera.global_position
 	var query := PhysicsRayQueryParameters3D.create(from, to)
 	query.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
@@ -84,7 +84,7 @@ func segment_hits_sphere(a: Vector3, b: Vector3, centre: Vector3, radius: float)
 
 func fire(distance: float) -> void:
 	var from := global_position + Vector3(0, EYE, 0)
-	var aim := target.camera.global_position + Vector3(randf_range(-0.35, 0.35), randf_range(-0.3, 0.3), randf_range(-0.35, 0.35))
+	var aim: Vector3 = target.camera.global_position + Vector3(randf_range(-0.35, 0.35), randf_range(-0.3, 0.3), randf_range(-0.35, 0.35))
 	var query := PhysicsRayQueryParameters3D.create(from, aim)
 	query.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)

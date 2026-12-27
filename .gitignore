@@ -25,3 +25,6 @@ Godot_v4.8-stable_win64.exe/
 godot/.godot/
 godot/*.import
 *.msi
+godot/addons/webrtc_native/lib/
+godot/addons/webrtc_native/*.dll
+godot/.godot/

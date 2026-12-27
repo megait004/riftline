@@ -37,11 +37,11 @@ var dead := 0.0
 var kills := 0
 var deaths := 0
 var knives := 0
-var spawns: Array[Vector3] = []
+var spawns: Array = []
 var cooldowns := {KEY_Q: 0.0, KEY_E: 0.0, KEY_C: 0.0, KEY_X: 0.0}
 var smokes: Array = []
 
-func setup(data: Dictionary, points: Array[Vector3]) -> void:
+func setup(data: Dictionary, points: Array) -> void:
 	weapon = data
 	spawns = points
 	ammo = int(weapon.magazine)
