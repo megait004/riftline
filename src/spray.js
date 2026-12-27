@@ -1,37 +1,5 @@
-// Frame measurements in Gaia-frames.csv. Recover the instantaneous impulse
-// in radians from the pixels at a reference height of 720 and 72° vertical FOV.
-// Shots 9–25 are a designed continuation beyond the longest measured burst.
+import { rifleImpulse } from './skirmish.js'
 const focal = 360 / Math.tan((36 * Math.PI) / 180)
-const rifle = [
-  [0.289, 6.899],
-  [0.345, 6.843],
-  [0.423, 7.901],
-  [0.615, 7.665],
-  [1.378, 7.75],
-  [1.051, 9.365],
-  [1.951, 10.209],
-  [1.28, 8.76],
-].map(([x, y]) => [Math.atan(x / focal), Math.atan(y / focal)])
-const continuation = [
-  [2.8, 9.1],
-  [4.3, 9.5],
-  [-3.6, 9.4],
-  [-4.5, 9.2],
-  [-5.9, 9.1],
-  [-5, 8.6],
-  [-4, 8.2],
-  [3.5, 8],
-  [4.8, 7.8],
-  [5.3, 7.7],
-  [4, 7.2],
-  [3, 7.1],
-  [-2.8, 6.7],
-  [-4, 6.5],
-  [-4.8, 6.2],
-  [-4, 5.9],
-  [-3, 5.7],
-]
-for (const [x, y] of continuation) rifle.push([Math.atan(x / focal), Math.atan(y / focal)])
 // Median background displacement after each of the three isolated shots
 // from Sheriff-frames.csv. Values are 720p pixels, spaced 1/60 s apart.
 const recovery = [
@@ -52,12 +20,9 @@ export function settleSheriff(kick, elapsed, dt, damping = 1) {
   const before = Math.max(0, elapsed - dt) * 60
   return Math.max(0, kick - (recoilAt(before) - recoilAt(elapsed * 60)) * damping)
 }
-const single = [[0, 1]]
 
-export function spray(gun, index, recoil, spread, residual = 0) {
-  if (gun === 0) return rifle[index % rifle.length]
+export function spray(gun, index, recoil, spread, residual = 0, running = 0, ads = false) {
+  if (gun === 0) return rifleImpulse(index, running, ads, residual)
   if (gun === 1) return residual > 0 ? sheriffRapid : sheriffKick
-  const table = single
-  const [side, up] = table[index % table.length]
-  return [recoil * side * 2, recoil * up * (1 + spread)]
+  return [0, recoil]
 }

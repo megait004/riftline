@@ -1,3 +1,5 @@
+import { DEG, MOUSE_UNIT } from './skirmish.js'
+import { guns } from './gun-stats.js'
 import { audioStats } from './sound.js'
 // A bounded, local flight recorder. No event objects, raw deltas, peer
 // identifiers, URLs, room codes or SDP ever enter the report.
@@ -89,6 +91,7 @@ export function recorder(mouse, coarse) {
   const rows = Array.from({ length: capacity }, () => ({})),
     tasks = []
   let active = false,
+    currentGame,
     seq = 0,
     total = 0,
     last = 0,
@@ -194,6 +197,23 @@ export function recorder(mouse, coarse) {
     return {
       game: 'RIFTLINE',
       version: 3,
+      gunplay: currentGame
+        ? {
+            weapon:
+              currentGame.gun === 0 && currentGame.options.rifleSkin ? 'GAIA' : guns[currentGame.gun]?.name,
+            valofySensitivity: +((currentGame.options.sens * 0.000022) / MOUSE_UNIT).toFixed(4),
+            verticalFov: round(currentGame.camera.fov),
+            horizontalFov: round(
+              (2 * Math.atan(currentGame.camera.aspect * Math.tan(0.5 * DEG * currentGame.camera.fov))) / DEG,
+            ),
+            aim: round(currentGame.aim),
+            burstShots: currentGame.shotCount,
+            lastSpreadDeg: currentGame.lastCone,
+            pitchKickDeg: round(currentGame.kick / DEG),
+            yawKickDeg: round(currentGame.kickSide / DEG),
+            moveError: round(currentGame.moveError),
+          }
+        : null,
       audio,
       mode: 'deathmatch-online',
       device: { ...device, viewport: device.viewport.slice() },
@@ -276,6 +296,7 @@ export function recorder(mouse, coarse) {
   window.devMode = report
   return {
     connect(game) {
+      currentGame = game
       const gl = game.renderer.getContext(),
         info = gl.getExtension('WEBGL_debug_renderer_info')
       if (info)

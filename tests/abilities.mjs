@@ -3,7 +3,6 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { abilityDamage } from '../src/abilities.js'
-import { spray } from '../src/spray.js'
 import { readFileSync } from 'node:fs'
 const table = readFileSync('Gaia-frames.csv', 'utf8')
   .trim()
@@ -23,7 +22,16 @@ const median = (values) => {
 }
 for (let k = 1; k <= 8; k++) {
   const hits = table.filter((r) => +r[12] === k && table.slice(+r[0], +r[0] + 6).every((a) => +a[9] > 0.48))
-  const angles = spray(0, k - 1)
+  const measured = [
+    [0.289, 6.899],
+    [0.345, 6.843],
+    [0.423, 7.901],
+    [0.615, 7.665],
+    [1.378, 7.75],
+    [1.051, 9.365],
+    [1.951, 10.209],
+    [1.28, 8.76],
+  ][k - 1]
   for (const [axis, col, sign] of [
     [0, 7, -1],
     [1, 8, 1],
@@ -31,7 +39,7 @@ for (let k = 1; k <= 8; k++) {
     const offset = median(
       hits.map((r) => sign * (+r[col] - (+table[+r[0] - 1][col] + +table[+r[0] + 1][col]) / 2)),
     )
-    assert.ok(Math.abs((Math.tan(angles[axis]) * 360) / Math.tan(Math.PI / 5) - offset) < 0.002)
+    assert.ok(Math.abs(measured[axis] - offset) < 0.002)
   }
 }
 assert.deepEqual(

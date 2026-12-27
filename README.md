@@ -75,13 +75,13 @@ Nhấn **B → Thông số súng** để so sánh ba khẩu. Dữ liệu bắn, 
 
 | Súng | Chế độ | Viên/giây | Băng + dự trữ | Nạp | Đầu / thân / chân |
 | --- | --- | --- | --- | --- | --- |
-| Vandal Gaia | Tự động | 9,75 hoặc 8,775 khi ngắm 1,25× | 25 + 50 | 2,5 s | 160 / 40 / 34 |
+| Vandal Carbon / Gaia | Tự động | 9,75 hoặc 8,775 khi ngắm 1,25× | 25 + 50 | 2,5 s | 160 / 40 / 34 |
 | Operator | Bán tự động | 0,6 | 5 + 10 | 3,7 s | 255 / 150 / 120 |
 | Sheriff · Old West / Arcane | Bán tự động | 4 | 6 + 24 | 2,25 s | Dưới 30 m là 159 / 55 / 46. Từ 30 m là 145 / 50 / 42 |
 
 Dùng chuột phải để ngắm, nhấn **Z** đổi 2,5× và 5× với Operator. Có thể đổi phím trong **Cài đặt → Phím tắt**. Sheriff bắn từng viên và không có ống ngắm. Người chơi có thể xem giá, hãng và kích thước trong bảng thông số. Deathmatch cho chọn vũ khí tự do, không trừ tiền.
 
-Các quy ước riêng của RIFTLINE gồm rút thường khi đổi bằng phím số hoặc bảng B, rút nhanh bằng V và rút tức thì khi đang cầm dao. Độ tản tăng theo tốc độ di chuyển và số phát liên tiếp. Cấp xuyên trung bình và cao lần lượt có ngân sách 2,6 và 4,2. Mỗi mét xuyên thùng gỗ tiêu tốn 1 đơn vị, thùng hàng tiêu tốn 1,45. Sát thương giảm theo phần ngân sách đã dùng, tối đa 70%. Tường nhà và mặt đất chặn đạn. Các đường bắn trên 50 m giữ sát thương của dải cuối. Độ giật, quy tắc vật liệu và thời gian hồi độ tản được tinh chỉnh riêng vì tài liệu không cung cấp đường cong chi tiết.
+Các quy ước riêng của RIFTLINE gồm rút thường khi đổi bằng phím số hoặc bảng B, rút nhanh bằng V và rút tức thì khi đang cầm dao. Độ tản tăng theo tốc độ di chuyển và số phát liên tiếp. Cấp xuyên trung bình và cao lần lượt có ngân sách 2,6 và 4,2. Mỗi mét xuyên thùng gỗ tiêu tốn 1 đơn vị, thùng hàng tiêu tốn 1,45. Sát thương giảm theo phần ngân sách đã dùng, tối đa 70%. Tường nhà và mặt đất chặn đạn. Các đường bắn trên 50 m giữ sát thương của dải cuối. Quy tắc vật liệu thuộc bản đồ Cảng Mây. [Đối chiếu thông số Skirmish](SKIRMISH.md).
 
 [Arcane Sheriff của ILilMitch](https://sketchfab.com/3d-models/arcane-sheriff-9d817055d22543b8a4a5992f68a35b33) theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Công cụ nhập](import-sheriff.mjs) chuyển GLB do người chơi cung cấp thành năm bộ phận có tổng 2.340 tam giác, kèm texture WebP 768 px. Chạy `node import-sheriff.mjs arcane_sheriff.glb` và `bun weapon-previews.mjs` nếu cần tạo lại model và ảnh xem trước. Kiểm tra bằng `bun run test:guns`.
 
@@ -94,6 +94,8 @@ Sau khi bắn, nhấn **3** để rút dao và ngắt động tác cùng tiếng
 [Operator của TheWalkingMEss](https://sketchfab.com/3d-models/operator-c9c8dc47bb094d9fa5870c50f7e34358) theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Bản trong game dùng 1.633 tam giác, một ảnh WebP 768 × 512, băng đạn và khóa nòng tách rời. [Công cụ chuyển đổi](import-operator.mjs) nhận hai đường dẫn tới GLB và MP3. Nó trích phát súng đầu tiên cùng tiếng kéo khóa nòng từ bản thu được cung cấp. Chạy `bun run test:operator` để kiểm tra trong Chrome và qua kết nối WebRTC.
 
 ## Góc cầm và chuyển động
+
+Mặc định mới là **Skirmish · Valofy**. Chọn **Vandal → Kiểu Vandal** để chuyển giữa Carbon và Gaia. Hai mẫu dùng chung tiếng bắn và chuỗi âm Gaia. Nhập **Độ nhạy Valofy** ở Cài đặt để đồng bộ góc quay chuột. [Xem đường giật từng viên](Vandal-review.html).
 
 Chọn **Cổ điển** để súng nhún dọc mạnh hơn, **Hiện đại** để giảm nhún dọc khi chạy. Thanh độ nhún chỉnh từ 0–250%, tốc độ nhịp từ 70–145%. Các nhịp bước theo quãng đường thực tế và giảm về 0 khi ngắm. Xem [số đo ở 720p](GAME-FEEL.md#nhịp-súng-khi-chạy).
 
@@ -117,7 +119,7 @@ Xem [phân tích SpikeAtlas, game feel và số đo trước/sau](GAME-FEEL.md).
 
 Chọn **ĐẤU TRƯỜNG LUYỆN** để thử súng và kỹ năng với bốn bia, đạn không giới hạn và không đồng hồ. Góc trên phải vẽ lại **độ tụ** của loạt vừa bắn (tự co giãn theo cụm đạn) kèm số bắn/trúng/đầu/chuỗi.
 
-Đường giật camera dùng [bảng cố định theo từng viên](src/spray.js). Với Gaia, tám viên đầu được ước tính từ chuyển động trong video, 17 viên sau là phần nối do RIFTLINE thiết kế. Độ tản đạn vẫn có thành phần ngẫu nhiên. Cả phòng luyện và Deathmatch dùng chung quy tắc này.
+Cả đấu trường luyện lẫn Deathmatch dùng [quy tắc Skirmish](src/skirmish.js) cho Vandal. [Bảng 25 viên](Vandal-spray.csv) ghi cả bắn thường và ngắm. Chi tiết về giật, độ tản, góc nhìn và thao tác ghì chuột nằm trong [báo cáo](SKIRMISH.md).
 
 ## Ghi phiên và phân tích
 

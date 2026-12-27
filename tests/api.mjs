@@ -85,7 +85,9 @@ try {
   assert.deepEqual(shape.rival.pos, [-4, 1.63, -9])
   assert.equal(shape.rival.alive, true)
   assert.equal(shape.rival.visible, false)
-  assert.deepEqual(shape.camera, [[0, 1.63, 19], 0, 0, 72, 16 / 9])
+  assert.deepEqual(shape.camera.slice(0,3), [[0, 1.63, 19], 0, 0])
+  assert.equal(shape.camera[4],16/9)
+  assert.ok(Math.abs(shape.camera[3]-70.53280043)<.00001)
   assert.deepEqual(shape.meView, shape.stateMe)
 
   const boxes = await run(() => {

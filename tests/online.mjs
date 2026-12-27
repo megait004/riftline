@@ -59,6 +59,9 @@ async function open(n, url) {
     await p.click('[data-agent="1"]')
     await p.click('[data-open="settings"]:visible')
     await p.click('#settings [data-open="viewmodel"]')
+    await p.click('#vmGuns [data-gun="0"]')
+    assert.equal(await p.inputValue('#rifleSkin'), '0')
+    await p.selectOption('#rifleSkin', '1')
     await p.click('#vmGuns [data-gun="1"]')
     assert.equal(await p.inputValue('#sheriffSkin'), '0')
     await p.selectOption('#sheriffSkin', '1')
@@ -118,7 +121,7 @@ try {
       await host.mouse.wheel(0, dy)
       await host.waitForFunction(() => inspectMatch().game.jump > 0.08)
       await host.waitForFunction(() => !inspectMatch().game.jump)
-      assert.equal(await host.textContent('#gun'), 'GAIA')
+      assert.equal(await host.textContent('#gun'), 'VANDAL')
     }
     console.log('PASS Alt dash and scroll jump')
   }
@@ -173,6 +176,7 @@ try {
                 (r) =>
                   r.m.pistol.visible &&
                   r.m.pistol.skin === id &&
+                  r.m.rifle.skin === id &&
                   r.m.pistol.children[id].visible &&
                   !r.m.pistol.children[1 - id].visible,
               ),
@@ -181,9 +185,12 @@ try {
         ),
       )
     await checkSkin(1)
-    await guest.evaluate(() => (inspectMatch().game.options.sheriffSkin = 0))
+    await guest.evaluate(() => {
+      inspectMatch().game.options.sheriffSkin = 0
+      inspectMatch().game.options.rifleSkin = 0
+    })
     await checkSkin(0)
-    console.log('PASS Sheriff skin on late join and live swap without changing weapon')
+    console.log('PASS rifle and Sheriff skins on late join and live swap without changing weapon')
   }
   await guest.mouse.move(480, 270)
   await guest.mouse.down()

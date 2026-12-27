@@ -270,7 +270,7 @@ export function arms(view) {
       ? world(-0.089, -0.146, 0.092)
       : m.sniper
         ? world(-0.01, -0.084, -0.38)
-        : world(-0.01, -0.017, -0.302)
+        : world(-0.006, -0.045, -0.302)
     if (pistol && m.withdraw) rest.lerp(V(-0.25, -0.48, -0.52), m.withdraw)
     const mag = pistol
       ? m.clip.getWorldPosition(V()).add(V(-0.06, -0.048, 0.038))
@@ -306,7 +306,7 @@ export function arms(view) {
     left.wrist.position.x = -0.045
     left.wrist.position.y = -0.072 + 0.017 * travel
     left.wrist.position.z = -0.038 + 0.012 * travel
-    follow(la, left.wrist, pistol)
+    follow(la, left.wrist, pistol || !!m.dark)
     follow(ra, rightHand.wrist, false, pistol ? m.present : 0)
   }
   grasp.cast = (neon, sprint, cast, time, fire, ult, gesture, dash, lastHand) => {

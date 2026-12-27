@@ -2,18 +2,20 @@ import { jet, neon } from './abilities.js'
 import { keyLabel } from './keymap.js'
 import { Deathmatch } from './deathmatch.js'
 import { OP_BOLT_END, scopeStrength } from './operator.js'
+import { guns, OP, OP_HIT, SHERIFF, interval, drawTime, movementSpeed, spreadDegrees } from './gun-stats.js'
 import {
-  guns,
-  OP,
-  OP_HIT,
-  SHERIFF,
-  interval,
-  drawTime,
-  movementSpeed,
-  magnification,
-  zoomFov,
-  spreadDegrees,
-} from './gun-stats.js'
+  DEG,
+  absorb,
+  advanceADS,
+  worldFov,
+  updateAccuracy,
+  rifleBloom,
+  rifleSpread,
+  recoverAngle,
+  settleOperator,
+  RESET_TIME,
+  weaponPulse,
+} from './skirmish.js'
 import { movePlayer } from './movement.js'
 import { gaitRate, gunMotion, inspectDuration, inspectGun, setViewFov, settleSway } from './viewmodel.js'
 import { Powers } from './powers.js'
@@ -59,7 +61,7 @@ export class Match {
     this.scene = new T.Scene()
     this.scene.background = new T.Color(0x9ad2ee)
     this.sun = harbor(this.scene)
-    this.camera = new T.PerspectiveCamera(72, 1, 0.035, 220)
+    this.camera = new T.PerspectiveCamera(worldFov(1, 1, 0), 1, 0.035, 220)
     this.view = new T.Scene()
     this.hands = new T.PerspectiveCamera(58, 1, 0.015, 4)
     this.view.add(new T.HemisphereLight(0xe6feff, 0xb7bddf, 1.56))
@@ -94,6 +96,7 @@ export class Match {
     this.renderer.shadowMap.type = q === 3 ? T.BasicShadowMap : T.PCFShadowMap
     this.renderer.shadowMap.needsUpdate = true
     this.camera.aspect = this.hands.aspect = aspect
+    if (this.p && this.gun !== undefined) this.syncCamera()
     this.hands.updateProjectionMatrix()
     this.camera.updateProjectionMatrix()
     this.optionsQuality = q
@@ -199,6 +202,17 @@ export class Match {
     this.clearControls()
     Object.assign(this, {
       pitch: 0,
+      aimTime: 0,
+      aimDirection: false,
+      moveError: 0,
+      movePenalty: 0,
+      lastCone: null,
+      contactAge: 1,
+      idleAge: 0,
+      turnYaw: 0,
+      turnPitch: 0,
+      swingYaw: 0,
+      swingPitch: 0,
       velocity: V(),
       stride: 0,
       turnX: 0,
@@ -236,6 +250,7 @@ export class Match {
       holster: this.primary,
       walkTime: 0,
       step: 0,
+      stepIdle: 0.25,
       speed: 0,
       end: 0,
       shotDelay: 0,
@@ -251,9 +266,18 @@ export class Match {
   }
   look(dx, dy) {
     if (this.end) return
-    const rate = (this.options.sens * 0.000022) / magnification(guns[this.gun], this.aim, this.zoomLevel)
-    this.yaw -= dx * rate
-    this.pitch = clamp(this.pitch - dy * rate, -1.47, 1.47)
+    const zoom = guns[this.gun].ads?.zoom[this.zoomLevel] ?? guns[this.gun].ads?.zoom[0] ?? 1
+    const rate = this.options.sens * 0.000022 * (1 + (1 / zoom - 1) * this.aim)
+    const yaw = dx * rate,
+      pitch = -dy * rate
+    const cancelYaw = this.gun === 0 ? absorb(this.kickSide, yaw) : 0
+    const cancelPitch = this.gun === 0 ? absorb(this.kick, pitch) : 0
+    this.kickSide += cancelYaw
+    this.kick += cancelPitch
+    this.yaw -= yaw - cancelYaw
+    this.pitch = clamp(this.pitch + pitch - cancelPitch, -89 * DEG, 89 * DEG)
+    this.turnYaw += yaw / DEG
+    this.turnPitch += pitch / DEG
     this.turnX = clamp(this.turnX + dx * rate * 0.089, -0.038, 0.038)
     this.turnY = clamp(this.turnY + dy * rate * 0.073, -0.029, 0.029)
   }
@@ -350,7 +374,9 @@ export class Match {
         this.swap = this.swapDuration
         this.spread = this.shotCount = this.kick = this.kickSide = 0
         if (i === SHERIFF) this.zoom = false
-        this.aim = 0
+        this.aim = this.aimTime = this.movePenalty = this.moveError = 0
+        this.lastCone = null
+        this.aimDirection = false
         this.shove = 0
         this.unseen = false
         this.recoilTime = 10
@@ -376,15 +402,38 @@ export class Match {
     )
       fx.latch()
     if (this.inspectKnife > 2.36 && this.inspectKnife - dt <= 2.36) fx.slice(true)
-    this.kick =
-      this.gun === SHERIFF
-        ? settleSheriff(this.kick, this.recoilTime, dt, this.recoilDamp)
-        : this.kick * Math.exp(-dt * 10)
-    this.kickSide *= Math.exp(-dt * 10)
-    if (this.recoilTime > 0.32) this.shotCount = 0
+    if (this.gun === 0) {
+      const period = interval(guns[0], this.aim === 1)
+      const firing =
+        !this.power.ult &&
+        !this.power.cast &&
+        !this.dash &&
+        (this.fire || this.buffered) &&
+        this.shotDelay <= dt &&
+        !this.swap &&
+        !this.reload &&
+        this.ammo[0].mag
+      if (!firing) {
+        this.kick = recoverAngle(this.kick, this.recoilTime, dt, period)
+        this.kickSide = recoverAngle(this.kickSide, this.recoilTime, dt, period)
+      }
+      if (this.recoilTime >= RESET_TIME) this.shotCount = 0
+      this.spread = rifleBloom(this.shotCount, this.recoilTime, period) / 3
+    } else {
+      this.kick =
+        this.gun === SHERIFF
+          ? settleSheriff(this.kick, this.recoilTime, dt, this.recoilDamp)
+          : this.gun === OP
+            ? settleOperator(this.kick, this.recoilTime, dt)
+            : this.kick * Math.exp(-dt * 10)
+      this.kickSide *= Math.exp(-dt * 10)
+      if (this.recoilTime > 0.32) this.shotCount = 0
+      if (this.recoilTime > (this.gun === SHERIFF ? 0.26 : 0.13))
+        this.spread = Math.max(0, this.spread - dt * 3.45)
+    }
     this.land *= Math.exp(-dt * 13)
-    if (this.recoilTime > (this.gun === SHERIFF ? 0.26 : 0.13))
-      this.spread = Math.max(0, this.spread - dt * 3.45)
+    this.idleAge += dt
+    this.contactAge += dt
     settleSway(this, dt)
     if (this.zoom) this.cancelInspect()
     // Preserve the fraction of the current step past the scheduled fire time.
@@ -410,21 +459,19 @@ export class Match {
       +(k.has('ControlLeft') || !!(this.agent && this.dash)),
       1 - Math.exp(-dt * 19),
     )
-    this.aim = lerp(
-      this.aim,
-      +(
-        !this.power.ult &&
-        !!guns[this.gun].ads &&
-        this.zoom &&
-        (this.gun !== OP || this.recoilTime >= OP_BOLT_END) &&
-        !this.reload &&
-        !this.swap &&
-        !this.dash &&
-        !this.power.cast &&
-        !this.power.sprinting
-      ),
-      1 - Math.exp(-dt * 21),
+    const wantAim = !!(
+      !this.power.ult &&
+      !!guns[this.gun].ads &&
+      this.zoom &&
+      (this.gun !== OP || this.recoilTime >= OP_BOLT_END) &&
+      !this.reload &&
+      !this.swap &&
+      !this.dash &&
+      !this.power.cast &&
+      !this.power.sprinting
     )
+    this.aim =
+      this.gun === 0 ? advanceADS(this, wantAim, dt) : lerp(this.aim, +wantAim, 1 - Math.exp(-dt * 21))
     const dir = this.direction(),
       speed =
         (this.power.sprinting
@@ -433,9 +480,15 @@ export class Match {
             : neon.sprint.speed
           : movementSpeed(guns[this.gun], this.aim)) *
         (this.power.shock ? 0.44 : 1) *
-        (quiet ? 0.54 : 1) *
-        (1 - this.crouch * 0.51)
+        (this.gun === 0
+          ? k.has('ControlLeft')
+            ? 0.34
+            : quiet
+              ? 0.52
+              : 1
+          : (quiet ? 0.54 : 1) * (1 - this.crouch * 0.51))
     movePlayer(this, dir, speed, dt)
+    if (this.gun === 0) updateAccuracy(this, dt)
     if (this.power.ascent > 0) {
       const t = this.power.ascent / jet.lift.time
       this.power.ascent = Math.max(0, this.power.ascent - dt)
@@ -454,12 +507,22 @@ export class Match {
       }
     }
     if (!this.jump) {
+      const mode = this.options.vmStyle === 2
+      if (mode && this.speed < 0.05) this.stepIdle += dt
+      if (mode && this.speed >= 0.05) {
+        if (this.stepIdle >= 0.25) {
+          this.step = Math.PI * (1 - 0.35 / 1.7)
+          this.walkTime = 0
+        }
+        this.stepIdle = 0
+      }
       const phase = dt * gaitRate(this.speed, this.options)
       this.walkTime = (this.walkTime + phase) % (2 * Math.PI)
       this.step += phase
       if (this.step >= Math.PI) {
         this.step -= Math.PI
-        if (!quiet && this.crouch < 0.5) fx.step()
+        this.contactAge = 0
+        if (!quiet && this.crouch < 0.5 && (!mode || this.speed > guns[this.gun].run * 0.61)) fx.step()
       }
     }
     this.p.y = 1.63 + elevation(this.p.z) + this.jump - this.crouch * 0.51
@@ -495,9 +558,13 @@ export class Match {
   syncCamera() {
     const c = this.camera
     c.position.copy(this.p)
-    c.rotation.set(this.pitch + this.kick, this.yaw - this.kickSide, 0, 'YXZ')
+    c.rotation.set(clamp(this.pitch + this.kick, -89 * DEG, 89 * DEG), this.yaw - this.kickSide, 0, 'YXZ')
     const fov =
-      zoomFov(72, magnification(guns[this.gun], this.aim, this.zoomLevel)) +
+      worldFov(
+        c.aspect,
+        guns[this.gun].ads?.zoom[this.zoomLevel] ?? guns[this.gun].ads?.zoom[0] ?? 1,
+        this.aim,
+      ) +
       (this.dash && !this.options.reduced
         ? Math.sin((Math.PI * this.dash) / (this.agent ? neon.sprint.slide : jet.dash.time)) * 5
         : 0)
@@ -630,17 +697,18 @@ export class Match {
     }
     a.mag--
     this.stats.shots++
-    const ads = !!g.ads && this.aim >= 0.82
+    const ads = !!g.ads && (this.gun === 0 ? this.aim === 1 : this.aim >= 0.82)
     this.shotDelay = interval(g, ads)
     const sniper = this.gun === OP
     if (sniper) {
       this.opDelay = this.shotDelay
       fx.operator(this)
     } else fx.trigger(this.gun === 1)
-    const cone = (spreadDegrees(g, this, ads) * Math.PI) / 180
-    const radius = Math.sqrt(Math.random()) * Math.tan(cone),
+    const cone = (this.gun === 0 ? rifleSpread(this, ads) : spreadDegrees(g, this, ads)) * DEG
+    this.lastCone = cone / DEG
+    const radius = Math.sqrt(Math.random()) * cone,
       angle = Math.random() * 2 * Math.PI
-    const dir = V(radius * Math.cos(angle), radius * Math.sin(angle), -1)
+    const dir = V(Math.tan(radius * Math.cos(angle)), Math.tan(radius * Math.sin(angle)), -1)
       .normalize()
       .applyQuaternion(this.camera.quaternion)
     const { ray, closest, target, part, surface, end } = this.trace(this.p, dir, this.rivals, g)
@@ -672,14 +740,25 @@ export class Match {
       this.effects.spark(end, hard ? 0xffba44 : 0xb2a797, hard ? 10 : 6, normal)
       fx.glance(hard)
     }
-    const [side, up] = spray(this.gun, this.shotCount++, g.recoil, this.spread, this.kick)
-    const damp = (1 - this.aim * 0.18) * (1 - this.crouch * 0.34)
+    const [side, up] = spray(
+      this.gun,
+      this.shotCount++,
+      g.recoil,
+      this.spread,
+      this.kick,
+      this.movePenalty === 6 ? this.moveError : 0,
+      ads,
+    )
+    const damp = this.gun !== SHERIFF ? 1 : (1 - this.aim * 0.18) * (1 - this.crouch * 0.34)
     this.recoilDamp = damp
     this.kick += up * damp
     this.kickSide += side * damp
     this.shove = 1
     this.roll = Math.max(-1, Math.min(1, side * 80))
-    this.spread = Math.min(1, this.spread + (this.gun === SHERIFF ? 0.5 : 0.25))
+    this.spread =
+      this.gun === 0
+        ? rifleBloom(this.shotCount, 0, interval(g, ads)) / 3
+        : Math.min(1, this.spread + (this.gun === SHERIFF ? 0.5 : 0.25))
   }
   fall(b, dt) {
     const m = b.m
@@ -764,10 +843,16 @@ export class Match {
         $('reserve').textContent = this.agent ? Math.ceil(p.ult) + 's' : ''
         $('mag').style.color = 'white'
       }
-    } else if (prev.gun !== this.gun || prev.mag !== a.mag || prev.reserve !== a.reserve) {
+    } else if (
+      prev.gun !== this.gun ||
+      prev.skin !== this.options.rifleSkin ||
+      prev.mag !== a.mag ||
+      prev.reserve !== a.reserve
+    ) {
       prev.gun = this.gun
       $('hud').classList.toggle('blade', this.gun === 2)
-      $('gun').textContent = g.name
+      prev.skin = this.options.rifleSkin
+      $('gun').textContent = this.gun === 0 && prev.skin ? 'GAIA' : g.name
       $('mag').textContent = prev.mag = a.mag
       $('reserve').textContent = prev.reserve = a.reserve
       $('mag').style.color = a.mag <= Math.max(1, Math.floor(g.size * 0.2)) ? '#ff745c' : 'white'
@@ -880,6 +965,7 @@ export class Match {
       pistol = this.gun === 1,
       sniper = this.gun === OP
     this.models.forEach((v, i) => (v.root.visible = i === this.gun))
+    if (this.gun === 0) m.select(this.options.rifleSkin)
     if (this.gun === 2) return wield(this, m, this.options.reduced ? 0 : 1)
     const t = 1 - this.reload / guns[this.gun].reload
     const drop = pistol ? 0 : T.MathUtils.smootherstep(this.swap / this.swapDuration, 0.53, 1) * 0.425
@@ -890,6 +976,7 @@ export class Match {
       (1.28 * Math.cos(r * (pistol ? 20 : 28)) + 0.13) *
       (0.26 + 0.74 * weight) *
       (1 - a * 0.36)
+    if (!pistol && !sniper) this.shove = weaponPulse(r) * (this.options.reduced ? 0.5 : 1)
     if (pistol) {
       // The hand fans the hammer at ignition. The barrel lifts after the flash.
       this.shove =
@@ -897,26 +984,30 @@ export class Match {
         (0.26 + 0.74 * weight)
     }
     const roll = (this.roll || 0) * this.shove * 0.014
-    const x = lerp((sniper ? 0.239 : pistol ? 0.18 : 0.244) * Math.min(1, this.camera.aspect), 0, a)
-    const y = lerp(sniper ? -0.172 : pistol ? -0.082 : -0.166, sniper ? -0.063 : pistol ? -0.079 : -0.093, a)
+    const x = lerp((sniper ? 0.239 : pistol ? 0.18 : 0.274) * Math.min(1, this.camera.aspect), 0, a)
+    const y = lerp(
+      sniper ? -0.172 : pistol ? -0.082 : -0.166,
+      sniper ? -0.063 : pistol ? -0.079 : this.options.rifleSkin ? -0.093 : -0.083,
+      a,
+    )
     m.root.position.set(
       x,
       y - drop,
-      lerp(sniper ? -0.648 : pistol ? -0.451 : -0.422, sniper ? -0.555 : pistol ? -0.345 : -0.337, a) +
-        this.shove * (sniper ? 0.078 : pistol ? 0.046 : 0.029),
+      lerp(sniper ? -0.648 : pistol ? -0.451 : -0.481, sniper ? -0.555 : pistol ? -0.345 : -0.407, a) +
+        this.shove * (sniper ? 0.078 : pistol ? 0.046 : 0.055),
     )
     m.root.rotation.set(
-      this.shove * (sniper ? 0.122 : pistol ? 0.54 : 0.027) - 0.008 * (1 - a) - drop,
+      this.shove * (sniper ? 0.122 : pistol ? 0.54 : 3.5 * DEG) +
+        (this.gun === 0 ? 0.131 : -0.008) * (1 - a) -
+        drop,
       (sniper ? 0.157 : pistol ? 0.071 : 0.12) * (1 - a),
-      -0.026 * (1 - a) + roll,
+      -0.026 * (1 - a) + roll - (this.gun === 0 ? 1.2 * DEG * this.shove : 0),
       'YXZ',
     )
     gunMotion(this, m.root, 1 - a, weight)
     inspectGun(this, m.root)
     manipulate(this, m, t, Math.max(0, this.shove), this.camera.aspect)
-    const intensity = this.unseen
-      ? 1
-      : Math.max(0, 1 - r / (this.gun === 0 ? 4 / 60 : pistol ? 3 / 60 : 0.042))
+    const intensity = this.unseen ? 1 : Math.max(0, 1 - r / (this.gun === 0 ? 0.07 : pistol ? 3 / 60 : 0.042))
     m.flash.visible = intensity > 0
     if (m.flash.visible) {
       m.flash.rotation.z = random(0, Math.PI)

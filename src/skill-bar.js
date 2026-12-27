@@ -27,8 +27,9 @@ function picture(index) {
   image.alt = index ? 'Neon' : 'Jett'
   return image
 }
-function weaponImage(id, skin) {
+function weaponImage(id, skin, rifle) {
   const image = document.querySelector('[data-slot="' + id + '"] img')
+  if (id === 0) return rifle === 1 ? image.dataset.gaia : image.dataset.carbon || image.src
   if (id === 1) return skin === 1 ? image.dataset.classic : image.dataset.west || image.src
   return image.src
 }
@@ -65,7 +66,7 @@ export function killRow(attacker, victim, me, who, whom, title, id, head) {
   image.src =
     id === 3 || id === 4
       ? icons[id === 3 ? 3 : 7]
-      : weaponImage(id === 6 ? 3 : id === 5 ? 2 : id, attacker.sheriffSkin)
+      : weaponImage(id === 6 ? 3 : id === 5 ? 2 : id, attacker.sheriffSkin, attacker.rifleSkin)
   weapon.append(image, caption)
   if (head) weapon.append('◎')
   row.append(name, weapon, target)
@@ -119,6 +120,7 @@ export function skillBar(node) {
   const rows = keys.map(createSlot)
   node.replaceChildren(...rows.map((r) => r.row))
   let agent = -1,
+    rifle,
     gun,
     primary,
     skin
@@ -201,15 +203,21 @@ export function skillBar(node) {
       set(energy, agent ? String(fill) : p.prime ? '' : p.window.toFixed(1) + ' s')
     }
     const current = p.ult ? -1 : g.gun
-    if (gun !== current || primary !== g.primary || skin !== g.options.sheriffSkin) {
+    if (
+      gun !== current ||
+      primary !== g.primary ||
+      skin !== g.options.sheriffSkin ||
+      rifle !== g.options.rifleSkin
+    ) {
       for (const h of held) {
         const id = h.id || g.primary
-        if (primary !== g.primary || skin !== g.options.sheriffSkin)
-          h.img.src = weaponImage(id, g.options.sheriffSkin)
+        if (primary !== g.primary || skin !== g.options.sheriffSkin || rifle !== g.options.rifleSkin)
+          h.img.src = weaponImage(id, g.options.sheriffSkin, g.options.rifleSkin)
         h.box.classList.toggle('selected', id === current)
       }
       gun = current
       primary = g.primary
+      rifle = g.options.rifleSkin
       skin = g.options.sheriffSkin
     }
   }

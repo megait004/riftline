@@ -13,7 +13,6 @@ import {
   timeToKill,
   spreadDegrees,
   drawTime,
-  zoomFov,
 } from '../src/gun-stats.js'
 
 const V = (...p) => new Vector3(...p)
@@ -27,8 +26,8 @@ assert.equal(cover('medium', V(4.43, 1.63, 15)).distance, 6)
 assert.ok(cover('high', V(-8, 1.63, 16), 12).distance < 4)
 assert.equal(visible(origin, V(-2.95, 1.63, -17)), false)
 for (const [i, ads, values, penalty] of [
-  [0, false, [0.25, 0.21, 1, 0.85], [0.8, 3, 6, 10]],
-  [0, true, [0.157, 0.13, 1.02, 0.87], [0.8, 3, 6, 10]],
+  [0, false, [0.25, 0.2125, 3.25, 2.7625], [0.4, 3, 6, 10]],
+  [0, true, [0.1575, 0.114375, 3.6075, 3.046875], [0.4, 3, 6, 10]],
   [OP, false, [5, 4.5, 5, 4.5], [7.5, 10, 15, 15]],
   [OP, true, [0, 0, 0, 0], [7.5, 10, 15, 15]],
   [SHERIFF, false, [0.25, 0.19, 2.75, 2.06], [0.5, 1.2, 3, 7]],
@@ -178,7 +177,10 @@ try {
       [id, ads],
     )
     assert.ok(Math.abs(out.speed - runSpeed) < 1e-5)
-    assert.ok(Math.abs(out.fov - zoomFov(72, zoom)) < 1e-4)
+    assert.ok(
+      Math.abs(out.fov - (360 / Math.PI) * Math.atan((Math.tan((103 * Math.PI) / 360 / zoom) * 9) / 16)) <
+        1e-4,
+    )
   }
   const times = await run(() =>
     [false, true].map((ads) => {

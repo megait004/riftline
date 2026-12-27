@@ -1,34 +1,39 @@
 // Weapon slots are separate from network hit IDs (3..5 are abilities/heavy melee).
+import { BASE_RUN, gunSpec } from './valor-spec.js'
+
+const [vandal, sheriff, operator] = [gunSpec.vandal, gunSpec.sheriff, gunSpec.operator]
+const box = (r) => [r.head, r.body, r.legs]
+
 export const VANDAL = 0,
   SHERIFF = 1,
   KNIFE = 2,
   OP = 3,
   OP_HIT = 6
-const normalDraw = [1, 0.6, 0.2]
+const normalDraw = vandal.equip
 export const guns = [
   {
-    name: 'GAIA',
-    title: 'Vandal · Gaia',
+    name: 'VANDAL',
+    title: 'Vandal · Carbon',
     maker: 'Teknika',
     type: 'Súng trường',
     credits: 2900,
     length: 127.99,
     auto: true,
     penetration: 'medium',
-    rps: 9.75,
-    run: 5.4,
+    rps: vandal.fireRate,
+    run: BASE_RUN * vandal.move,
     equip: normalDraw,
-    reload: 2.5,
-    size: 25,
-    stock: 50,
-    damage: [160, 40, 34],
+    reload: vandal.reload,
+    size: vandal.mag,
+    stock: vandal.reserve,
+    damage: box(vandal.damage[0]),
     headMultiplier: 4,
     legMultiplier: 0.85,
     crouchMultiplier: 0.85,
-    hip: [0.25, 0.21, 1, 0.85],
-    penalties: [0.8, 3, 6, 10],
-    recoil: 0.0095,
-    ads: { zoom: [1.25], rps: 8.775, run: 4.104, speedRatio: 0.76, spread: [0.157, 0.13, 1.02, 0.87] },
+    hip: [0.25, 0.2125, 3.25, 2.7625],
+    penalties: [0.4, 3, 6, 10],
+    recoil: (0.6 * Math.PI) / 180,
+    ads: { zoom: [1.25], rps: 8.775, run: 4.104, speedRatio: 0.76, spread: [0.1575, 0.114375, 3.6075, 3.046875] },
   },
   {
     name: 'SHERIFF',
@@ -39,15 +44,15 @@ export const guns = [
     length: 42.53,
     auto: false,
     penetration: 'high',
-    rps: 4,
-    run: 5.4,
+    rps: sheriff.fireRate,
+    run: BASE_RUN * sheriff.move,
     equip: normalDraw,
-    reload: 2.25,
-    size: 6,
-    stock: 24,
-    damage: [159, 55, 46],
-    far: [145, 50, 42],
-    falloff: 30,
+    reload: sheriff.reload,
+    size: sheriff.mag,
+    stock: sheriff.reserve,
+    damage: box(sheriff.damage[0]),
+    far: box(sheriff.damage[1]),
+    falloff: sheriff.damage[0].to,
     headMultiplier: 2.9,
     legMultiplier: 0.85,
     crouchMultiplier: 0.75,
@@ -76,19 +81,19 @@ export const guns = [
     scopeLength: 46.86,
     auto: false,
     penetration: 'high',
-    rps: 0.6,
-    run: 5.13,
-    equip: [1.5, 0.9, 0.5],
-    reload: 3.7,
-    size: 5,
-    stock: 10,
-    damage: [255, 150, 120],
+    rps: operator.fireRate,
+    run: BASE_RUN * operator.move,
+    equip: operator.equip,
+    reload: operator.reload,
+    size: operator.mag,
+    stock: operator.reserve,
+    damage: box(operator.damage[0]),
     headMultiplier: 1.7,
     legMultiplier: 0.8,
     crouchMultiplier: 0.9,
     hip: [5, 4.5, 5, 4.5],
     penalties: [7.5, 10, 15, 15],
-    recoil: 0.069,
+    recoil: (3.75 * Math.PI) / 180,
     ads: { zoom: [2.5, 5], rps: 0.6, run: 3.694, speedRatio: 0.72, spread: [0, 0, 0, 0] },
   },
 ]
@@ -105,12 +110,6 @@ export function damageAt(spec, part, meters, retained = 1) {
 }
 export function movementSpeed(spec, aim) {
   return spec.run + ((spec.ads?.run ?? spec.run) - spec.run) * aim
-}
-export function magnification(spec, aim, level) {
-  return 1 + ((spec.ads?.zoom[level] ?? spec.ads?.zoom[0] ?? 1) - 1) * aim
-}
-export function zoomFov(fov, zoom) {
-  return zoom === 1 ? fov : (360 / Math.PI) * Math.atan(Math.tan((fov * Math.PI) / 360) / zoom)
 }
 // Values are degrees. Use the supplied rounded crouch values, rather than
 // multiplying a second time after applying the stance multiplier.

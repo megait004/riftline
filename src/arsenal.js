@@ -87,6 +87,10 @@ export function weaponPicker(restoreMouse, pause, savePrimary) {
       const icon = panel.querySelector('[data-slot="1"] img')
       icon.dataset.west ??= icon.src
       icon.src = game.options.sheriffSkin === 1 ? icon.dataset.classic : icon.dataset.west
+      const rifle = panel.querySelector('[data-slot="0"] img')
+      rifle.dataset.carbon ??= rifle.src
+      rifle.src = game.options.rifleSkin ? rifle.dataset.gaia : rifle.dataset.carbon
+      document.getElementById('rifleName').textContent = game.options.rifleSkin ? 'GAIA VANDAL' : 'VANDAL'
       resetSheet(game)
       panel.showModal()
       update()

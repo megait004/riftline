@@ -111,6 +111,7 @@ function scriptTag(code) {
 const portraits = await Promise.all(['jett', 'neon'].map((id) => base64('assets/' + id + '.webp')))
 const weapons = await Promise.all([0, 1, 2, 3].map((i) => base64('assets/weapon-' + i + '.webp')))
 const html = (await read('src/shell.html'))
+  .replace('weapon-carbon.webp', 'data:image/webp;base64,' + (await base64('assets/weapon-carbon.webp')))
   .replace('weapon-west.webp', 'data:image/webp;base64,' + (await base64('assets/weapon-west.webp')))
   .replace(/weapon-(\d)\.webp/g, (_, id) => 'data:image/webp;base64,' + weapons[id])
   .replace(/portrait-(\d)/g, (_, id) => 'data:image/webp;base64,' + portraits[id])

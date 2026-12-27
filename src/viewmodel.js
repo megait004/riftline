@@ -1,3 +1,4 @@
+import { DEG } from './skirmish.js'
 import { OP } from './gun-stats.js'
 import { MathUtils } from 'three'
 const { lerp, smootherstep } = MathUtils
@@ -10,7 +11,7 @@ export const viewDefaults = {
   vmSway: 100,
   vmBob: 100,
   vmTempo: 100,
-  vmStyle: 0,
+  vmStyle: 2,
 }
 export const viewPresets = {
   standard: viewDefaults,
@@ -19,6 +20,10 @@ export const viewPresets = {
 }
 
 export function settleSway(g, dt) {
+  const alpha = 1 - Math.exp(-12 * dt)
+  g.swingYaw += (g.turnYaw / dt - g.swingYaw) * alpha
+  g.swingPitch += (g.turnPitch / dt - g.swingPitch) * alpha
+  g.turnYaw = g.turnPitch = 0
   // Two stages keep the camera immediate and smooth only the trailing hands.
   const follow = 1 - Math.exp(-dt * 32)
   const decay = Math.exp(-dt * 11)
@@ -38,12 +43,45 @@ export function setViewFov(g, hip) {
 
 // One full stride is two footfalls. The same phase drives footsteps and the preview.
 export function gaitRate(speed, prefs) {
-  return (((speed * Math.PI) / 2.25) * prefs.vmTempo) / 100
+  return (((speed * Math.PI) / (prefs.vmStyle === 2 ? 1.7 : 2.25)) * prefs.vmTempo) / 100
 }
 export function riseAt(phase, style) {
   return style === 1 ? 0.32 * Math.cos(2 * phase) : Math.cos(phase) + 0.18 * Math.cos(2 * phase - 0.65)
 }
+function skirmishMotion(g, root, hip, weight) {
+  const prefs = g.options
+  const sway = (hip * weight * prefs.vmSway) / 100,
+    bob = (hip * weight * prefs.vmBob) / 100
+  const phase = g.walkTime,
+    time = g.idleAge
+  const sidestep = Math.min(1, g.stride) ** 1.5
+  const t = g.contactAge
+  const contact = t < 0.03 ? smootherstep(t, 0, 0.03) : 1 - smootherstep(t, 0.03, 0.18)
+  const xSwing = MathUtils.clamp(-g.swingYaw * 0.00006, -0.028, 0.028)
+  const ySwing = MathUtils.clamp(-g.swingPitch * 0.00006, -0.028, 0.028)
+  const aspect = Math.min(1, g.camera.aspect)
+  // Normalize the reference's 900 px offsets against its 1080 px design height.
+  const unit = (2 * Math.tan((g.hands.fov * DEG) / 2) * 0.82 * 900) / 1080
+  const pos = root.position,
+    rot = root.rotation
+  pos.x +=
+    aspect *
+    (hip * prefs.vmX * 0.01 +
+      unit *
+        (bob * 0.018 * sidestep * Math.sin(phase) +
+          sway * (xSwing + 0.0034 * Math.sin(time * 2 * Math.PI * 0.9))))
+  pos.y +=
+    hip * prefs.vmY * 0.01 +
+    unit *
+      (sway * (ySwing + 0.00255 * Math.sin(time * 2 * Math.PI * 1.4)) + bob * 0.012 * sidestep * contact) -
+    bob * (g.land * 0.025 + g.vy * 0.002)
+  pos.z += hip * prefs.vmZ * 0.01
+  rot.x += sway * 0.35 * 0.85 * DEG * Math.sin(time * 2 * Math.PI * 0.62)
+  rot.y -= sway * xSwing * 90 * DEG
+  rot.z -= 2 * DEG * g.lean * bob
+}
 export function gunMotion(g, root, hip, weight) {
+  if (g.options.vmStyle === 2) return skirmishMotion(g, root, hip, weight)
   const prefs = g.options
   const swing = (hip * weight * prefs.vmSway) / 100
   const bob = (hip * weight * prefs.vmBob) / 100

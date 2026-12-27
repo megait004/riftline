@@ -35,8 +35,11 @@ try {
     aim(0)
     g.fire = true
     g.shoot()
-    tick(0.15)
-    tick(0.7)
+    // Sample the trigger down, then release before the automatic second
+    // round. Holding through respawn turns the intended four shots into a spray.
+    tick(0.05)
+    g.fire = false
+    tick(0.8)
     aim(-0.06)
     g.shoot()
     tick(0.12)
@@ -44,7 +47,6 @@ try {
     tick(0.12)
     g.shoot()
     tick(0.3)
-    g.fire = false
     g.yaw = 0.2
     tick(0.2)
     return session.stop()

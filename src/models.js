@@ -1,3 +1,4 @@
+import { remoteCarbon } from './carbon.js'
 import { remoteSheriff } from './sheriff.js'
 import { OP, guns } from './gun-stats.js'
 import { remoteOperator } from './operator.js'
@@ -31,9 +32,17 @@ export function avatar(parent, index, border) {
     pistol = remoteSheriff(body),
     knife = group(body)
   const sniper = remoteOperator(body)
-  const clip = group(rifle, 0, -0.151, -0.084)
+  const wood = group(rifle),
+    dark = remoteCarbon(rifle)
+  const clip = group(wood, 0, -0.151, -0.084)
   clip.rotation.x = 0.128
-  gaia(rifle, clip)
+  gaia(wood, clip)
+  rifle.setSkin = (skin) => {
+    rifle.skin = +(skin === 1)
+    wood.visible = !!rifle.skin
+    dark.visible = !wood.visible
+  }
+  rifle.setSkin(0)
   rifle.position.set(-0.095, 0.43, 0.185)
   rifle.rotation.y = Math.PI
   const muzzle = [fitWeapon(rifle, 0), fitWeapon(pistol, 1), 0.93, fitWeapon(sniper, OP)]

@@ -33,7 +33,7 @@ function entry(k, v) {
 function row(label, values, unit = '°') {
   return entry(label, values.map((n) => number(n) + unit).join(' / '))
 }
-function sheet(id, ads, classic) {
+function sheet(id, ads, classic, gaia) {
   const s = guns[id],
     fire = ads ? s.ads : s,
     spread = ads ? fire.spread : s.hip
@@ -77,6 +77,11 @@ function sheet(id, ads, classic) {
       '×',
     ) +
     row('Rút súng · thường / nhanh / tức thì', s.equip, ' s') +
+    (id === 0
+      ? entry('Hồi độ tản', '380 ms') +
+        entry('Giật dọc tối đa khi đứng', '4,6°') +
+        entry('Hệ số giật khi ngắm', '0,7×')
+      : '') +
     zoom +
     (s.far ? entry('Hệ số sát thương từ 30 m', '10/11 · 0,909×') : '') +
     entry(
@@ -86,7 +91,7 @@ function sheet(id, ads, classic) {
     entry('Nhà sản xuất · Giá tham khảo', s.maker + ' · ' + number(s.credits) + ' cr')
   return (
     '<div class="gunHeadline"><b>' +
-    (id === 1 && classic ? 'Sheriff · Arcane' : s.title) +
+    (id === 0 && gaia ? 'Vandal · Gaia' : id === 1 && classic ? 'Sheriff · Arcane' : s.title) +
     '</b><span>' +
     (ads ? 'Ngắm' : 'Bắn thường') +
     '</span>' +
@@ -108,11 +113,12 @@ export function gunSheet(panel) {
   const grid = panel.querySelector('.armoryGrid'),
     tabs = [...panel.querySelectorAll('[data-spec]')]
   let selected = 0,
-    classic = false
+    classic = false,
+    gaia = false
   function render(id, ads = false) {
     selected = id
     for (const tab of tabs) tab.setAttribute('aria-pressed', Number(tab.dataset.spec) === id)
-    content.innerHTML = sheet(id, ads, classic)
+    content.innerHTML = sheet(id, ads, classic, gaia)
     const toggle = content.querySelector('#switchStats')
     if (toggle) toggle.onclick = () => render(id, !ads)
   }
@@ -129,6 +135,7 @@ export function gunSheet(panel) {
   for (const tab of tabs) tab.onclick = () => render(Number(tab.dataset.spec))
   button.onclick = () => display(details.hidden)
   return (game) => {
+    gaia = game.options.rifleSkin === 1
     classic = game.options.sheriffSkin === 1
     selected = game.gun === KNIFE ? game.primary : game.gun
     display(false)

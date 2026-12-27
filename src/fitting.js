@@ -15,6 +15,11 @@ export function fitting(prefs, save, close) {
     moving = false,
     changed = false,
     loadingUntil = 0
+  $('rifleSkin').oninput = () => {
+    prefs.rifleSkin = +$('rifleSkin').value
+    update()
+    save()
+  }
   $('sheriffSkin').oninput = () => {
     prefs.sheriffSkin = +$('sheriffSkin').value
     sample.gun = 1
@@ -27,6 +32,8 @@ export function fitting(prefs, save, close) {
     save()
   }
   function update() {
+    $('rifleSkin').value = prefs.rifleSkin || 0
+    $('rifleSkin').hidden = $('rifleLabel').hidden = sample.gun !== 0
     $('sheriffSkin').value = prefs.sheriffSkin || 0
     $('sheriffSkin').hidden = $('sheriffLabel').hidden = sample.gun !== 1
     $('vmStyle').value = prefs.vmStyle
@@ -110,6 +117,10 @@ export function fitting(prefs, save, close) {
       const t = now / 1000
       sample.walkTime = t * gaitRate(guns[sample.gun].run, prefs)
       sample.stride = moving ? 1 : 0
+      sample.idleAge = t
+      sample.contactAge = moving ? t % (1.7 / guns[sample.gun].run) : 1
+      sample.swingYaw = moving ? Math.sin(t * 3.2) * 300 : 0
+      sample.swingPitch = moving ? Math.cos(t * 2.4) * 150 : 0
       sample.swayX = moving ? Math.sin(t * 3.2) * 0.018 : 0
       sample.swayY = moving ? Math.cos(t * 2.4) * 0.009 : 0
       sample.power.core.visible = sample.power.knives.visible = sample.power.spark.visible = false

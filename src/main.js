@@ -4,6 +4,7 @@ import { initKeys, keyAction, cancelBinding } from './keymap.js'
 import { weaponPicker } from './arsenal.js'
 import { gaiaFiles } from './gaia-files.js'
 import { fitting } from './fitting.js'
+import { MOUSE_UNIT } from './skirmish.js'
 import { viewDefaults } from './viewmodel.js'
 import { modelCredits } from './imported.js'
 import { recorder } from './perf.js'
@@ -23,6 +24,7 @@ const defaults = {
   ...viewDefaults,
   primary: 0,
   sheriffSkin: 0,
+  rifleSkin: 0,
   agent: 0,
   sens: 100,
   raw: 1,
@@ -50,6 +52,10 @@ function save(id, data) {
   } catch {}
 }
 const prefs = load('settings', defaults)
+if (!prefs.motionVersion) {
+  if (!prefs.vmStyle) prefs.vmStyle = 2
+  prefs.motionVersion = 1
+}
 let room
 const stats = load('stats', empty)
 const titles = {
@@ -137,7 +143,8 @@ function apply(init = false) {
   for (const btn of document.querySelectorAll('[data-agent]'))
     btn.setAttribute('aria-pressed', +btn.dataset.agent === prefs.agent)
   for (let id of settings) $(id).value = prefs[id]
-  for (let id of ['sens', 'vol']) $(id + 'Value').textContent = prefs[id] + '%'
+  for (let id of ['sens', 'vol']) $(id + 'Value').textContent = +prefs[id].toFixed(1) + '%'
+  $('valoSens').value = +((prefs.sens * 0.000022) / MOUSE_UNIT).toFixed(3)
   if (game && game.optionsQuality !== prefs.quality) game.resize()
 }
 for (let id of settings)
@@ -146,6 +153,11 @@ for (let id of settings)
     if (id === 'vol') prefs.muted = false
     apply(true)
   }
+$('valoSens').onchange = () => {
+  const n = $('valoSens').valueAsNumber
+  if (Number.isFinite(n)) prefs.sens = (Math.min(3.6, Math.max(0.02, n)) * MOUSE_UNIT) / 0.000022
+  apply()
+}
 $('vol').onchange = () => fx.click()
 let previewTimer
 function stopPreview() {

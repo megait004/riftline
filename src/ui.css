@@ -1875,6 +1875,8 @@ body:has(#veil.fitting) #scope {
 #keysDone {
   margin-top: 0.5em;
 }
+#valoSens {width:6em;padding:.25em .35em;background:#112839;color:#eefffd;border:1px solid #546879;border-radius:3px;font:inherit}
+#rifleSkin,
 #sheriffSkin,
 #vmStyle {
   padding: 0.5em;

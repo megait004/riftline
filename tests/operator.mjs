@@ -97,7 +97,7 @@ try {
   assert.ok(
     await run(
       () =>
-        Math.abs(g.camera.fov - 32.409) < 0.2 && !document.getElementById('scope').hidden && !g.inspectGun,
+        Math.abs(g.camera.fov - 23.876441232708228) < 0.2 && !document.getElementById('scope').hidden && !g.inspectGun,
     ),
   )
   await page.keyboard.press('z')
@@ -105,7 +105,7 @@ try {
   assert.ok(
     await run(
       () =>
-        Math.abs(g.camera.fov - 16.54) < 0.2 &&
+        Math.abs(g.camera.fov - 11.6734104677448) < 0.2 &&
         document.getElementById('zoomLabel').textContent.includes('5×'),
     ),
   )

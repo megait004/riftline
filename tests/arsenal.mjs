@@ -71,7 +71,7 @@ try {
   await press('b')
   await opened()
   await p.click('[data-slot="0"]')
-  await gun('GAIA')
+  await gun('VANDAL')
   await locked()
   assert.equal(await p.textContent('#mag'), '24')
   await press('b')

@@ -22,7 +22,9 @@ Có một lần hạ lẻ ở giây 2,900 (khung 173). Sau 5,15 giây, HUD bắt
 
 [Phát bắn](Gaia.wav) lấy từ giây 6,557–6,947 và chuyển sang PCM 48 kHz. [Bảy âm hạ gục](Gaia-7K.wav) dùng từng đoạn riêng, chuyển sang PCM 24 kHz. Tách kênh giữa và hai bên, giảm xung tiếng súng bằng mặt nạ phổ, làm mờ đuôi và cân mức. Giọng thông báo nghe rõ trong bản thu ở mạng 3 nên đoạn đó ưu tiên tín hiệu hai bên. Bản gốc đã trộn sẵn, vẫn có thể nghe âm nền. Game phát theo sự kiện bắn và xác nhận hạ gục, không cộng độ trễ của video.
 
-## Đường giật
+## Đường giật trong video
+
+Bảng dưới ghi các số đo tham khảo trước khi đổi Vandal sang [đường giật Skirmish](SKIRMISH.md). Tiếng súng và bảy âm hạ gục vẫn được dùng.
 
 Đo chuyển động nền tại tâm bằng các điểm đặc trưng, theo dõi quang học và phép biến đổi affine bền vững với điểm ngoại lai. Phát hiện thời điểm bắn từ vùng chớp nòng xanh và kiểm tra chéo số đạn. Dùng chênh lệch với trung bình hai khung kề để giảm ảnh hưởng của lia chuột. Lấy trung vị theo thứ tự viên trong loạt và bỏ mẫu có tỷ lệ điểm phù hợp dưới 48% trong 6 khung đầu.
 
@@ -37,10 +39,10 @@ Có một lần hạ lẻ ở giây 2,900 (khung 173). Sau 5,15 giây, HUD bắt
 | 7 | 3 | 1,951 | 10,209 |
 | 8 | 1 | 1,280 | 8,760 |
 
-Loạt dài nhất bắt đầu ở khung 1208 và kết thúc ở 1251 (20,15–20,87 giây). Các giá trị là ước tính xung giật camera đã chịu ảnh hưởng của người chơi kéo tâm. [Bảng giật](src/spray.js) quy đổi bằng FOV dọc 72° của RIFTLINE. Từ viên 9 đến 25 dùng phần nối thiết kế cho game. Độ tản ngẫu nhiên, hiệu ứng ngồi và ngắm vẫn được áp dụng riêng.
+Loạt dài nhất bắt đầu ở khung 1208 và kết thúc ở 1251 (20,15–20,87 giây). Các giá trị là ước tính xung giật camera đã chịu ảnh hưởng của người chơi kéo tâm. Bản trước quy đổi bằng FOV dọc 72° và nối thêm viên 9 đến 25. Độ tản ngẫu nhiên, hiệu ứng ngồi và ngắm vẫn được áp dụng riêng.
 
 Để đo trọn băng cần clip bắn đủ 25 viên vào tường phẳng, đứng yên, không ghì chuột, không đổi góc hoặc cắt cảnh. Nhiều loạt độc lập giúp tách độ tản khỏi quỹ đạo trung bình.
 
 ## Tái tạo dữ liệu
 
-Chạy `uv run analyze-gaia.py "đường dẫn video gốc"` từ thư mục dự án rồi chạy `bun run build`. Bản CSV có các cột thời gian, mức âm dBFS, số điểm ảnh chớp nòng và huy hiệu, độ dịch nền, tỷ lệ khớp, số loạt, số viên và mạng hạ. [Kiểm thử](tests/abilities.mjs) tính lại tám xung đầu từ CSV và so với bảng đang dùng.
+Chạy `uv run analyze-gaia.py "đường dẫn video gốc"` từ thư mục dự án rồi chạy `bun run build`. Bản CSV có các cột thời gian, mức âm dBFS, số điểm ảnh chớp nòng và huy hiệu, độ dịch nền, tỷ lệ khớp, số loạt, số viên và mạng hạ. [Kiểm thử](tests/abilities.mjs) tính lại tám xung đầu từ CSV và so với bảng tham khảo trên.

@@ -108,6 +108,7 @@ export class Deathmatch {
     return {
       agent: g.agent,
       primary: g.primary,
+      rifleSkin: +(g.options.rifleSkin === 1),
       sheriffSkin: +(g.options.sheriffSkin === 1),
       name: clean(g.options.nickname),
     }
@@ -134,6 +135,7 @@ export class Deathmatch {
       id,
       name: clean(data.name) || 'Player ' + (id + 1),
       agent: +(data.agent === 1),
+      rifleSkin: +(data.rifleSkin === 1),
       sheriffSkin: +(data.sheriffSkin === 1),
       primary: data.primary === OP ? OP : 0,
       kills: 0,
@@ -158,6 +160,7 @@ export class Deathmatch {
       slot.glow.visible = false
       p.m = slot.m
       p.m.select(p.agent)
+      p.m.rifle.setSkin(p.rifleSkin)
       p.m.pistol.setSkin(p.sheriffSkin)
       if (!slot.guard) {
         slot.guard = new Mesh(new RingGeometry(0.45, 0.49, 28), mat(0x7befed, true))
@@ -179,6 +182,7 @@ export class Deathmatch {
       name,
       agent,
       primary,
+      rifleSkin: p.rifleSkin,
       sheriffSkin: p.sheriffSkin,
       gun,
       life,
@@ -325,7 +329,14 @@ export class Deathmatch {
   }
   join(id, m) {
     if (this.finished || this.byId.has(id)) return
-    const p = this.add({ id, agent: m.agent, name: m.name, primary: m.primary, sheriffSkin: m.sheriffSkin })
+    const p = this.add({
+      id,
+      agent: m.agent,
+      name: m.name,
+      primary: m.primary,
+      rifleSkin: m.rifleSkin,
+      sheriffSkin: m.sheriffSkin,
+    })
     if (!p) return
     if (this.players.length === 2) return this.reset()
     this.spawn(p, this.location(p))
@@ -411,8 +422,10 @@ export class Deathmatch {
     if (op === 'equip') {
       this.me.gun = m.gun
       this.me.primary = this.game.primary
-    } else if (op === 'skin') this.me.sheriffSkin = m.skin
-    else if (op !== 'reload' && op !== 'cancelReload' && op !== 'steer') this.me.shield = 0
+    } else if (op === 'skin') {
+      this.me.sheriffSkin = m.skin
+      this.me.rifleSkin = m.rifleSkin
+    } else if (op !== 'reload' && op !== 'cancelReload' && op !== 'steer') this.me.shield = 0
     if (this.room.host) this.handle(this.me, m)
     else this.room.send(m)
   }
@@ -462,7 +475,10 @@ export class Deathmatch {
     if (m.op === 'skin') {
       if (m.skin !== 0 && m.skin !== 1) return
       if (p !== this.me) this.play(p, m)
-      this.room.send({ op: 'skin', epoch: this.epoch, id: p.id, life: p.life, skin: m.skin }, p.id)
+      this.room.send(
+        { op: 'skin', epoch: this.epoch, id: p.id, life: p.life, skin: m.skin, rifleSkin: p.rifleSkin },
+        p.id,
+      )
       return
     }
     // For guests, ordered messages carry the tick at which the action began.
@@ -518,6 +534,8 @@ export class Deathmatch {
   play(p, m) {
     const g = this.game
     if (m.op === 'skin') {
+      p.rifleSkin = +(m.rifleSkin === 1)
+      p.m.rifle.setSkin(p.rifleSkin)
       p.sheriffSkin = +(m.skin === 1)
       p.m.pistol.setSkin(p.sheriffSkin)
     } else if (m.op === 'equip') {
@@ -730,7 +748,7 @@ export class Deathmatch {
       this.me,
       this.name(attacker),
       this.name(victim),
-      weapons[m.gun],
+      m.gun === 0 && attacker.rifleSkin ? 'GAIA' : weapons[m.gun],
       m.gun,
       m.part === 'head',
     )
@@ -849,7 +867,9 @@ export class Deathmatch {
     this.tick++
     // Cosmetics only travel on a change, never in the 128 Hz movement stream.
     const skin = +(g.options.sheriffSkin === 1)
-    if (this.me.sheriffSkin !== skin) this.emit('skin', { skin })
+    const rifleSkin = +(g.options.rifleSkin === 1)
+    if (this.me.sheriffSkin !== skin || this.me.rifleSkin !== rifleSkin)
+      this.emit('skin', { skin, rifleSkin })
     this.notice = Math.max(0, this.notice - dt)
     if (this.room.host && this.running && !this.delay) {
       g.time = Math.max(0, g.time - dt)
@@ -861,8 +881,8 @@ export class Deathmatch {
       g.syncCamera()
       g.power.update(dt)
     }
-    this.me.yaw = g.yaw
-    this.me.pitch = g.pitch
+    this.me.yaw = g.camera.rotation.y
+    this.me.pitch = g.camera.rotation.x
     this.me.crouch = g.crouch
     this.me.ads = g.aim >= 0.82
     if (!this.delay) {

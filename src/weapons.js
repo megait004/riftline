@@ -1,5 +1,6 @@
 import { OP } from './gun-stats.js'
 import { OP_BOLT_END, operator } from './operator.js'
+import { carbon } from './carbon.js'
 import { gaia } from './imported.js'
 import * as T from 'three'
 import { group, mat, tube, tex } from './mesh.js'
@@ -55,7 +56,21 @@ export function weapon(parent, id) {
   } else {
     clip = group(root)
     if (sniper) operator(chassis, clip, bolt)
-    else detail = gaia(chassis, clip)
+    else {
+      const gaiaFrame = group(chassis),
+        gaiaMag = group(clip)
+      detail = gaia(gaiaFrame, gaiaMag)
+      const dark = carbon(chassis, clip, bolt)
+      detail.wood = [gaiaFrame, gaiaMag]
+      detail.dark = dark
+      detail.select = (skin) => {
+        if (detail.skin === skin) return
+        detail.skin = skin
+        gaiaFrame.visible = gaiaMag.visible = skin === 1
+        for (const part of dark) part.visible = skin !== 1
+      }
+      detail.select(0)
+    }
   }
   const flash = group(root, 0, pistol ? 0 : 0.002, sniper ? -1.012 : pistol ? -0.302 : -0.623)
   if (pistol) revolverFlash(flash)
