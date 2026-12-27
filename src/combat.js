@@ -153,11 +153,11 @@ export class Match {
   }
   cancelOperatorCycle() {
     // The shared recoil clock drives the bolt, hands and casing. The separate
-    // opDelay still governs the next shot, even if the gun is holstered.
+    // opDelay still governs the next shot, even if the gun is holstered. The
+    // shot sample keeps ringing: a swap must not cut the blast short.
     this.recoilTime = 10
     const { bolt } = this.models[OP]
     bolt.position.z = bolt.rotation.z = 0
-    fx.stopOperator(this)
   }
   clearControls() {
     this.cancelInspect()

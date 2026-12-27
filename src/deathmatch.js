@@ -515,7 +515,6 @@ export class Deathmatch {
   play(p, m) {
     const g = this.game
     if (m.op === 'equip') {
-      if (m.gun !== OP) fx.stopOperator(p)
       p.gun = m.gun
       p.wielding=false
       p.m.equip(m.gun)
@@ -674,7 +673,6 @@ export class Deathmatch {
     })
     if (m.hp) return
     if (victim === this.me) g.cancelOperatorCycle()
-    else fx.stopOperator(victim)
     attacker.kills++
     victim.deaths++
     victim.wait = respawn

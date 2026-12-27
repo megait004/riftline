@@ -206,7 +206,7 @@ try {
       maxRack: 0,
       maxBolt: 0,
       casings: 0,
-      stopped: true,
+      stopped: false,
       shots: 1,
       mag: 4,
       cooldown: true,
@@ -227,7 +227,7 @@ try {
   })
   console.log('Viewmodel including hands', { hip, zoom, gaia })
   assert.ok(hip.triangles < 9000 && hip.triangles < gaia.triangles)
-  // One remote player drawing a knife must not cut another player's shot.
+  // Drawing a knife, local or remote, must never cut a shot that is still ringing.
   const isolated = await run(() => {
     const [a, b] = g.rivals
     const offset = shots.length
@@ -237,7 +237,7 @@ try {
     g.dm.play(a, { op: 'equip', gun: 2 })
     return [stoppedShots.includes(offset), stoppedShots.includes(offset + 1)]
   })
-  assert.deepEqual(isolated, [true, false])
+  assert.deepEqual(isolated, [false, false])
   assert.deepEqual(errors, [])
   console.log('PASS Operator')
 } finally {
