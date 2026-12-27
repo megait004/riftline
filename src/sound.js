@@ -1,6 +1,9 @@
 import { sheriffTempo } from './viewmodel.js'
 // Layered Web Audio effects and an embedded transient, started on a user gesture.
 let ctx, master, buffer, sheriff, op, gaia, killSounds, ringing
+// Diagnostics: how many nodes are still connected to the master bus.
+let liveNodes = 0
+export const audioNodes = () => liveNodes
 const embeddedGaia = '__GAIA_CUES__'.split('|')
 let localGaia = {}
 let inspectClip, inspecting, jett
@@ -42,8 +45,12 @@ function sheriffAction(name, duration) {
   source.connect(gain).connect(master)
   const action = { source, gain, name }
   mechanism = action
+  liveNodes++
   source.onended = () => {
+    liveNodes--
     if (mechanism === action) mechanism = null
+    source.disconnect()
+    gain.disconnect()
   }
   // For the short knife swap, play just the catch instead of pitching up the spin.
   const offset = name === 'draw' && duration < 0.35 ? 0.39 : Math.max(0, source.buffer.duration - duration)
@@ -62,8 +69,12 @@ async function playInspect(pistol = false) {
   if (pistol) source.playbackRate.value = sheriffTempo
   gain.gain.value = 0.72
   source.connect(gain).connect(master)
+  liveNodes++
   source.onended = () => {
+    liveNodes--
     if (inspecting === request) inspecting = null
+    source.disconnect()
+    gain.disconnect()
   }
   Object.assign(request, { source, gain })
   source.start()
@@ -99,8 +110,12 @@ function gaiaKill(stage) {
   source.buffer = cue
   source.connect(gain).connect(master)
   gain.gain.value = 1.08
+  liveNodes++
   source.onended = () => {
+    liveNodes--
     if (ringing?.source === source) ringing = null
+    source.disconnect()
+    gain.disconnect()
   }
   ringing = { source, gain }
   source.start(ctx.currentTime + 0.009)
@@ -182,15 +197,26 @@ function sound(noise, freq, to, level, duration, delay = 0, pan = 0) {
   env.gain.exponentialRampToValueAtTime(level, t + 0.003)
   env.gain.exponentialRampToValueAtTime(0.0001, t + duration)
   out.connect(env)
+  let panner = null
   if (pan && ctx.createStereoPanner) {
-    const p = ctx.createStereoPanner()
-    p.pan.value = pan
-    env.connect(p)
-    p.connect(master)
+    panner = ctx.createStereoPanner()
+    panner.pan.value = pan
+    env.connect(panner)
+    panner.connect(master)
   } else env.connect(master)
   if (noise) osc.start(t, Math.random() * 0.35)
   else osc.start(t)
   osc.stop(t + duration + 0.02)
+  // Nodes stay in the graph until they are disconnected; without this every shot
+  // leaves its filter, envelope and panner running for the rest of the match.
+  liveNodes++
+  osc.onended = () => {
+    liveNodes--
+    osc.disconnect()
+    if (out !== osc) out.disconnect()
+    env.disconnect()
+    if (panner) panner.disconnect()
+  }
 }
 export const fx = {
   jett(name) {
@@ -198,6 +224,11 @@ export const fx = {
     const source = ctx.createBufferSource()
     source.buffer = jett[name]
     source.connect(master)
+    liveNodes++
+    source.onended = () => {
+      liveNodes--
+      source.disconnect()
+    }
     source.start()
   },
   playInspect,
@@ -226,8 +257,12 @@ export const fx = {
     } else gain.connect(master)
     const start = ctx.currentTime
     operatorShots.set(owner, { source, gain, start })
+    liveNodes++
     source.onended = () => {
+      liveNodes--
       if (operatorShots.get(owner)?.source === source) operatorShots.delete(owner)
+      source.disconnect()
+      gain.disconnect()
     }
     source.start(start)
   },
@@ -236,13 +271,22 @@ export const fx = {
     const s = enemy ? 0.46 / (1 + dist / 22) : 1
     const source = ctx.createBufferSource()
     source.buffer = pistol ? sheriff.shot : gaia
+    let gain = null,
+      stereo = null
     if (enemy) {
-      const gain = ctx.createGain(),
-        stereo = ctx.createStereoPanner()
+      gain = ctx.createGain()
+      stereo = ctx.createStereoPanner()
       gain.gain.value = s
       stereo.pan.value = pan
       source.connect(gain).connect(stereo).connect(master)
     } else source.connect(master)
+    liveNodes++
+    source.onended = () => {
+      liveNodes--
+      source.disconnect()
+      gain?.disconnect()
+      stereo?.disconnect()
+    }
     source.start()
   },
   glance(material) {

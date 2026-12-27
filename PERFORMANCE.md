@@ -165,3 +165,14 @@ Ba điểm trong three.js có thể chạm vào crash, và cách xử lý:
 
 **Kết luận thứ tự nghi phạm:** (a) shader link chặn đồng bộ → TDR — đã loại bằng (1); (b) extension của Chrome (browse relay chèn content script vào mọi tab) — phải test bằng profile sạch; (c) lỗi driver Intel 32.0.101.7092 với ANGLE — đổi Firefox để đối chứng, cập nhật driver; (d) OOM GPU — số liệu hiện tại (31 texture, 160 geometry, ~15 MB) loại trừ.
 
+
+## Rò rỉ Web Audio làm game chậm dần (đã sửa)
+
+Đo trên bản trước khi sửa, chèn bộ đếm `AudioNode.prototype.connect/disconnect`: sau **200 phát bắn** còn **308 node** sống, sau **600 phát** còn **904 node** — tăng tuyến tính ~1,5 node mỗi phát, không bao giờ giảm. Mỗi node còn nối vào `master` vẫn bị engine audio xử lý mỗi quantum 128 mẫu, nên càng bắn càng nặng, đúng kiểu "càng chơi càng lag" trên mọi máy.
+
+Nguyên nhân: `sound()` chỉ gọi `osc.stop()` mà không `disconnect()` chuỗi `source → filter → gain → panner → master`; `fx.jett`, `fx.operator`, `fx.trigger`, `sheriffAction`, `playInspect` và tiếng hạ gục Gaia cũng vậy.
+
+Sau khi sửa (mọi `onended` đều disconnect): **600 phát → 2 node**, chạy 60 giây bắn liên tục: 3–6 node dao động, `textures 25 / geometries 161 / programs 42` không đổi, heap phẳng 111 MB.
+
+`devMode().resources.audio` giờ báo số node audio đang sống để theo dõi tiếp.
+

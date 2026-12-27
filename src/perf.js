@@ -1,6 +1,6 @@
 import { DEG, MOUSE_UNIT } from './skirmish.js'
 import { guns } from './gun-stats.js'
-import { audioStats } from './sound.js'
+import { audioNodes, audioStats } from './sound.js'
 // A bounded, local flight recorder. No event objects, raw deltas, peer
 // identifiers, URLs, room codes or SDP ever enter the report.
 const capacity = 2048,
@@ -378,6 +378,7 @@ export function recorder(mouse, coarse) {
         textures: info.memory.textures,
         geometries: info.memory.geometries,
         programs: info.programs?.length ?? 0,
+        audio: audioNodes(),
         calls: info.render.calls,
         triangles: info.render.triangles,
         zones: zones.length,
