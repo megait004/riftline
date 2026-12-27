@@ -16,6 +16,15 @@ export function blade(parent) {
     steel = group(swivel)
   steel.position.copy(ring).negate()
   const { edge, hinge } = prime(steel)
+  // A karambit sits low in the fist: shrink the blade and lay it along the hand
+  // instead of standing it upright in front of the glove.
+  steel.scale.setScalar(0.62)
+  steel.rotation.z = -0.85
+  // Keep the ring on the index finger after shrinking: move the pivot by the
+  // transformed ring offset instead of the original one.
+  steel.position
+    .copy(V(-0.022, 0.098, 0).multiplyScalar(0.62).applyEuler(new T.Euler(0, 0, -0.85)))
+    .negate()
   const trail = slashTrail(root, edge)
   const glint = halo(edge, 0xb6cdff, 0.17)
   glint.position.set(-0.09, -0.186, 0.012)
@@ -78,7 +87,7 @@ function slashTrail(root, edge) {
 // Continuous Hermite curves in seconds. Spin angles are unwrapped so
 // the motion doesn't reverse at +/- pi or depend on the frame rate.
 // time, pin x/y/z, wrist roll, palm turn, blade spin, release, offhand drop
-const rest = [0, 0.171, -0.242, -0.579, 0.245, -0.11, 0, 0, 0]
+const rest = [0, 0.163, -0.236, -0.562, 0.06, -0.3, 0, 0, 0]
 const draw = [
   [0, 0.18, -0.392, -0.59, -0.76, 0.35, -3.05, 0.1, 1],
   [0.16, 0.223, -0.012, -0.562, -0.88, 0.26, -2.37, 0.1, 1],

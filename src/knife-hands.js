@@ -120,7 +120,7 @@ function rightPalm(parent) {
   }
   strip(g, 34, 18, 47, 17, 6, 3, -1.03, amber)
   strip(g, 33, 17, 48, 9, 1.4, 2, -1.03, 0xffeb96, 0.4)
-  finish(g, true)
+  finish(g, false)
   const fingers = []
   for (let i = 0; i < 3; i++) {
     const digit = group(parent, 31 + i * 23, 28 - i * i * 1.9, 19)
@@ -138,11 +138,11 @@ function rightPalm(parent) {
       r,
       leather,
     )
-    oval(digit, 0, -24, -31, r, r, r, leather)
+    oval(digit, 0, -24, -31, r, r, r, 0xd8a07c)
     strip(digit, 0, 4, 13, 19, 19, 8, 0, panel, 3)
     strip(digit, 0, 7, 17, 15, 2.2, 1.5, 0, trim, 0.6)
     strip(digit, 0, 15, 2, 14, 5, 6, 0, amber)
-    finish(digit, true)
+    finish(digit, false)
     fingers.push(digit)
   }
   return fingers
@@ -222,8 +222,8 @@ function leftPalm(parent) {
 function sleeve(parent, left) {
   const arm = group(parent)
   const shaft = group(arm)
-  tube(shaft, 0, -0.48, 0, 34, 59, 1.05, left ? 0x292838 : 0xb57555, 24)
-  finish(shaft, true)
+  tube(shaft, 0, -0.48, 0, 34, 59, 1.05, left ? 0x292838 : 0x3c4152, 24)
+  finish(shaft, false)
   const cuff = group(arm)
   const band = (y, r, h, color) => tube(cuff, 0, y, 0, r, r + 1, h, color, 24)
   band(-7, 40, 49, leather)

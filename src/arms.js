@@ -31,7 +31,7 @@ function finger(digit, joints, thick, s, i) {
   }
   geo.computeVertexNormals()
   mesh(digit, geo, leather, 0, 0, 0)
-  oval(digit, ...joints.at(-1), thick * 0.8, thick * 0.8, thick * 0.8, leather)
+  oval(digit, ...joints.at(-1), thick * 0.8, thick * 0.8, thick * 0.8, 0xd8a07c)
   if (i || s < 0)
     oval(digit, -0.079 * s, -0.002, -0.019 + i * 0.001, 0.0028, 0.0065, 0.009, nail).rotation.y = 0.16 * s
   if (i === 1 || i === 3) {
@@ -104,8 +104,7 @@ function glove(view, s) {
             [-0.071 * s, -0.003, -0.013 + i * 0.001],
           ]
     finger(digit, joints, thick, s, i)
-    finish(digit, true)
-    fingers.push(digit)
+      fingers.push(digit)
     const open = group(palm, 0.035 * s, y, -0.014)
     const len = [0.075, 0.085, 0.078, 0.065][i]
     const path = [
@@ -187,7 +186,7 @@ function forearm(view, s) {
       0.072 - 0.00042 * k,
       k === 1 ? 0x9681a7 : edge,
     )
-  finish(sleeve, true)
+  finish(sleeve, false)
   const cuff = group(view)
   tube(cuff, 0, -0.032, 0, 0.045, 0.052, 0.055, guard, 16)
   tube(cuff, 0, -0.071, 0, 0.051, 0.053, 0.023, seam, 16)
@@ -202,7 +201,7 @@ function forearm(view, s) {
   bevel(cuff, 0, -0.031, 0.051, 0.036, 0.038, 0.004, guard, 0.001)
   for (let k of [-1, 1])
     bevel(cuff, 0, -0.031, 0.054, 0.002, 0.034, 0.002, seam, 0.0005).rotation.z = k * 0.65
-  finish(cuff, true)
+  finish(cuff, false)
   return { base, sleeve, cuff, s }
 }
 const jointPos = V(),
