@@ -109,7 +109,8 @@ export function recorder(mouse, coarse) {
     clamped = 0
   const errors = []
   let heapPeak = 0
-  let software = null,
+  let rendererName = '',
+    software = null,
     device = null,
     startTime = 0,
     source = '',
@@ -327,10 +328,10 @@ export function recorder(mouse, coarse) {
       currentGame = game
       const gl = game.renderer.getContext(),
         info = gl.getExtension('WEBGL_debug_renderer_info')
-      if (info)
-        software = /swiftshader|llvmpipe|software rasterizer|basic render driver/i.test(
-          gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
-        )
+      if (info) {
+        rendererName = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)).slice(0, 120)
+        software = /swiftshader|llvmpipe|software rasterizer|basic render driver/i.test(rendererName)
+      }
       backlog = gpuBacklog(gl)
       gpu = gpuClock(gl, (row) => {
         if (row.time >= startTime) game.resolution.sample(row)
@@ -357,6 +358,7 @@ export function recorder(mouse, coarse) {
       device = {
         width,
         height,
+        gpu: rendererName,
         softwareRenderingHint: software,
         viewport: [innerWidth, innerHeight],
         pixelRatio: round(r.getPixelRatio()),

@@ -114,3 +114,21 @@ Nguyên nhân: `sheriff.js:148` — `g.ammo[1].mag`, mà `this.ammo` chỉ đư�
 
 Sửa: `Match.warmup()` tự tạo `this.ammo` và `this.swapDuration` nếu chưa có; `cycleSheriff` đọc `g.ammo?.[1]?.mag ?? 0`. Đo lại: đứng sảnh 3,5 s rồi vào luyện, bắn + đổi súng → console sạch, `devMode().errors = []`, tps 128.
 
+
+## Đối chiếu chrome://gpu của máy Intel Iris Xe (dump 27/12/2026)
+
+Máy trong dump: **Intel Iris Xe 0x9A49, driver 32.0.101.7092, Windows 10 19044, ANGLE D3D11**, 1920×1080 @60 Hz, 7 GB RAM, 8 luồng, không có GPU rời. Workaround Chrome bật: `exit_on_context_lost`, `loseContextOnOutOfMemory`, `loseHardenedContextOnBackendError`, `msaa_is_slow`, `max_msaa_sample_count_4`, `dont_use_d3d11_initial_data`. `GPU process crash count: 0` trong phiên đó.
+
+Đối chiếu với code:
+
+| Thông số trong dump | RIFTLINE xử lý |
+| --- | --- |
+| Intel Iris Xe | khớp regex dò iGPU (`/intel|iris|xe graphics/`) → **mức 3 + tắt bóng đổ** |
+| 1920×1080, dpr 1 | mức 3 cắt buffer còn **1605×903** (0.84×, 1.45 MP) thay vì 1920×1080 (2.07 MP) |
+| `msaa_is_slow`, `max_msaa_sample_count_4` | context tạo với `antialias: false` (không MSAA) |
+| `exit_on_context_lost` | không thể cứu tab từ trong trang; chỉ còn `webglcontextlost` → pause + toast + ghi `devMode().errors` |
+| `loseContextOnOutOfMemory` | giảm điểm ảnh + tắt shadow là hai nguồn VRAM lớn nhất bị cắt |
+| `dont_use_d3d11_initial_data` | không tạo texture WebGL với dữ liệu khởi tạo trong frame đầu (ảnh canvas tải một lần) |
+
+Kiểm chứng bằng cách giả lập đúng chuỗi renderer của máy đó trong Playwright (ghi đè `UNMASKED_RENDERER_WEBGL`): `device.quality = 3`, `shadows = false`, buffer `1605×903`, không pageerror. Từ nay `devMode().device.gpu` ghi luôn chuỗi renderer để lần sau `copy(devMode())` là biết máy nào chạy nhánh nào.
+
