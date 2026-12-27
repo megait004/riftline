@@ -119,7 +119,7 @@ try {
       results[1].map((r) => r[2]).slice(0, 2),
       ['2', '1'],
     )
-    assert.match(results[1][3][2], /^\d+\/8$/)
+    assert.match(results[1][3][2], /^\d+\/70$/)
     assert.deepEqual(results[2], ['data:image/webp', 'Khói', '', 'skill spent'])
     assert.ok(results[3] > 29 && results[3] < 40 && results[4] > 8 && results[4] < 14)
     assert.deepEqual(results.slice(5), [0, 0, true])

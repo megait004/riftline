@@ -193,3 +193,21 @@ bun run test
 - `assets/bay.png` và `assets/stone.png` là nền vịnh và vật liệu lát đá tạo bằng ImageGen tích hợp. Xem `assets/port-art.txt` để biết lời nhắc.
 - Các giấy phép của Three.js, Barlow Condensed và Be Vietnam Pro được nhúng cuối file HTML.
 - Xem [cách chạy kiểm thử WebRTC](WEBRTC.md). Chia sẻ link Worker để chơi. Tệp HTML mở từ đĩa chuyển sang trang online khi bắt đầu.
+
+## Hồi chiêu và điểm ult (bảng TDM chính thức)
+
+Lấy từ bảng Team Deathmatch trên wiki VALORANT, áp cho Jett và Neon trong RIFTLINE:
+
+| Kỹ năng | Phím | Hồi chiêu |
+| --- | --- | --- |
+| Cloudburst (Jett) | C | 29 s |
+| Updraft (Jett) | Q | 44 s |
+| Tailwind (Jett) | E | 44 s |
+| Fast Lane (Neon) | C | 44 s |
+| Relay Bolt (Neon) | Q | 48 s |
+| High Gear (Neon) | E | 36 s |
+
+Hạ gục = **3 điểm ult**, mỗi điểm ult cần **70 (Jett)** hoặc **60 (Neon)**; orb ult (nếu có) 10 điểm. Thanh kỹ năng hiện đồng hồ hồi chiêu của E và 10 vạch cho ult (trước đây vẽ đủ số điểm nên tràn sang nút bên cạnh).
+
+Sát thương súng đã khớp wiki: Vandal 160/40/34, Sheriff 159/55/46 (xa: 145/50/42), Operator 255/150/120.
+

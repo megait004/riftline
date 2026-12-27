@@ -4,7 +4,7 @@ import { clamp, elevation, obstacle } from './arena.js'
 import { rod } from './craft.js'
 import { halo } from './impact.js'
 import { fx } from './sound.js'
-import { jet, neon, stock, award, signatureKills, ultCost } from './abilities.js'
+import { jet, neon, stock, award, killPoints, ultCostFor, cooldownOf, chargesOf } from './abilities.js'
 
 const tint = 0x73f9ff
 
@@ -266,7 +266,7 @@ export class Powers {
     return !!(this.g.agent && this.g.dash && !this.slideLock)
   }
   credit(kill, gun, burst) {
-    award(this.stock, kill)
+    award(this.stock, kill ? killPoints : 0)
     if (!kill) return
     if (this.g.agent && (this.ult || this.suspended)) {
       this.energy = 100
@@ -304,7 +304,7 @@ export class Powers {
       if (this.sprinting) {
         const dir = g.direction()
         if (
-          !this.stock.needed &&
+          this.stock.timers.e <= 0 &&
           !this.sprintDelay &&
           !this.cast &&
           !g.dash &&
@@ -314,7 +314,7 @@ export class Powers {
           dir.lengthSq() > 0.05 &&
           dir.dot(V(-Math.sin(g.yaw), 0, -Math.cos(g.yaw))) >= -0.001
         ) {
-          this.stock.needed = signatureKills
+          this.stock.timers.e = cooldownOf(agent, 'e')
           g.dash = neon.sprint.slide
           this.slideLock = this.ult ? 0 : 0.2
           g.dir = dir.normalize()
@@ -353,7 +353,7 @@ export class Powers {
         this.windup(agent ? 0.333 : 0.5)
         g.dm?.emit('power', { key: 'resume' })
       } else {
-        if (this.stock.points < ultCost) return true
+        if (this.stock.points < ultCostFor(this.g.agent)) return true
         this.stock.points = 0
         this.ult = agent ? neon.beam.duration : Infinity
         this.ammo = agent ? neon.beam.count : jet.knives.count
@@ -383,12 +383,12 @@ export class Powers {
         if (g.dir.lengthSq() < 0.05) g.dir.set(-Math.sin(g.yaw), 0, -Math.cos(g.yaw))
         g.dir.normalize()
         g.dash = jet.dash.time
+        this.stock.timers.e = cooldownOf(g.agent, 'e')
         g.buffered = false
         g.dm?.emit('power', { key: 'dash' })
         fx.jett('dash')
       } else {
-        if (this.prime || this.stock.needed) return true
-        this.stock.needed = signatureKills
+        if (this.prime || this.stock.timers.e > 0) return true
         this.prime = jet.dash.prepare
         g.dm?.emit('power', { key: 'prime' })
         fx.pulse(false)
@@ -398,6 +398,7 @@ export class Powers {
       if (!this.stock[field]) return true
       this.gesture = key
       this.stock[field]--
+      this.stock.timers[field] = cooldownOf(g.agent, field)
       g.syncCamera()
       const dir = V(0, 0, -1).applyQuaternion(g.aimQuaternion())
       if (!agent && key === 'KeyQ') {
@@ -623,6 +624,13 @@ export class Powers {
     this.clock += dt
     for (const k of ['cast', 'shock', 'arc', 'regen', 'sprintDelay', 'slideLock', 'window'])
       this[k] = Math.max(0, this[k] - dt)
+    for (const field of ['c', 'q']) {
+      const left = this.stock.timers[field]
+      if (left <= 0) continue
+      this.stock.timers[field] = Math.max(0, left - dt)
+      if (!this.stock.timers[field]) this.stock[field] = chargesOf(g.agent, field)
+    }
+    this.stock.timers.e = Math.max(0, this.stock.timers.e - dt)
     if (this.prime > 0) {
       this.prime = Math.max(0, this.prime - dt)
       if (!this.prime) this.window = jet.dash.window

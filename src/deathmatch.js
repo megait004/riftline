@@ -737,8 +737,8 @@ export class Deathmatch {
     if (victim.slot) victim.slot.glow.visible = false
     victim.wait = respawn
     victim.death = 0
-    award(attacker.stock, true)
-    award(victim.stock, false)
+    award(attacker.stock, 3)
+    award(victim.stock, 0)
     publish('kill', {
       attacker: attacker.id,
       victim: victim.id,

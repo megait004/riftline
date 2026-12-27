@@ -1,4 +1,6 @@
-import { abilityData, jet, neon, ultCost, signatureKills } from './abilities.js'
+import { abilityData, jet, neon, ultCost } from './abilities.js'
+
+const ULT_PIPS = 10
 import { keyLabel } from './keymap.js'
 
 const $ = (id) => document.getElementById(id)
@@ -104,7 +106,7 @@ function createSlot(key, i) {
   label.dataset.keylabel = key
   label.textContent = keyLabel(key)
   const strip = make('div', 'chargeStrip')
-  const pips = i > 1 ? points(i === 2 ? signatureKills : ultCost) : null
+  const pips = i > 1 ? points(ULT_PIPS) : null
   if (pips) row.append(pips)
   if (i === 2) value.id = 'cooldown'
   row.append(icon, label, name, value, strip)
@@ -167,18 +169,17 @@ export function skillBar(node) {
     const [c, q, e, x] = rows
     slot(c, stock.c, !stock.c, stock.c ? String(stock.c) : '')
     slot(q, stock.q, !stock.q, stock.q ? String(stock.q) : '')
+    const dashLeft = stock.timers ? stock.timers.e : 0
     const primed = p.prime > 0 || p.window > 0
     const busy = agent ? !!p.sprinting : primed
-    const ready = agent ? p.energy >= 10 || !!p.ult : !stock.needed || primed
+    const ready = agent ? p.energy >= 10 || !!p.ult : dashLeft <= 0 || primed
     const value = primed
       ? String(Math.ceil(p.prime || p.window))
-      : stock.needed
-        ? signatureKills - stock.needed + '/' + signatureKills
+      : dashLeft > 0
+        ? Math.ceil(dashLeft) + 's'
         : ''
     slot(e, +ready, !ready, value, busy)
-    const showNeeded = !!stock.needed && !primed
-    if (e.pips.hidden === showNeeded) e.pips.hidden = !showNeeded
-    paint(e.pips, signatureKills - stock.needed)
+    if (!e.pips.hidden) e.pips.hidden = true
     const running = !!(p.ult || p.suspended)
     const available = stock.points >= ultCost || running
     slot(
@@ -194,7 +195,7 @@ export function skillBar(node) {
           : stock.points + '/' + ultCost,
       !!p.ult,
     )
-    paint(x.pips, running ? ultCost : stock.points)
+    paint(x.pips, running ? ULT_PIPS : Math.round((stock.points / ultCost) * ULT_PIPS))
     const show = !!agent || primed
     if (gauge.hidden === show) gauge.hidden = !show
     if (show) {
