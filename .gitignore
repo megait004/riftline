@@ -20,3 +20,8 @@ Valorant All Jett abilities - RIB (1080p, h264).mp4
 NEON - ALL ABILITIES EXPLAINED! - the1ZK - VALORANT (720p, h264).mp4
 
 Godot_v4.8-stable_win64.exe/
+
+# Godot
+godot/.godot/
+godot/*.import
+*.msi
