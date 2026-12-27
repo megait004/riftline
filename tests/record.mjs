@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
-const b = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+const b = await chromium.launch({ headless: true, channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 try {
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } })
   const errors = []

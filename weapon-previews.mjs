@@ -23,7 +23,7 @@ const bundle = await Bun.build({
   ],
 })
 if (!bundle.success) throw Error(bundle.logs.join('\\n'))
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+const browser = await chromium.launch({ headless: true, channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 try {
   const page = await browser.newPage()
   await page.addScriptTag({ content: await bundle.outputs[0].text() })

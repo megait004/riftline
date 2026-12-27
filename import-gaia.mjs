@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 const dir = process.argv[2]
 if (!dir) throw Error('Provide the folder containing the supplied Gaia MP3 effects')
 const names = await readdir(dir)
-const browser = await chromium.launch({ channel: 'chrome' })
+const browser = await chromium.launch({ headless: true, channel: 'chrome' })
 try {
   const p = await browser.newPage()
   for (let i = 1; i <= 7; i++) {

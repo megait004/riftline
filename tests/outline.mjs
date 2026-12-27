@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 
-const browser = await chromium.launch({
+const browser = await chromium.launch({ headless: true,
   channel: process.env.RIFT_BROWSER || 'chrome',
   args: ['--enable-unsafe-swiftshader'],
 })

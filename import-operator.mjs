@@ -91,7 +91,7 @@ const parts = Object.fromEntries(
 const json = JSON.stringify({ credit: parser.json.asset.extras, parts, atlas: atlas.toString('base64') })
 await writeFile('assets/operator.json', json)
 console.log({ original, total, atlas: atlas.length, packed: json.length })
-const browser = await chromium.launch({ channel: 'chrome' })
+const browser = await chromium.launch({ headless: true, channel: 'chrome' })
 try {
   const page = await browser.newPage()
   const result = await page.evaluate(

@@ -79,7 +79,7 @@ for (const [i, ads, hp, d, bullets, seconds] of [
   assert.equal(+result.seconds.toFixed(3), seconds)
 }
 console.log('PASS cover, all spread rows, damage, draw and TTK')
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+const browser = await chromium.launch({ headless: true, channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 try {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   const errors = []

@@ -4,7 +4,7 @@ import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
-const browser = await chromium.launch({
+const browser = await chromium.launch({ headless: true,
   channel: 'chrome',
   args: ['--enable-unsafe-swiftshader', '--disable-frame-rate-limit', '--disable-gpu-vsync'],
 })

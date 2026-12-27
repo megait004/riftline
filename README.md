@@ -171,7 +171,7 @@ bun session-report.mjs riftline-session.json
 
 Bản dựng có sẵn dữ liệu mô hình đã tối ưu trong `assets/models.json`. Khi thay bốn tệp GLB gốc, chạy `node models.mjs "đường dẫn thư mục GLB"` trước khi đóng gói. Xem tác giả mô hình trong mục Điều khiển.
 
-Cần Bun để đóng gói lại mã nguồn. Trình duyệt Chrome được dùng để kiểm thử tự động bằng Playwright.
+Cần Bun để đóng gói lại mã nguồn. Trình duyệt Chrome được dùng để kiểm thử tự động bằng Playwright, luôn chạy `headless: true` nên không mở cửa sổ và không lấy chuột hay bàn phím của người đang dùng máy.
 
 ```sh
 bun install --frozen-lockfile

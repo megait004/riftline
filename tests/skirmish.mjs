@@ -44,7 +44,7 @@ for (const [key, speed, expected] of [
   near(rifleSpread(g), expected)
 }
 near(rifleImpulse(0)[1] / DEG, 0.3056)
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+const browser = await chromium.launch({ headless: true, channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   const errors = []

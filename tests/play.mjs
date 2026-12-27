@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 
 const dir = resolve('test-results')
 await mkdir(dir, { recursive: true })
-const browser = await chromium.launch({
+const browser = await chromium.launch({ headless: true,
   channel: process.env.RIFT_BROWSER || 'chrome',
   args: ['--enable-unsafe-swiftshader'],
 })

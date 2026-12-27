@@ -22,7 +22,7 @@ function marker(n) {
   wav.writeInt16LE(2000, 44)
   return { name: 'test-' + n + 'kill.wav', mimeType: 'audio/wav', buffer: wav }
 }
-const browser = await chromium.launch({ channel: 'chrome' })
+const browser = await chromium.launch({ headless: true, channel: 'chrome' })
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
   const errors = []

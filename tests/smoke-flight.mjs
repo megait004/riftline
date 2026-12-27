@@ -18,7 +18,7 @@ const dm = { me: {}, epoch: 2, room: { host: true }, byId: new Map([[1, remote]]
 receive(dm, 1, new Float32Array([2, 1, 1, 9.405, 1, 0, 0, 0, 1, 0]))
 assert.equal(remote.received, 1)
 console.log('PASS crate heights, perimeter and elevated 128 Hz peer motion')
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+const browser = await chromium.launch({ headless: true, channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 try {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   const errors = []

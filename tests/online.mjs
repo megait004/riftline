@@ -8,7 +8,7 @@ const browsers = [],
   pages = [],
   errors = []
 async function open(n, url) {
-  const b = await chromium.launch({
+  const b = await chromium.launch({ headless: true,
     channel: 'chrome',
     args: [
       '--disable-background-timer-throttling',

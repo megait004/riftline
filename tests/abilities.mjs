@@ -51,7 +51,7 @@ assert.deepEqual(
   [18, 14, 10],
 )
 console.log('PASS eight measured Gaia impulses and ability damage')
-const b = await chromium.launch({ channel: 'chrome' })
+const b = await chromium.launch({ headless: true, channel: 'chrome' })
 try {
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } })
   const errors = []

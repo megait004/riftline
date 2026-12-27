@@ -22,7 +22,7 @@ for (let i = 0; i < DEAGLE.length - 1; i++) {
 }
 assert.equal(settleSheriff(0, 1, 1 / 128), 0)
 console.log('PASS Desert Eagle kick matches the CS:GO table')
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+const browser = await chromium.launch({ headless: true, channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   const errors = []

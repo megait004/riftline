@@ -3,7 +3,7 @@
 import { chromium } from 'playwright'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
-const browser = await chromium.launch({ channel: 'chrome' })
+const browser = await chromium.launch({ headless: true, channel: 'chrome' })
 try {
   const p = await browser.newPage()
   p.on('console', (m) => console.log(m.text().slice(0, 130)))
