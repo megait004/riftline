@@ -1414,6 +1414,26 @@ select,
   top: 50%;
   transform: translate(-50%, -50%);
 }
+#headhunterScope {
+  position: absolute;
+  left: 50%;
+  top: 51%;
+  width: min(35vw, 680px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 0 10px #ff5a12);
+}
+#headhunterScope svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+#hud.hhScope #aim,
+#hud.hhScope #dot {
+  opacity: 0 !important;
+}
 #scope:not([hidden]) ~ #dot {
   background: #ff402b;
   box-shadow: 0 0 4px #ff290d;

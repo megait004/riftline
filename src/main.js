@@ -306,7 +306,7 @@ for (const [id, skills] of abilityData.entries()) {
   }
 }
 $('skillGuide').append(
-  'Hạ đối thủ nhận 3 điểm. Chiêu cuối cần 70 điểm với Jett và Chamber, 60 điểm với Neon. Điểm chưa dùng được giữ khi hồi sinh.',
+  'Hạ đối thủ nhận 3 điểm. Chiêu cuối cần 70 điểm với Jett, 60 điểm với Neon và 21 điểm với Chamber. Điểm chưa dùng được giữ khi hồi sinh.',
 )
 function rows(el, data) {
   el.replaceChildren()

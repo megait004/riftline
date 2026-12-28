@@ -289,6 +289,41 @@ export const fx = {
     }
     source.start()
   },
+  headhunter(enemy = false, pan = 0, dist = 0) {
+    if (!ctx || !master.gain.value) return
+    const level = enemy ? 0.62 / (1 + dist / 22) : 1
+    const source = ctx.createBufferSource(),
+      tone = ctx.createBiquadFilter(),
+      gain = ctx.createGain()
+    source.buffer = sheriff.shot
+    source.playbackRate.value = 0.86
+    tone.type = 'lowpass'
+    tone.frequency.value = 6200
+    tone.Q.value = 0.8
+    gain.gain.value = level
+    source.connect(tone).connect(gain)
+    let panner = null
+    if (enemy && ctx.createStereoPanner) {
+      panner = ctx.createStereoPanner()
+      panner.pan.value = pan
+      gain.connect(panner).connect(master)
+    } else gain.connect(master)
+    liveNodes++
+    source.onended = () => {
+      liveNodes--
+      source.disconnect()
+      tone.disconnect()
+      gain.disconnect()
+      panner?.disconnect()
+    }
+    source.start()
+    sound(false, 180, 72, 0.2 * level, 0.09, 0, pan)
+    sound(true, 5200, 2100, 0.07 * level, 0.05, 0.004, pan)
+  },
+  headhunterScope(on) {
+    sound(true, on ? 5400 : 3600, on ? 1500 : 900, 0.045, 0.045)
+    sound(false, on ? 1850 : 1100, on ? 1200 : 640, 0.03, 0.055, 0.012)
+  },
   glance(material) {
     sound(true, material ? 7300 : 3600, 670, 0.2, 0.14, 0.028)
     if (material) sound(false, 2080 + Math.random() * 520, 720, 0.1, 0.19, 0.026)

@@ -24,7 +24,7 @@ Game ưu tiên **Raw Input**. Nhấn **F3** trong trận để kiểm tra trạn
 
 [Xem động tác cầm súng, thay đạn và rút dao](Reload.webp). Bản đồ có bậc thang, sân cao và hai vòm cổng. Độ cao ảnh hưởng đến đường đạn và góc nhìn.
 
-Mỗi lần hồi sinh làm mới các lượt kỹ năng cơ bản và di chuyển. Trong Deathmatch, mỗi lần hạ địch cho 3 điểm chiêu cuối. Jett và Chamber cần 70 điểm để bật X, Neon cần 60. Đổi sang súng rồi bấm X để dùng tiếp nếu còn dao, đạn hoặc thời gian. Khi khởi động và trong phòng luyện, X sẵn sàng từ đầu. Xem [bảng kỹ năng và cách đồng bộ](ABILITIES.md).
+Mỗi lần hồi sinh làm mới các lượt kỹ năng cơ bản và di chuyển. Trong Deathmatch, mỗi lần hạ địch cho 3 điểm chiêu cuối. Jett cần 70 điểm để bật X, Chamber cần 21 điểm, Neon cần 60. Đổi sang súng rồi bấm X để dùng tiếp nếu còn dao, đạn hoặc thời gian. Khi khởi động và trong phòng luyện, X sẵn sàng từ đầu. Xem [bảng kỹ năng và cách đồng bộ](ABILITIES.md).
 
 [Tiếng bắn Gaia](Gaia.wav) · [Bảy âm báo hạ gục](Gaia-7K.wav) · [Xem phân tích chuyển động Prime Karambit](KARAMBIT.md)
 
@@ -221,7 +221,7 @@ Lấy từ bảng Team Deathmatch trên wiki VALORANT, áp cho Jett, Neon và Ch
 | Headhunter (Chamber) | Q | 9 s mỗi viên |
 | Rendezvous (Chamber) | E | 51 s |
 
-Mỗi mạng cho **3 điểm**. Chiêu cuối cần **70 điểm với Jett và Chamber** hoặc **60 điểm với Neon**. Thanh kỹ năng hiện đồng hồ hồi chiêu của E và 10 vạch cho ult (trước đây vẽ đủ số điểm nên tràn sang nút bên cạnh).
+Mỗi mạng cho **3 điểm**. Chiêu cuối cần **70 điểm với Jett**, **21 điểm với Chamber** hoặc **60 điểm với Neon**. Thanh kỹ năng hiện đồng hồ hồi chiêu của E và 10 vạch cho ult (trước đây vẽ đủ số điểm nên tràn sang nút bên cạnh).
 
 Sát thương súng đã khớp wiki: Vandal 160/40/34, Sheriff 159/55/46 (xa: 145/50/42), Operator 255/150/120.
 

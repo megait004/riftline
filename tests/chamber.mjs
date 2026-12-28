@@ -78,6 +78,7 @@ try {
     g.power.action('AltFire')
     step(66)
     const zoom = g.camera.fov
+    const hhScope = !document.getElementById('headhunterScope').hidden && +document.getElementById('headhunterScope').style.opacity > 0.9
     const t = target(0, 9)
     g.shoot()
     step(1)
@@ -94,6 +95,7 @@ try {
       shot,
       cooldown,
       zoom,
+      hhScope,
       kill,
       ammo,
       stowed,
@@ -107,6 +109,7 @@ try {
   assert.equal(handgun.shot, 1)
   assert.equal(handgun.cooldown, 1)
   assert.ok(handgun.zoom > 39 && handgun.zoom < 44)
+  assert.equal(handgun.hhScope, true)
   assert.equal(handgun.kill, 0)
   assert.equal(handgun.ammo, 6)
   assert.equal(handgun.stowed, 0)
@@ -181,7 +184,10 @@ try {
     g.power.stock.points = 0
     g.action('KeyX')
     const denied = k.active === 0
-    g.power.stock.points = g.dm.me.stock.points = 70
+    g.power.stock.points = g.dm.me.stock.points = 20
+    g.action('KeyX')
+    const denied20 = k.active === 0
+    g.power.stock.points = g.dm.me.stock.points = 21
     act('KeyX', 92)
     g.power.action('AltFire')
     step(45)
@@ -199,7 +205,7 @@ try {
     act('Digit3', 60)
     act('KeyX', 90)
     return {
-      denied,
+      denied: denied && denied20,
       zoom1,
       zoom2,
       killed,
@@ -227,6 +233,8 @@ try {
     act('KeyC', 132)
     g.shoot()
     step(100)
+    g.pitch = 1
+    g.syncCamera()
     g.action('KeyG')
     step(12)
     const c = k.devices.size === 0 && g.power.stock.timers.c > 29

@@ -231,7 +231,7 @@ export function poseChamber(g, kit) {
   const draw = T.MathUtils.smootherstep(t, 0, 1)
   m.root.position.set(
     (pistol ? 0.18 : 0.243) * Math.min(1, g.camera.aspect) * (1 - a),
-    -(pistol ? 0.095 : 0.163) - draw * 0.12 + a * (pistol ? 0.018 : 0.078),
+    -(pistol ? 0.095 : 0.163) - draw * 0.12 + a * (pistol ? -0.1 : 0.078),
     (pistol ? -0.44 : -0.62) + kick * 0.044,
   )
   m.root.rotation.set(

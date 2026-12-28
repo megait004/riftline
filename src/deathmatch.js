@@ -654,7 +654,7 @@ export class Deathmatch {
         dist = Math.hypot(dx, dz)
       const pan = clamp((Math.cos(g.yaw) * dx - Math.sin(g.yaw) * dz) / Math.max(1, dist), -1, 1)
       if (m.gun === OP_HIT || m.gun === TOUR) fx.operator(p, true, pan, dist)
-      else if (m.gun === HEADHUNTER) fx.trigger(true, true, pan, dist)
+      else if (m.gun === HEADHUNTER) fx.headhunter(true, pan, dist)
       else if (m.gun >= 3) fx.pulse(m.gun === 4)
       else fx.trigger(!!m.gun, true, pan, dist)
       g.effects.trail(p.m.flare.getWorldPosition(V()), V(...m.end), m.gun === 4 ? 0x73f9ff : 0xffa853)

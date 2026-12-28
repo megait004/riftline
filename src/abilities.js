@@ -8,7 +8,7 @@ export const chamber = {
   q: { capacity: 8, cooldown: 9 },
   slow: { radius: 6, duration: 4, speed: 0.5 },
   recall: 30,
-  cost: 70,
+  cost: 21,
 }
 export const chamberGuns = {
   [HEADHUNTER]: {
@@ -68,7 +68,7 @@ export const neon = {
   beam: { windup: 1, duration: 10, count: 40, rate: 20, min: 10, regenDelay: 0.5, regen: 20, airSpread: 7 },
 }
 // Team Deathmatch economy from the official wiki: kills are worth 3 points,
-// ultimates cost 70 (Jett) or 60 (Neon), and each ability recharges on a timer.
+// Chamber's 7 ult points map to 21 here; Jett and Neon keep larger thresholds.
 export const killPoints = 3
 export const orbPoints = 10
 export const ultCost = 70

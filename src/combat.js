@@ -1062,6 +1062,18 @@ export class Match {
       $('scope').classList.toggle('goldScope', prev.tour)
       prev.opZoom = -1
     }
+    const hhScope = kit.active === HEADHUNTER ? T.MathUtils.smoothstep(this.aim, 0.48, 0.82) : 0
+    if (prev.hhScope !== hhScope) {
+      prev.hhScope = hhScope
+      $('headhunterScope').hidden = !hhScope
+      $('headhunterScope').style.opacity = hhScope
+      const on = hhScope > 0.5
+      $('hud').classList.toggle('hhScope', on && kit.active === HEADHUNTER)
+      if (kit.active === HEADHUNTER && prev.hhOn !== on) {
+        prev.hhOn = on
+        fx.headhunterScope(on)
+      }
+    }
     const level = kit.active === TOUR ? kit.level : this.zoomLevel
     const scope = kit.busy
       ? kit.active === TOUR

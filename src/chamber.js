@@ -238,25 +238,28 @@ export class ChamberKit {
       return true
     }
     if (!['KeyQ', 'KeyC', 'KeyE', 'KeyX', 'KeyG'].includes(key)) return false
-    if ((this.warpTime && key !== 'KeyQ') || this.waiting) return true
+    if ((this.warpTime && key !== 'KeyQ') || (this.waiting && key !== 'KeyG')) return true
     if (key === 'KeyG') {
-      let best = 0.88,
+      let best = -Infinity,
         chosen
       const dir = V(0, 0, -1).applyQuaternion(g.aimQuaternion())
       for (const d of this.devices.values())
         if (d.id === this.owner) {
+          const distance = dist(g.p, d.p)
+          if (distance > 18) continue
           const aim = sensor
             .copy(d.p)
             .setY(d.p.y + 0.26)
             .sub(g.p)
             .normalize()
             .dot(dir)
-          if (aim > best) {
-            best = aim
+          const score = aim * 2 + Math.max(0, 1 - distance / 18)
+          if ((aim > 0.35 || distance < 5.5) && score > best) {
+            best = score
             chosen = d
           }
         }
-      if (!chosen) this.message('Nhắm vào thiết bị để thu hồi')
+      if (!chosen) this.message('Đến gần hoặc nhắm vào thiết bị để thu hồi')
       else {
         this.send('recall', chosen.type)
         this.power.windup(chosen.type === 'c' ? 0.75 : 0.7)
@@ -623,7 +626,7 @@ export class ChamberKit {
       .add(g.p)
     g.effects.trail(origin, end, pistol ? 0xffc746 : 0xff8c29)
     if (!target) g.effects.spark(end, 0xffbb4f, 6)
-    if (pistol) fx.trigger(true)
+    if (pistol) fx.headhunter()
     else fx.operator(g)
     g.lastCone = (cone * 180) / Math.PI
     g.dm.shot(dir, part, end, gun, ads)

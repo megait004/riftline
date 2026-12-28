@@ -1,14 +1,14 @@
 # Chamber trong RIFTLINE
 
-Chọn **Chamber** ở sảnh rồi vào phòng luyện để thử ngay cả bốn chiêu. Trong Deathmatch, mỗi mạng cho 3 điểm. Cần 70 điểm để rút Tour De Force lần đầu. Điểm chưa dùng được giữ qua hồi sinh.
+Chọn **Chamber** ở sảnh rồi vào phòng luyện để thử ngay cả bốn chiêu. Trong Deathmatch, mỗi mạng cho 3 điểm. Cần 21 điểm (7 mạng) để rút Tour De Force lần đầu. Điểm chưa dùng được giữ qua hồi sinh.
 
 | Phím mặc định | Kỹ năng | Cách dùng |
 | --- | --- | --- |
 | C | Trademark | Ngắm mặt đất cách tối đa 12 m. Bấm bắn để đặt. Sau 2 giây, bẫy phát hiện đối thủ trong 10 m và cần 0,9 giây theo dõi liên tục. Nấp sau vật cản hoặc dùng khói để cắt tầm nhìn. |
-| Q | Headhunter | Súng lục riêng có 8 viên, hồi 1 viên mỗi 9 giây. Giữ chuột phải ngắm 1,5×. Tối đa 4 phát/giây. Sát thương đầu, thân và chân lần lượt là 159, 55 và 46. |
+| Q | Headhunter | Súng lục riêng có 8 viên, hồi 1 viên mỗi 9 giây. Giữ chuột phải ngắm 1,5× qua vòng ngắm hologram màu cam. Tối đa 4 phát/giây. Sát thương đầu, thân và chân lần lượt là 159, 55 và 46. |
 | E | Rendezvous | Bấm bắn để đặt neo trong 8,5 m. Đứng trên mặt đất trong vòng 18 m rồi nhấn E lần nữa để trở về. Có thể ở độ cao khác. Sau khi tới nơi, phải chờ 1,2 giây để dùng lại vũ khí thường. Có thể rút Q sớm. |
 | X | Tour De Force | Súng ngắm có 5 viên, bắn 0,9 phát/giây. Giữ chuột phải và nhấn Z để đổi 2,5× hoặc 5×. Sát thương đầu, thân và chân lần lượt là 255, 150 và 127. Hạ đối thủ tạo vùng làm chậm tại nơi họ ngã. |
-| G | Thu hồi | Ngắm vào bẫy hoặc neo của mình rồi nhấn G. Có thể đổi phím trong cài đặt. |
+| G | Thu hồi | Nhìn hoặc đứng gần bẫy/neo của mình rồi nhấn G. Có thể đổi phím trong cài đặt. |
 
 Chuột phải hủy đặt thiết bị. Đổi về **1**, **2** hoặc **3** để cất súng kỹ năng. Khi rút lại trong cùng một mạng, số đạn còn lại được giữ riêng. Hai súng này không chiếm ô súng chính hoặc súng phụ.
 
