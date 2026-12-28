@@ -9,6 +9,7 @@ export class Voice {
     this.muted = false
     this.joined = false
     this.blocked = false
+    this.pending = new Map()
   }
   // Everyone in the room is on the same line: no sides, no filters.
   get enabled() {
@@ -39,6 +40,7 @@ export class Voice {
   }
   disable() {
     for (const id of [...this.links.keys()]) this.remove(id)
+    this.pending.clear()
     for (const track of this.stream?.getTracks() ?? []) track.stop()
     this.stream = null
     this.muted = false
@@ -73,6 +75,11 @@ export class Voice {
     }
     this.links.set(id, link)
     if (link.offerer) this.offer(link)
+    const pending = this.pending.get(id)
+    if (pending) {
+      this.pending.delete(id)
+      for (const message of pending) this.handle(link, message)
+    }
   }
   offer(link) {
     link.queue = link.queue
@@ -85,7 +92,15 @@ export class Voice {
   }
   signal(m) {
     const link = this.links.get(m.from)
-    if (!link || link.pc.signalingState === 'closed') return
+    if (!link) {
+      const queued = this.pending.get(m.from)
+      if (queued) queued.push(m)
+      else this.pending.set(m.from, [m])
+      return
+    }
+    if (link.pc.signalingState !== 'closed') this.handle(link, m)
+  }
+  handle(link, m) {
     link.queue = link.queue
       .then(async () => {
         if (m.kind === 'voice-description') {
@@ -105,6 +120,7 @@ export class Voice {
       .catch(() => this.remove(link.id))
   }
   remove(id) {
+    this.pending.delete(id)
     const link = this.links.get(id)
     if (!link) return
     this.links.delete(id)
