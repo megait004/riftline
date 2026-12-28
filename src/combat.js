@@ -1074,12 +1074,15 @@ export class Match {
         fx.headhunterScope(on)
       }
     }
+    const tourScope = kit.active === TOUR ? T.MathUtils.smoothstep(this.aim, 0.48, 0.82) : 0
+    if (prev.tourScope !== tourScope) {
+      prev.tourScope = tourScope
+      $('tourScope').hidden = !tourScope
+      $('tourScope').style.opacity = tourScope
+      $('hud').classList.toggle('tourScope', tourScope > 0.5)
+    }
     const level = kit.active === TOUR ? kit.level : this.zoomLevel
-    const scope = kit.busy
-      ? kit.active === TOUR
-        ? T.MathUtils.smoothstep(this.aim, 0.48, 0.82)
-        : 0
-      : scopeStrength(this)
+    const scope = kit.busy ? 0 : scopeStrength(this)
     if (prev.opZoom !== level || prev.zoomKey !== keyLabel('KeyZ')) {
       prev.zoomKey = keyLabel('KeyZ')
       prev.opZoom = level

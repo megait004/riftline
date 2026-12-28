@@ -1434,6 +1434,24 @@ select,
 #hud.hhScope #dot {
   opacity: 0 !important;
 }
+#tourScope {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 0 10px #ffb31e);
+}
+#tourScope svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+#hud.tourScope #aim,
+#hud.tourScope #dot {
+  opacity: 0 !important;
+}
 #scope:not([hidden]) ~ #dot {
   background: #ff402b;
   box-shadow: 0 0 4px #ff290d;

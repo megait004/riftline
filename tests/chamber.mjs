@@ -192,6 +192,7 @@ try {
     g.power.action('AltFire')
     step(45)
     const zoom1 = g.camera.fov
+    const tourScope = !document.getElementById('tourScope').hidden && +document.getElementById('tourScope').style.opacity > 0.9
     act('KeyZ', 3)
     const zoom2 = g.camera.fov
     const t = target(0, 9)
@@ -207,6 +208,7 @@ try {
     return {
       denied: denied && denied20,
       zoom1,
+      tourScope,
       zoom2,
       killed,
       slow,
@@ -219,6 +221,7 @@ try {
   assert.ok(
     ult.denied &&
       ult.zoom1 > 20 &&
+      ult.tourScope &&
       ult.zoom2 < 13 &&
       ult.killed &&
       ult.slow === 1 &&
