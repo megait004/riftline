@@ -10,7 +10,7 @@ Chọn Jett, Neon hoặc [Chamber](CHAMBER.md) và nhập biệt danh. **Ghép n
 
 Hồi sinh sau 1,5 giây. Vòng xanh báo bảo vệ hồi sinh. Bảo vệ kéo dài tối đa hai giây và mất khi di chuyển hoặc bắn. Nhặt dấu cộng xanh để hồi đầy máu và giáp. Hạ mục tiêu bằng Gaia hoặc Sheriff sẽ nạp đầy băng, còn Operator được cộng tối đa hai viên. Mở menu không dừng trận. Nếu chỉ còn chủ phòng, game quay lại trạng thái chờ. Chủ phòng rời trận sẽ đóng phòng.
 
-**Thoại trong phòng** tự kết nối khi vào trận online. Nếu đã cấp quyền micro, cả phòng nghe được bạn ngay khi kết nối. Bấm **MIC** hoặc **M** để tắt hoặc mở lại tiếng của mình. Nếu chặn quyền micro, bạn vẫn có thể nghe người khác. Âm thanh đi trực tiếp qua WebRTC. Trình duyệt cần HTTPS hoặc `localhost` để dùng micro.
+**Thoại trong phòng** tự động bật khi vào trận online, không có nút tắt. Nếu đã cấp quyền micro, cả phòng nghe được bạn ngay khi kết nối. Nếu chặn quyền micro, bạn vẫn nghe được người khác. Âm thanh đi trực tiếp qua WebRTC. Trình duyệt cần HTTPS hoặc `localhost` để dùng micro.
 
 Xem [prompt đặc tả cảm giác FPS và kiểm thử độ trễ](FPS-BRIEF.md).
 
@@ -72,7 +72,6 @@ Tiếng bắn và 7 âm hạ gục được tách từ video Gaia 7K do người
 | E | Jett chuẩn bị 1 giây rồi lướt, Neon bật/tắt chạy nhanh (chuột phải khi đang chạy để trượt), Chamber đặt neo và quay lại |
 | X | Jett có 5 phi dao (chuột phải phóng cả loạt), Neon dùng tia điện 10 giây, Chamber rút Tour De Force |
 | G | Chamber thu hồi bẫy hoặc neo đã đặt |
-| M hoặc MIC | Tắt / mở micro trong phòng thoại |
 | Enter | Mở chat trong trận; Enter gửi, Esc đóng. Chat đi qua kênh điều khiển WebRTC, không làm chậm tick 128 Hz |
 | Y | Xem súng trường, súng lục hoặc xoay dao |
 | Chuột phải khi cầm dao | Chém mạnh, gây 100 sát thương |

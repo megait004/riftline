@@ -1,12 +1,11 @@
 // Party-line voice: one audio-only RTCPeerConnection per other player, signalled
-// through the same Durable Object as the match. Only players who turn the mic on
-// join the call; the lower id offers, mirroring the game link.
+// through the same Durable Object as the match. Everyone in the room joins the
+// call automatically; the lower id offers, mirroring the game link.
 export class Voice {
   constructor(room) {
     this.room = room
     this.links = new Map()
     this.stream = null
-    this.muted = false
     this.joined = false
     this.blocked = false
     this.pending = new Map()
@@ -32,10 +31,8 @@ export class Voice {
       this.blocked = true
       this.room.notify('Không mở được micro, bạn vẫn nghe được thoại của cả phòng.')
     }
-    this.muted = false
     for (const id of this.room.links.keys()) this.add(id)
     if (this.stream) this.room.notify('Đã bật thoại cho cả phòng.')
-    this.changed()
     return true
   }
   disable() {
@@ -43,17 +40,7 @@ export class Voice {
     this.pending.clear()
     for (const track of this.stream?.getTracks() ?? []) track.stop()
     this.stream = null
-    this.muted = false
     this.joined = false
-    this.changed()
-  }
-  setMuted(on) {
-    this.muted = on
-    for (const track of this.stream?.getAudioTracks() ?? []) track.enabled = !on
-    this.changed()
-  }
-  changed() {
-    window.dispatchEvent(new Event('riftvoice'))
   }
   add(id) {
     if (this.links.has(id) || !this.joined || !Number.isSafeInteger(id)) return

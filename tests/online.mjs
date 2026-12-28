@@ -328,10 +328,13 @@ try {
   }
   await third.close()
   await Promise.all([size(host, 2), size(guest, 2)])
-  const enabled = await Promise.all(
-    [host, guest].map((p) => p.evaluate(() => window.riftline.voice.enable())),
+  await Promise.all(
+    [host, guest].map((p) => p.waitForFunction(() => window.riftline.voice.enabled, { timeout: 10000 })),
   )
-  assert.deepEqual(enabled, [true, true], 'getUserMedia must be allowed by the response headers')
+  const enabled = await Promise.all(
+    [host, guest].map((p) => p.evaluate(() => window.riftline.voice.enabled)),
+  )
+  assert.deepEqual(enabled, [true, true], 'voice must start automatically')
   for (const p of [host, guest]) {
     let audible = false
     for (let i = 0; i < 50 && !audible; i++) {
@@ -348,14 +351,7 @@ try {
     }
     assert.equal(audible, true, 'no audible remote track')
   }
-  const mic = await host.evaluate(() => {
-    document.getElementById('mic').click()
-    const muted = [document.getElementById('mic').textContent, window.riftline.voice.muted]
-    document.getElementById('mic').click()
-    return [muted, window.riftline.voice.muted]
-  })
-  assert.deepEqual(mic, [['MIC ✕', true], false])
-  console.log('PASS voice chat: mic button, mute and remote audio over WebRTC')
+  console.log('PASS voice chat: automatic mic and remote audio over WebRTC')
   await host.keyboard.press('p')
   await host.waitForSelector('#pause')
   const before = await guest.textContent('#clock')
