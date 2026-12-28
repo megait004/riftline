@@ -208,13 +208,16 @@ export function poseChamber(g, kit) {
   const { active, placing, lock } = kit
   if (!kit.rigs && !active && !placing && !lock) return false
   kit.ensure()
-  for (const id of [HEADHUNTER, TOUR]) kit.rigs[id].root.visible = active === id && !lock
+  const tourScoped = active === TOUR && g.aim > 0.5 && !lock
+  for (const id of [HEADHUNTER, TOUR])
+    kit.rigs[id].root.visible = active === id && !lock && !(id === TOUR && tourScoped)
   kit.card.visible = !!(placing || lock)
   if (!active && !placing && !lock) return false
   for (const model of g.models) model.root.visible = false
-  g.gunArms.visible = true
+  g.gunArms.visible = !tourScoped
   g.gunArms.scale.setScalar(1)
   g.effects.flashlight.intensity = 0
+  if (tourScoped) return true
   const t = g.power.cast / (g.power.castDuration || 1)
   if (placing || lock) {
     kit.card.position.set(0.164, -0.086 - 0.11 * t, -0.407)
