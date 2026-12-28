@@ -85,6 +85,18 @@ const jettSfx = await Promise.all(
     return wav.subarray(44).toString('base64')
   }),
 )
+const headhunterShot = await (async () => {
+  const wav = await readFile('assets/headhunter-shot.wav')
+  if (
+    wav.toString('ascii', 36, 40) !== 'data' ||
+    wav.readUInt16LE(20) !== 1 ||
+    wav.readUInt16LE(22) !== 1 ||
+    wav.readUInt32LE(24) !== 48000 ||
+    wav.readUInt16LE(34) !== 16
+  )
+    throw Error('Invalid Headhunter WAV')
+  return wav.subarray(44).toString('base64')
+})()
 const op = await base64('assets/operator.pcm')
 const inspect = await base64('assets/onetap-ora-vandal.mp3')
 const abilities = await Promise.all(
@@ -95,6 +107,7 @@ const resultText = (await result.outputs[0].text())
   .replace('__JETT_PCM__', () => jettSfx.join('|'))
   .replace('__OP_SHOT__', () => op)
   .replace('__SHERIFF_PCM__', () => sheriff.join('|'))
+  .replace('__HH_SHOT__', () => headhunterShot)
   .replace('__VANDAL_SHOT__', () => Buffer.from(rifle.buffer).toString('base64'))
   .replace('__GAIA_FILES__', () => recorded.join(','))
   .replace('__GAIA_CUES__', () => cues.map((pcm) => Buffer.from(pcm.buffer).toString('base64')).join('|'))

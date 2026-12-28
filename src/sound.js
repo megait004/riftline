@@ -1,6 +1,6 @@
 import { sheriffTempo } from './viewmodel.js'
 // Layered Web Audio effects and an embedded transient, started on a user gesture.
-let ctx, master, buffer, sheriff, op, gaia, killSounds, ringing
+let ctx, master, buffer, sheriff, headhunterShot, op, gaia, killSounds, ringing
 // Diagnostics: how many nodes are still connected to the master bus.
 let liveNodes = 0
 export const audioNodes = () => liveNodes
@@ -151,6 +151,7 @@ export function volume(n, init = false) {
     }
     const inspectBytes = Uint8Array.from(atob('__INSPECT_MP3__'), (c) => c.charCodeAt(0))
     inspectClip = ctx.decodeAudioData(inspectBytes.buffer).catch(() => null)
+    headhunterShot = pcmBuffer('__HH_SHOT__', 48000)
     op = pcmBuffer('__OP_SHOT__', 32000)
     gaia = pcmBuffer('__VANDAL_SHOT__', 48000)
     setGaiaFiles(localGaia)
@@ -295,10 +296,9 @@ export const fx = {
     const source = ctx.createBufferSource(),
       tone = ctx.createBiquadFilter(),
       gain = ctx.createGain()
-    source.buffer = sheriff.shot
-    source.playbackRate.value = 0.86
+    source.buffer = headhunterShot || sheriff.shot
     tone.type = 'lowpass'
-    tone.frequency.value = 6200
+    tone.frequency.value = 9000
     tone.Q.value = 0.8
     gain.gain.value = level
     source.connect(tone).connect(gain)
@@ -317,8 +317,6 @@ export const fx = {
       panner?.disconnect()
     }
     source.start()
-    sound(false, 180, 72, 0.2 * level, 0.09, 0, pan)
-    sound(true, 5200, 2100, 0.07 * level, 0.05, 0.004, pan)
   },
   headhunterScope(on) {
     sound(true, on ? 5400 : 3600, on ? 1500 : 900, 0.045, 0.045)
