@@ -4,6 +4,7 @@ import { floorAt, obstacle, visible, blocks } from './arena.js'
 import { V } from './mesh.js'
 import { fx } from './sound.js'
 import { spreadDegrees, damageAt, shotSpec } from './gun-stats.js'
+import { spray } from './spray.js'
 import { chamberWeapons, poseChamber, card, placementRing, fieldMesh, equipment } from './chamber-view.js'
 import { keyLabel } from './keymap.js'
 import { HZ } from './replication.js'
@@ -165,6 +166,7 @@ export class ChamberKit {
       warpTime: 0,
       slow: 0,
       shotAge: 10,
+      shot: 0,
       cool: 0,
       queued: false,
       notice: '',
@@ -319,6 +321,7 @@ export class ChamberKit {
     this.placing = ''
     this.queued = false
     this.active = id
+    this.shot = 0
     this.shotAge = 10
     this.power.windup(this.spec.draw)
     this.dm?.emit('power', { key })
@@ -630,8 +633,20 @@ export class ChamberKit {
     else fx.operator(g)
     g.lastCone = (cone * 180) / Math.PI
     g.dm.shot(dir, part, end, gun, ads)
-    g.spread = Math.min(1, g.spread + (pistol ? 0.38 : 0))
-    g.viewPunch = pistol ? 0.4 : 0.9
+    if (pistol) {
+      const [side, up] = spray(1, this.shot++, 0, g.spread, g.kick, 0, ads)
+      const damp = (1 - g.aim * 0.18) * (1 - g.crouch * 0.34)
+      g.recoilTime = 0
+      g.recoilDamp = damp
+      g.kick += up * damp
+      g.kickSide += side * damp
+      g.shove = 1
+      g.roll = Math.max(-1, Math.min(1, side * 80))
+      g.viewPunch = Math.min(1.8, g.viewPunch + 0.42 + up * 5.2)
+      g.viewRoll = Math.max(-1.1, Math.min(1.1, g.viewRoll + side * 3.4))
+      g.syncCamera()
+      g.spread = Math.min(1, g.spread + 0.5)
+    } else g.viewPunch = 0.9
     if (!(pistol ? s.q : this.tour)) {
       this.stow()
       g.fire = false

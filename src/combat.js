@@ -489,7 +489,12 @@ export class Match {
     if (this.inspectKnife > 2.36 && this.inspectKnife - dt <= 2.36) fx.slice(true)
     const kit = this.power.kit
     if (kit.busy) {
-      this.spread = Math.max(0, this.spread - dt * 2.6)
+      if (kit.active === HEADHUNTER) {
+        this.kick = settleSheriff(this.kick, this.recoilTime, dt, this.recoilDamp || 1)
+        this.kickSide *= Math.exp(-dt * 10)
+        if (this.recoilTime > 0.32) kit.shot = 0
+        this.spread = Math.max(0, this.spread - dt * (this.recoilTime > 0.26 ? 3.45 : 2.6))
+      } else this.spread = Math.max(0, this.spread - dt * 2.6)
       this.viewPunch *= Math.exp(-dt * 12)
     } else if (this.gun === 0) {
       const period = interval(guns[0], this.aim === 1)

@@ -1417,18 +1417,20 @@ select,
 #headhunterScope {
   position: absolute;
   left: 50%;
-  top: 51%;
-  width: min(35vw, 680px);
+  top: 50%;
+  width: 9px;
+  height: 9px;
   transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 2;
-  filter: drop-shadow(0 0 10px #ff5a12);
 }
-#headhunterScope svg {
+#headhunterScope i {
   display: block;
   width: 100%;
-  height: auto;
-  overflow: visible;
+  height: 100%;
+  border-radius: 50%;
+  background: #ff6a32;
+  box-shadow: 0 0 3px #ff2f0a, 0 0 10px #ff7a2f;
 }
 #hud.hhScope #aim,
 #hud.hhScope #dot {
