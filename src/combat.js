@@ -103,7 +103,7 @@ export class Match {
     const q = this.options.quality
     const aspect = innerWidth / innerHeight
     this.resolution.resize(q, innerWidth, innerHeight, devicePixelRatio)
-    this.renderer.shadowMap.enabled = q > 0 && this.options.shadows !== 0
+    this.renderer.shadowMap.enabled = q > 0 && q !== 3 && this.options.shadows !== 0
     this.renderer.shadowMap.type = q === 3 ? T.BasicShadowMap : T.PCFShadowMap
     this.renderer.shadowMap.needsUpdate = true
     this.camera.aspect = this.hands.aspect = aspect

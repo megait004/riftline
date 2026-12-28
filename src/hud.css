@@ -857,3 +857,93 @@
     animation: none;
   }
 }
+
+#chat {
+  position: absolute;
+  left: min(18px, 2vw);
+  bottom: 92px;
+  width: min(420px, 42vw);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+  font-family: Body, sans-serif;
+}
+#chatLog {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 176px;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 16%);
+}
+#chat:not(.has) #chatLog {
+  display: none;
+}
+.chatLine {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-left: 2px solid #54f0c5;
+  background: #04121b9e;
+  color: #e7fbff;
+  font: 600 12px/1.35 Body, sans-serif;
+  text-shadow: 0 1px 2px #000;
+  overflow-wrap: anywhere;
+}
+.chatLine b {
+  color: #54f0c5;
+  font-weight: 800;
+}
+.chatLine.self {
+  border-left-color: #ffd36e;
+}
+.chatLine.self b {
+  color: #ffd36e;
+}
+#chatForm {
+  display: none;
+  gap: 6px;
+  pointer-events: auto;
+}
+#chat.on #chatForm {
+  display: flex;
+}
+#chatInput {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid #54f0c588;
+  border-radius: 2px;
+  background: #04121bee;
+  color: #eaffff;
+  font: 600 12px/1.3 Body, sans-serif;
+  outline: none;
+}
+#chatInput:focus {
+  border-color: #54f0c5;
+}
+#chatForm button {
+  padding: 0 12px;
+  border: 1px solid #54f0c588;
+  border-radius: 2px;
+  background: #0b2c36;
+  color: #bfffe9;
+  font: 800 11px/1 Display, sans-serif;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+#chatForm button:hover {
+  background: #12505a;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  #chat {
+    bottom: 150px;
+    width: min(320px, 62vw);
+  }
+  .chatLine {
+    font-size: 11px;
+  }
+}
+

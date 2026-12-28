@@ -10,10 +10,10 @@ export class Resolution {
     this.height = h
     this.base = Math.min(
       quality === 2 ? Math.max(1.4, dpr) : dpr,
-      [0.7, 1, 1.65, 0.86][quality],
-      Math.sqrt(([0.92, 2.2, 4.3, 1.45][quality] * 1e6) / (w * h)),
+      [0.7, 1, 1.65, 0.66][quality],
+      Math.sqrt(([0.92, 2.2, 4.3, 0.95][quality] * 1e6) / (w * h)),
     )
-    this.budget = quality === 1 ? 9.5 : quality === 3 ? 7 : 0
+    this.budget = quality === 1 ? 9.5 : quality === 3 ? 5.2 : 0
     this.scale = 1
     this.target = 1
     this.changes = 0
@@ -34,7 +34,7 @@ export class Resolution {
     this.busy = load > 1.1 && row.gpu > row.cpu && row.dt > this.budget ? this.busy + 1 : 0
     this.free = load < 0.63 ? this.free + 1 : 0
     const elapsed = row.time - this.lastChange
-    const floor = this.quality === 1 ? 0.76 : 0.72
+    const floor = this.quality === 1 ? 0.76 : 0.55
     if (this.busy >= 4 && elapsed > 1500) {
       const step = load > 1.35 ? 0.16 : 0.08
       this.target = Math.max(floor, Math.round((this.scale - step) * 100) / 100)

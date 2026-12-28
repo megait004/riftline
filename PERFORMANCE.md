@@ -54,7 +54,7 @@ Khi tab bị kill không kịp mở Console, mở lại trang rồi chạy `copy
 | `longTasks` | Các tác vụ dài được trình duyệt ghi nhận nếu có hỗ trợ. Tối đa 64 mẫu gần nhất. |
 | `findings` | Các dấu hiệu cần kiểm tra thêm. Nên đối chiếu với thao tác gây khựng và số liệu của khung tương ứng. |
 
-Khi GPU mất nhiều thời gian, vào **Cài đặt → Đồ họa → Thi đấu**. Chế độ này giữ bóng cơ bản và giới hạn bề mặt 3D ở 86% độ phân giải theo mỗi chiều, tối đa 1,45 triệu pixel. Chế độ **Thấp** bỏ bản đồ bóng. **Cân bằng** giữ đổ bóng mềm và bỏ MSAA. **Cao** tăng độ phân giải dựng hình trong giới hạn 4,3 triệu pixel, phù hợp khi viền vật thể có răng cưa.
+Khi GPU mất nhiều thời gian, vào **Cài đặt → Đồ họa → Thi đấu**. Chế độ này luôn tắt bản đồ bóng, giới hạn bề mặt 3D ở 66% độ phân giải theo mỗi chiều, tối đa 0,95 triệu pixel và cho phép hạ tiếp xuống 55% khi GPU vượt ngân sách 5,2 ms. Chế độ **Thấp** bỏ bản đồ bóng. **Cân bằng** giữ đổ bóng mềm và bỏ MSAA. **Cao** tăng độ phân giải dựng hình trong giới hạn 4,3 triệu pixel, phù hợp khi viền vật thể có răng cưa.
 
 ## V3 và độ trễ khi quay chuột
 

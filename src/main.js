@@ -17,6 +17,7 @@ import { points } from './deathmatch.js'
 import { drawMap, spawn, clamp } from './arena.js'
 import { fx, volume, fadeGaia } from './sound.js'
 import { install, suspend } from './api.js'
+import { chat } from './chat.js'
 
 const $ = (id) => document.getElementById(id)
 const coarse = matchMedia('(pointer:coarse)').matches
@@ -101,7 +102,15 @@ let game,
   phase = 'home',
   dialog = '',
   last = 0,
-  toastTimer
+  toastTimer,
+  chatHinted = false
+chat.bind((text) => {
+  if (game?.dm?.sendChat) game.dm.sendChat(text)
+  else chat.line('BẠN', text, true)
+})
+chat.onClose = () => {
+  if (phase === 'live' && !coarse && !arsenal.visible) mouse.request()
+}
 const arsenal = weaponPicker(
   () => {
     if (phase === 'live' && !coarse) mouse.request()
@@ -123,7 +132,7 @@ const mouse = mouseInput(
   prefs,
   () => phase === 'live' && !coarse && !arsenal.visible,
   (x, y, t) => {
-    if (game.end) return
+    if (game.end || chat.visible) return
     game.look(x, y)
     meter.record(t)
     perf.input(t, x, y)
@@ -391,6 +400,7 @@ function nav(active) {
   syncMic()
 }
 function unlock() {
+  chat.close()
   suspend()
   arsenal.close(false)
   fx.stopInspect()
@@ -400,6 +410,7 @@ function unlock() {
 }
 function home() {
   phase = 'home'
+  chat.close()
   clearInterval(pump)
   room?.close()
   room = null
@@ -431,14 +442,35 @@ function resume(startedAt) {
   nav(true)
   game.clearControls()
   volume(prefs.muted ? 0 : prefs.vol, true)
-  if (!coarse) mouse.request()
+  if (!coarse) mouse.request(fullscreen)
   game.render()
   if (typeof startedAt === 'number') perf.start(game, performance.now() - startedAt)
   perf.resume(game)
+  if (!chatHinted) {
+    chatHinted = true
+    chat.system('Nhấn Enter để chat.')
+  }
   meter.reset()
   last = performance.now()
   resetTimer()
   pump = setInterval(() => advance(performance.now()), 1000 / HZ)
+}
+let fullscreenRetry = false
+function fullscreen() {
+  if (phase !== 'live' || coarse || document.fullscreenElement || !document.documentElement.requestFullscreen) return
+  const request = document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+  request?.catch?.(() => {
+    if (fullscreenRetry) return
+    fullscreenRetry = true
+    window.addEventListener(
+      'pointerdown',
+      () => {
+        fullscreenRetry = false
+        fullscreen()
+      },
+      { once: true, capture: true },
+    )
+  })
 }
 function start(mode = invitation() ? 'join' : 'quick') {
   if (!__RIFT_TEST__ && location.protocol === 'file:') {
@@ -535,6 +567,17 @@ window.addEventListener('resize', () => {
   }
 })
 window.addEventListener('keydown', (e) => {
+  if (chat.visible) {
+    if (e.code === 'Escape') chat.close()
+    return
+  }
+  if (phase === 'live' && e.code === 'Enter') {
+    e.preventDefault()
+    game.clearControls()
+    mouse.release()
+    chat.open()
+    return
+  }
   if (phase !== 'live') {
     if (e.repeat) return
     if (e.code === 'Enter' && dialog === 'result') {
@@ -579,7 +622,7 @@ window.addEventListener('keyup', (e) => {
 })
 gl.addEventListener('contextmenu', (e) => e.preventDefault())
 gl.addEventListener('mousedown', (e) => {
-  if (phase !== 'live' || coarse || arsenal.visible) return
+  if (phase !== 'live' || coarse || arsenal.visible || chat.visible) return
   if ([1, 3, 4].includes(e.button)) {
     e.preventDefault()
     return triggerKey(keyAction('Mouse' + e.button))
@@ -640,7 +683,7 @@ document.addEventListener('pointerdown', (e) => {
 })
 document.addEventListener('pointermove', (e) => {
   const p = pointers.get(e.pointerId)
-  if (!p || phase !== 'live') return
+  if (!p || phase !== 'live' || chat.visible) return
   if (p.action === 'stick') {
     const { x, y, width: w } = $('stick').getBoundingClientRect()
     let dx = e.clientX - x - w / 2,
@@ -697,14 +740,13 @@ function advance(now) {
     sampledAt = now
   }
 }
-function frame() {
-  $('gl').addEventListener('webglcontextlost', (event) => {
+gl.addEventListener('webglcontextlost', (event) => {
   event.preventDefault()
   perf.note('context-lost')
   if (phase === 'live') pause()
   toast('Card đồ họa bị ngắt kết nối. Đang khôi phục…', 6000)
 })
-$('gl').addEventListener('webglcontextrestored', () => {
+gl.addEventListener('webglcontextrestored', () => {
   perf.note('context-restored')
   try {
     if (game) {
@@ -717,7 +759,8 @@ $('gl').addEventListener('webglcontextrestored', () => {
   }
   toast('Đã khôi phục card đồ họa. Bấm TIẾP TỤC để chơi tiếp.', 6000)
 })
-requestAnimationFrame(frame)
+function frame() {
+  requestAnimationFrame(frame)
   if (dialog === 'viewmodel') return fittingRoom.draw(performance.now())
   if (phase !== 'live') return
   const t = performance.now()

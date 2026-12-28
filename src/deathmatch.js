@@ -9,6 +9,7 @@ import { V, group, box, mat, pack } from './mesh.js'
 import { elevation, floorAt, visible, clamp } from './arena.js'
 import { fx } from './sound.js'
 import { halo } from './impact.js'
+import { chat, chatText } from './chat.js'
 import { OP, OP_HIT, guns, shotSpec, interval, damageAt, drawTime } from './gun-stats.js'
 
 const $ = (id) => document.getElementById(id)
@@ -129,6 +130,12 @@ export class Deathmatch {
   }
   name(p) {
     return p === this.me ? 'BẠN' : p.name
+  }
+  sendChat(text) {
+    const body = chatText(text)
+    if (!body) return
+    chat.line('BẠN', body, true)
+    this.room.send({ op: 'chat', epoch: this.epoch, text: body })
   }
   hide() {
     fx.stopOperator(this.game)
@@ -476,11 +483,24 @@ export class Deathmatch {
     if (this.finished) return
     if (this.room.host) {
       if (m.op === 'hello') return this.join(id, m)
+      if (m.op === 'chat') {
+        const p = this.byId.get(id),
+          body = chatText(m.text)
+        if (!p || !body) return
+        chat.line(p.name, body)
+        this.room.send({ op: 'chat', name: p.name, text: body }, id)
+        return
+      }
       const p = this.byId.get(id)
       if (p && (m.life === p.life || m.op === 'skin') && m.epoch === this.epoch) this.handle(p, { ...m, id })
       return
     }
     if (id !== 0) return
+    if (m.op === 'chat') {
+      const body = chatText(m.text)
+      if (body) chat.line(clean(m.name) || 'Player', body)
+      return
+    }
     if (m.op === 'sync') return this.load(m)
     if (m.epoch !== this.epoch || !this.me) return
     if (m.op === 'chamber') return this.game.power.kit.apply(m)

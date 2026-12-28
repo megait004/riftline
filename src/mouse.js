@@ -32,8 +32,14 @@ export function mouseInput(canvas, prefs, active, onLook, onUnlock, onDrag) {
     drag = true
     onDrag()
   }
-  async function request() {
-    if (locked || pending || !active()) return
+  async function request(after) {
+    const ready = () => {
+      if (!after) return
+      after()
+      after = null
+    }
+    if (locked || pending) return ready()
+    if (!active()) return
     if (!canvas.requestPointerLock) return fallback()
     const id = ++generation
     pending = true
@@ -51,6 +57,7 @@ export function mouseInput(canvas, prefs, active, onLook, onUnlock, onDrag) {
               },
             })
           : canvas.requestPointerLock()
+        ready()
         mode = 'LOCK'
         if (!promise?.then) {
           awaitingEvent = true

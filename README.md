@@ -73,9 +73,12 @@ Tiếng bắn và 7 âm hạ gục được tách từ video Gaia 7K do người
 | X | Jett có 5 phi dao (chuột phải phóng cả loạt), Neon dùng tia điện 10 giây, Chamber rút Tour De Force |
 | G | Chamber thu hồi bẫy hoặc neo đã đặt |
 | M hoặc MIC | Tắt / mở micro trong phòng thoại |
+| Enter | Mở chat trong trận; Enter gửi, Esc đóng. Chat đi qua kênh điều khiển WebRTC, không làm chậm tick 128 Hz |
 | Y | Xem súng trường, súng lục hoặc xoay dao |
 | Chuột phải khi cầm dao | Chém mạnh, gây 100 sát thương |
 | Esc hoặc P | Menu trận đấu |
+
+Vào trận, game tự xin toàn màn hình sau khi đã khóa chuột; nếu trình duyệt từ chối, click kế tiếp trong cửa sổ game sẽ thử lại. Nút toàn màn hình ở góc phải hoặc **F11** vẫn dùng được bất cứ lúc nào.
 
 Để đổi phím, mở **Cài đặt → Phím tắt** ở sảnh hoặc **P → Phím tắt** trong trận. Có thể đổi hướng cuộn để nhảy, chuyển con lăn về đổi súng hoặc tắt nó. Chọn thao tác rồi nhấn phím mới (kể cả Alt trái hoặc Alt phải), nút chuột giữa hoặc nút chuột 4/5. Hai thao tác sẽ hoán đổi nếu phím mới đã được dùng. Nhấn **Esc** để hủy hoặc **Khôi phục mặc định** để đặt lại toàn bộ.
 
