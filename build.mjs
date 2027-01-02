@@ -195,7 +195,7 @@ else {
     'dist/index.html',
     await assemble(splitText, '<script src="/engine-data.js"></script>'),
   )
-  const site = 'https://valorant-pha-ce.joy1m.store'
+  const site = 'https://riftline-duel-7f42.giapfc123.workers.dev'
   await writeFile(
     'dist/robots.txt',
     'User-agent: *\nAllow: /\n\nSitemap: ' + site + '/sitemap.xml\n',
