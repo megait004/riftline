@@ -1,10 +1,24 @@
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 
 import { shot as rifle, shotDemo } from './vandal-shot.mjs'
 import { cues, preview, recorded } from './gaia-cues.mjs'
 
+// Gói model của game là 12 MB JSON; bản một tệp nhúng thẳng, bản web tách sang
+// dist/engine-data.js để mỗi tệp vẫn nằm dưới hạn mức 25 MiB của Cloudflare Workers.
+const packs = {}
+for (const file of await readdir('assets/engine'))
+  if (file.endsWith('.json')) packs[file.slice(0, -5)] = await readFile('assets/engine/' + file, 'utf8')
+const packsModule =
+  'export const PACKS = {' +
+  Object.entries(packs)
+    .map(([name, text]) => JSON.stringify(name) + ':' + text)
+    .join(',') +
+  '}\n'
+const stubModule = 'export const PACKS = globalThis.__RIFT_PACKS ?? {}\n'
+await writeFile('src/engine-packs.generated.js', packsModule)
+
 const testing = process.argv.includes('--test')
-const result = await Bun.build({
+const options = {
   entrypoints: ['src/main.js'],
   target: 'browser',
   define: { __RIFT_TEST__: String(testing) },
@@ -26,7 +40,8 @@ const result = await Bun.build({
         },
       ]
     : [],
-})
+}
+const result = await Bun.build(options)
 const read = (file) => readFile(file, 'utf8')
 const base64 = async (file) => (await readFile(file)).toString('base64')
 const packages = ['@fontsource/barlow-condensed', '@fontsource/be-vietnam-pro', 'three']
@@ -102,16 +117,20 @@ const inspect = await base64('assets/onetap-ora-vandal.mp3')
 const abilities = await Promise.all(
   Array.from({ length: 12 }, (_, i) => base64('assets/ability-' + i + '.webp')),
 )
-const resultText = (await result.outputs[0].text())
-  .replace('__INSPECT_MP3__', () => inspect)
-  .replace('__JETT_PCM__', () => jettSfx.join('|'))
-  .replace('__OP_SHOT__', () => op)
-  .replace('__SHERIFF_PCM__', () => sheriff.join('|'))
-  .replace('__HH_SHOT__', () => headhunterShot)
-  .replace('__VANDAL_SHOT__', () => Buffer.from(rifle.buffer).toString('base64'))
-  .replace('__GAIA_FILES__', () => recorded.join(','))
-  .replace('__GAIA_CUES__', () => cues.map((pcm) => Buffer.from(pcm.buffer).toString('base64')).join('|'))
-  .replace(/ability-(\d+)\.webp/g, (_, id) => 'data:image/webp;base64,' + abilities[id])
+const resultText = await result.outputs[0].text()
+// Các chỗ trống trong bundle được thay bằng PCM/ảnh nhúng, phải làm cho cả bản một tệp
+// và bản web tách rời.
+const fill = (text) =>
+  text
+    .replace('__INSPECT_MP3__', () => inspect)
+    .replace('__JETT_PCM__', () => jettSfx.join('|'))
+    .replace('__OP_SHOT__', () => op)
+    .replace('__SHERIFF_PCM__', () => sheriff.join('|'))
+    .replace('__HH_SHOT__', () => headhunterShot)
+    .replace('__VANDAL_SHOT__', () => Buffer.from(rifle.buffer).toString('base64'))
+    .replace('__GAIA_FILES__', () => recorded.join(','))
+    .replace('__GAIA_CUES__', () => cues.map((pcm) => Buffer.from(pcm.buffer).toString('base64')).join('|'))
+    .replace(/ability-(\d+)\.webp/g, (_, id) => 'data:image/webp;base64,' + abilities[id])
 const backdrop = await base64('assets/bay.png')
 const street = await base64('assets/stone.png')
 const css = ((await read('src/ui.css')) + '\n' + (await read('src/hud.css'))).replace(
@@ -123,8 +142,10 @@ function scriptTag(code) {
 }
 const portraits = await Promise.all(['jett', 'neon', 'chamber'].map((id) => base64('assets/' + id + '.webp')))
 const weapons = await Promise.all([0, 1, 2, 3].map((i) => base64('assets/weapon-' + i + '.webp')))
-let html = (await read('src/shell.html'))
-  .replace('weapon-ember.webp', 'data:image/webp;base64,' + (await base64('assets/weapon-ember.webp')))
+const shell = await read('src/shell.html')
+const assemble = async (code, before = '') =>
+  shell
+    .replace('weapon-ember.webp', 'data:image/webp;base64,' + (await base64('assets/weapon-ember.webp')))
   .replace('weapon-solstice.webp', 'data:image/webp;base64,' + (await base64('assets/weapon-solstice.webp')))
   .replace('weapon-aurora.webp', 'data:image/webp;base64,' + (await base64('assets/weapon-aurora.webp')))
   .replace('weapon-carbon.webp', 'data:image/webp;base64,' + (await base64('assets/weapon-carbon.webp')))
@@ -135,14 +156,16 @@ let html = (await read('src/shell.html'))
   .replace(
     '<!--js-->',
     () =>
+      before +
       '<img hidden alt="" id="panorama" src="data:image/png;base64,' +
       backdrop +
       '"><img hidden alt="" id="paving" src="data:image/png;base64,' +
       street +
       '">' +
-      scriptTag(resultText),
+      scriptTag(fill(code)),
   )
   .replace('<!--license-->', () => '<!--\n' + licenses.join('\n').replaceAll('-->', '-- >') + '\n-->')
+let html = await assemble(resultText)
 // Icon files live beside the Worker, not in the file:// test harness.
 if (testing) {
   html = html
@@ -155,7 +178,23 @@ else {
   await writeFile('Gaia-7K.wav', preview())
   await writeFile('Gaia.wav', shotDemo())
   await mkdir('dist', { recursive: true })
-  await writeFile('dist/index.html', html)
+  // Bản web giữ gói model ở tệp riêng: index.html và engine-data.js đều dưới 25 MiB.
+  await writeFile('src/engine-packs.generated.js', stubModule)
+  const split = await Bun.build(options)
+  await writeFile('src/engine-packs.generated.js', packsModule)
+  const splitText = await split.outputs[0].text()
+  await writeFile(
+    'dist/engine-data.js',
+    'window.__RIFT_PACKS={' +
+      Object.entries(packs)
+        .map(([name, text]) => JSON.stringify(name) + ':' + text)
+        .join(',') +
+      '}\n',
+  )
+  await writeFile(
+    'dist/index.html',
+    await assemble(splitText, '<script src="/engine-data.js"></script>'),
+  )
   const site = 'https://valorant-pha-ce.joy1m.store'
   await writeFile(
     'dist/robots.txt',

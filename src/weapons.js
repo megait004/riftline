@@ -8,10 +8,7 @@ import { group, mat, tube, tex } from './mesh.js'
 import { finish, rod } from './craft.js'
 import { sheriff, cycleSheriff } from './sheriff.js'
 import { engineGun } from './engine-gun.js'
-import gaiaPack from '../assets/engine/AK_Ashen_Standard_Chroma.json'
-import vandalPack from '../assets/engine/Vandal.json'
-import sheriffPack from '../assets/engine/Sheriff.json'
-import operatorPack from '../assets/engine/Operator.json'
+import { enginePack } from './engine-pack.js'
 const amber = mat(0xffb43a, true)
 // The short four-point flare is fixed to the muzzle. Keep the thin vertical
 // streak legible at small viewmodel sizes with a single transparent sprite.
@@ -87,12 +84,12 @@ export function weapon(parent, id) {
   // Súng thật của game, thay cho model dựng tay / Sketchfab ở trên.
   const muzzle = sniper ? -1.012 : pistol ? -0.302 : -0.623
   const palette = pistol
-    ? [[sheriffPack, id]]
+    ? [[enginePack('Sheriff'), id]]
     : sniper
-      ? [[operatorPack, id]]
+      ? [[enginePack('Operator'), id]]
       : [
-          [gaiaPack, 0],
-          [vandalPack, 0],
+          [enginePack('AK_Ashen_Standard_Chroma'), 0],
+          [enginePack('Vandal'), 0],
         ]
   const engines = palette.map(([pack, gunId]) => {
     const model = engineGun(pack, gunId, muzzle)

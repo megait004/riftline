@@ -17,10 +17,12 @@ export function engineAgent(packs, rig, border) {
   const q = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -Math.PI / 2)
   q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.PI / 2))
   const actors = []
-  for (const [id, pack] of Object.entries(packs)) {
-    if (!pack) continue
+  // Chỉ dựng thân của đặc vụ đang được chọn: mỗi gói tốn vài giây lúc vào trận.
+  const build = (id) => {
+    const pack = packs[id]
+    if (!pack) return null
     const mesh = engineModel(pack, 'body')
-    if (!mesh) continue
+    if (!mesh) return null
     mesh.scale.setScalar(0.01)
     mesh.quaternion.copy(q)
     const find = (name) => mesh.skeleton.bones.find((b) => b.name === name)
@@ -43,23 +45,25 @@ export function engineAgent(packs, rig, border) {
     outline.boundingSphere = new T.Sphere(new T.Vector3(0, 0.95, 0), 1.4)
     outline.renderOrder = 100
     outline.visible = false
+    mesh.visible = false
     rig.add(mesh)
     rig.add(outline)
-    mesh.visible = false
-    actors.push({ id: Number(id), mesh, outline, find, rest })
+    const actor = { id, mesh, outline, find, rest }
+    actors.push(actor)
+    return actor
   }
-  if (!actors.length) return null
-  let current = actors[0]
+  let current = null
   const show = (actor) => {
     current = actor
     for (const a of actors) a.mesh.visible = a === actor
   }
-  show(current)
+  const pick = (id) => actors.find((a) => a.id === id) ?? build(id)
   function select(id) {
-    const actor = actors.find((a) => a.id === (id === 2 ? 2 : id ? 1 : 0))
+    const actor = pick(id === 2 ? 2 : id ? 1 : 0)
     if (actor && actor !== current) show(actor)
   }
   function sync(legs) {
+    if (!current) return
     const { find, rest } = current
     for (let i = 0; i < 2; i++) {
       const hip = find(HIP[i]),
@@ -70,5 +74,15 @@ export function engineAgent(packs, rig, border) {
       knee.quaternion.copy(rest.get(KNEE[i])).multiply(euler(Math.max(0, -swing) * 1.4, 0, 0))
     }
   }
-  return { select, sync, outline: actors[0].outline }
+  // outline của game gắn với thân đang hiện; select đổi thân thì đổi cả hull.
+  const outline = new T.Object3D()
+  const outlineOf = () => current?.outline
+  Object.defineProperty(outline, 'visible', {
+    get: () => !!outlineOf()?.visible,
+    set: (on) => {
+      const hull = outlineOf()
+      if (hull) hull.visible = !!on
+    },
+  })
+  return { select, sync, outline }
 }

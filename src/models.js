@@ -6,9 +6,7 @@ import { OP, guns } from './gun-stats.js'
 import { remoteOperator } from './operator.js'
 import { agent, gaia } from './imported.js'
 import { engineAgent } from './engine-agent.js'
-import jettPack from '../assets/engine/Wushu.json'
-import neonPack from '../assets/engine/Sprinter.json'
-import chamberPack from '../assets/engine/Deadeye.json'
+import { enginePack } from './engine-pack.js'
 import * as T from 'three'
 import { group, mat, mesh, shade, V } from './mesh.js'
 import { joint, finish } from './craft.js'
@@ -33,7 +31,11 @@ export function avatar(parent, index, border) {
   const legs = [group(rig, -0.096, 0.98, 0), group(rig, 0.096, 0.98, 0)]
   shade(root, 0, 0.024, 0, 1.48, 1.29)
   // Thân đặc vụ thật của game; không có gói thì quay lại model dựng tay.
-  const engine = engineAgent({ 0: jettPack, 1: neonPack, 2: chamberPack }, rig, border)
+  const engine = engineAgent(
+    { 0: enginePack('Wushu'), 1: enginePack('Sprinter'), 2: enginePack('Deadeye') },
+    rig,
+    border,
+  )
   const { select, outline } = engine ?? agent(rig, body, legs, border)
   select(index % 2)
   const rifle = group(body),
