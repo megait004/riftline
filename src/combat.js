@@ -37,6 +37,7 @@ import { fx } from './sound.js'
 import { regions, stance } from './hitboxes.js'
 import { skillBar } from './skill-bar.js'
 import { spray, settleSheriff } from './spray.js'
+import { returnTime } from './engine-recoil.js'
 import { publish, steer } from './api.js'
 
 const $ = (id) => document.getElementById(id),
@@ -508,8 +509,15 @@ export class Match {
         !this.reload &&
         this.ammo[0].mag
       if (!firing) {
-        this.kick = recoverAngle(this.kick, this.recoilTime, dt, period)
-        this.kickSide = recoverAngle(this.kickSide, this.recoilTime, dt, period)
+        // Độ giật thật của Vandal trở về 0 trong volta (0.375 s) sau viên cuối.
+        const lasts = Math.max(1e-3, returnTime(0, Math.max(1, this.shotCount)))
+        const t = this.recoilTime - period
+        if (t >= lasts) this.kick = this.kickSide = 0
+        else if (t > 0) {
+          const back = Math.max(0, 1 - dt / lasts)
+          this.kick *= back
+          this.kickSide *= back
+        }
       }
       if (this.recoilTime >= RESET_TIME) this.shotCount = 0
       this.spread = rifleBloom(this.shotCount, this.recoilTime, period) / 3
@@ -917,6 +925,7 @@ export class Match {
       m.rig.position.y = 0.12 * Math.sin(Math.PI * fall) - Math.max(0, b.death - 0.58) * 1.15
       m.legs[0].rotation.x = 0.5 * Math.sin(Math.PI * fall)
       m.legs[1].rotation.x = -0.34 * fall
+      m.engine?.sync(m.legs)
       if (b.death > 1.1) m.root.visible = false
       return
     }

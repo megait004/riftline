@@ -176,6 +176,7 @@ export function interpolate(b, dt) {
   b.pace += dt * speed * 12
   rig.legs[0].rotation.x = Math.sin(b.pace) * 0.51 * speed
   rig.legs[1].rotation.x = -rig.legs[0].rotation.x
+  rig.engine?.sync(rig.legs)
   rig.body.rotation.x = -clamp(lerp(6) * 0.6, -0.5, 0.5) - b.stun
   // Brief flinch so a hit reads on the body, not only in the HUD.
   b.flinch = Math.max(0, (b.flinch || 0) - dt)

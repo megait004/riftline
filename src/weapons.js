@@ -7,6 +7,11 @@ import * as T from 'three'
 import { group, mat, tube, tex } from './mesh.js'
 import { finish, rod } from './craft.js'
 import { sheriff, cycleSheriff } from './sheriff.js'
+import { engineGun } from './engine-gun.js'
+import gaiaPack from '../assets/engine/AK_Ashen_Standard_Chroma.json'
+import vandalPack from '../assets/engine/Vandal.json'
+import sheriffPack from '../assets/engine/Sheriff.json'
+import operatorPack from '../assets/engine/Operator.json'
 const amber = mat(0xffb43a, true)
 // The short four-point flare is fixed to the muzzle. Keep the thin vertical
 // streak legible at small viewmodel sizes with a single transparent sprite.
@@ -78,6 +83,33 @@ export function weapon(parent, id) {
       }
       detail.select(2)
     }
+  }
+  // Súng thật của game, thay cho model dựng tay / Sketchfab ở trên.
+  const muzzle = sniper ? -1.012 : pistol ? -0.302 : -0.623
+  const palette = pistol
+    ? [[sheriffPack, id]]
+    : sniper
+      ? [[operatorPack, id]]
+      : [
+          [gaiaPack, 0],
+          [vandalPack, 0],
+        ]
+  const engines = palette.map(([pack, gunId]) => {
+    const model = engineGun(pack, gunId, muzzle)
+    root.add(model)
+    return model
+  })
+  chassis.visible = false
+  for (const c of clip.children) c.visible = false
+  chassis.children.forEach((c) => (c.visible = false))
+  if (!pistol && !sniper) {
+    const pick = detail.select
+    detail.select = (skin) => {
+      engines[0].visible = skin === 1
+      engines[1].visible = skin !== 1
+      pick(skin)
+    }
+    detail.select(detail.skin)
   }
   const flash = group(root, 0, pistol ? 0 : 0.002, sniper ? -1.012 : pistol ? -0.302 : -0.623)
   if (pistol) revolverFlash(flash)

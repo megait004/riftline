@@ -1,4 +1,5 @@
-import { pistolImpulse, rifleImpulse } from './skirmish.js'
+import { pistolImpulse } from './skirmish.js'
+import { step as engineStep } from './engine-recoil.js'
 const focal = 360 / Math.tan((36 * Math.PI) / 180)
 // Median background displacement after each of the three isolated shots
 // from Sheriff-frames.csv. Values are 720p pixels, spaced 1/60 s apart.
@@ -18,7 +19,8 @@ export function settleSheriff(kick, elapsed, dt, damping = 1) {
 }
 
 export function spray(gun, index, recoil, spread, residual = 0, running = 0, ads = false) {
-  if (gun === 0) return rifleImpulse(index)
+  // Vandal: hình giật thật của game, luỹ kế theo từng viên (engine-recoil.js).
+  if (gun === 0) return engineStep(0, index + 1, ads)
   if (gun === 1) return pistolImpulse(index)
   return [0, recoil]
 }

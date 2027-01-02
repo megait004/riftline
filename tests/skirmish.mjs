@@ -13,6 +13,7 @@ import {
   advanceADS,
 } from '../src/skirmish.js'
 import { M4A1S } from '../src/cs-recoil.js'
+import { step as engineStep } from '../src/engine-recoil.js'
 const near = (x, y, err = 1e-7) => assert.ok(Math.abs(x - y) <= err, x + ' vs ' + y)
 near(settleOperator(3.75, 1 / 24, 1 / 24), 1.875)
 near(settleOperator(1.875, 1 / 12, 1 / 24), 0)
@@ -140,15 +141,19 @@ try {
     assert.equal(shots.length, 25)
     near(fov, worldFov(16 / 9, ads ? 1.25 : 1, 1))
     assert.equal(count, 0)
-    near(
-      residual / DEG,
-      (shots[24][1] + 0.05) * Math.exp(-(49 / 128 - 1 / (ads ? 8.775 : 9.75)) / 0.1) - 0.05,
-    )
+    // 49 nhịp (~0,38 s) sau viên cuối: giật còn lại một phần, chưa về hết.
+    const left = residual / DEG
+    assert.ok(left > 0 && left < shots[24][1] * 0.75, 'giật chưa về hết: ' + left)
     assert.deepEqual(reset, [0, 0, 0])
+    let pitch = 0,
+      yaw = 0
     for (const [i, [tick, p, y, cone]] of shots.entries()) {
-      const pattern = M4A1S[Math.min(i + 1, M4A1S.length - 1)]
-      near(p, pattern[1])
-      near(y, pattern[0])
+      // Hình giật thật của Vandal: cộng dồn từng viên theo vertical/lateral.
+      const [dy, dp] = engineStep(0, i + 1, ads)
+      pitch += dp / DEG
+      yaw += dy / DEG
+      near(p, pitch)
+      near(y, yaw)
       const base = 0.25 + Math.min(3, Math.max(0, i - 2) * 0.35)
       // On the 14th/15th tick the extra fraction of an interval has begun recovering.
       const elapsed = i ? (tick - shots[i - 1][0]) / 128 : 0

@@ -40,6 +40,7 @@ Test tự động dùng Playwright + Chrome, luôn `headless: true`; không mở
 | `src/skirmish.js`, `src/spray.js`, `src/cs-recoil.js`, `valor-spec.js` | Pattern giật, độ tản, profile súng |
 | `src/perf.js` | Đo frame, GPU, heap, `resources`, `riftline.lastState` |
 | `src/models.js`, `src/imported.js`, `src/weapons.js`, `src/arms.js` | Model, skin, tay súng |
+| `src/engine-recoil.js`, `valor-engine/guns.json` | Độ giật/độ tản thật của game, sinh bằng `tools/engine-stats.mjs` từ `WeaponStats.txt` của ValEngine |
 | `src/sound.js`, `src/voice.js` | Web Audio, thoại WebRTC |
 | `src/shell.html`, `src/hud.css`, `src/ui.css` | Shell và giao diện |
 | `tests/` | Playwright; `tests/fixture.js` cho build `--test` |
@@ -51,7 +52,7 @@ Test tự động dùng Playwright + Chrome, luôn `headless: true`; không mở
 - API công khai `window.riftline` **v1**: `version, state, players, me, camera, hitboxes, visible, on, aim, input, record, voice`. Sự kiện: `tick, hit, kill, respawn, shot, flash, equip, ability`.
 - Đổi shape API hoặc payload sự kiện phải cập nhật README, PERFORMANCE và test liên quan.
 - `aim.lock` và `input.*` phải tự nhả khi pause, blur hoặc hết trận.
-- Recoil dùng pattern CS:GO cố định (`cs-recoil.js`); chỉ độ tản được ngẫu nhiên.
+- Recoil của Vandal lấy từ dữ liệu thật của game (`valor-engine/guns.json`, sinh bằng `tools/engine-stats.mjs`), cộng dồn theo từng viên và đổi bên mượt sau 6 viên; Sheriff/Operator vẫn dùng đường cong đo từ clip (`spray.js`). Độ tản là phần duy nhất được ngẫu nhiên.
 - Mỗi nguồn Web Audio phải `disconnect()`/release khi kết thúc; không để graph phình theo số phát bắn.
 - Không bật WebGPU: driver Intel Iris Xe có bug indirect draw → `DXGI_ERROR_DEVICE_REMOVED`. Chỉ WebGL2.
 - Giữ handler `webglcontextlost/restored` và cơ chế relock pointer.

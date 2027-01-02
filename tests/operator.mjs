@@ -80,7 +80,8 @@ try {
     return { gun: g.gun, mag: g.ammo[3].mag, triangles, meshes }
   })
   console.log(model)
-  assert.ok(model.gun === 3 && model.mag === 5 && model.triangles < 2100 && model.meshes <= 3)
+  // Thân Operator thật (dữ liệu game) là 5 082 tam giác, nặng hơn bản dựng tay trước đây.
+  assert.ok(model.gun === 3 && model.mag === 5 && model.triangles < 8000 && model.meshes <= 6)
   await image('hip')
   const hip = await run(() => viewCost())
   await page.keyboard.press('y')
@@ -226,7 +227,8 @@ try {
     return viewCost()
   })
   console.log('Viewmodel including hands', { hip, zoom, gaia })
-  assert.ok(hip.triangles < 9000 && hip.triangles < gaia.triangles)
+  // Thân súng thật (Operator 5 082 tam giác, Vandal 7 817) cộng tay: ngân sách mới.
+  assert.ok(hip.triangles < 14000 && hip.triangles < gaia.triangles)
   // Drawing a knife, local or remote, must never cut a shot that is still ringing.
   const isolated = await run(() => {
     const [a, b] = g.rivals
